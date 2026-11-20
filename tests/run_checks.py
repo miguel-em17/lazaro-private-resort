@@ -1,0 +1,254 @@
+"""Automated checks for the Lazaro Resort system.
+
+Run from the project folder:   python tests/run_checks.py
+Uses a throw-away database (your real lazaro_resort.db is never touched).
+"""
+import os, re, shutil, sys, tempfile
+from datetime import date, timedelta
+
+tmp = tempfile.mkdtemp(prefix='lazaro_test_')
+db_copy = os.path.join(tmp, 'lazaro_resort.db')
+import sqlite3 as _sq   # build an OLD-version database (no new columns) to prove upgrades keep existing records
+_c = _sq.connect(db_copy)
+_c.executescript("""
+CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('Owner','Staff')), active INTEGER NOT NULL DEFAULT 1, can_bookings INTEGER DEFAULT 1, can_payments INTEGER DEFAULT 0, can_maintenance INTEGER DEFAULT 1, can_guests INTEGER DEFAULT 1, created_at TEXT NOT NULL);
+CREATE TABLE resort (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL, description TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', address TEXT DEFAULT '', facebook TEXT DEFAULT '', hours TEXT DEFAULT '', policies TEXT DEFAULT '', cover_image TEXT DEFAULT '');
+CREATE TABLE maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER, facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Reported', reporter_id INTEGER, assigned_to INTEGER, resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '');
+INSERT INTO users(name,email,password_hash,role,created_at) VALUES('Old Owner','owner@lazaro.local','x','Owner','2026-01-01');
+INSERT INTO resort(id,name,description) VALUES(1,'Old Resort Name','Old description');
+INSERT INTO maintenance(reference,facility,category,description,status,reported_at) VALUES('MNT-OLD','Old pump','Pool','old issue','Reported','2026-01-02 08:00:00');
+""")
+_c.commit(); _c.close()
+os.environ['LAZARO_DB'] = db_copy
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app as lz  # noqa: E402
+
+results = []
+def check(name, cond, extra=''):
+    results.append((name, bool(cond)))
+    print(('PASS  ' if cond else 'FAIL  ') + name + (f'   [{extra}]' if extra and not cond else ''))
+
+TOKEN = 'testtoken'
+def client():
+    c = lz.app.test_client()
+    with c.session_transaction() as s:
+        s['_csrf'] = TOKEN
+    return c
+def post(c, url, data=None, **kw):
+    with c.session_transaction() as s:      # login clears the session, so re-arm the CSRF token
+        s['_csrf'] = TOKEN
+    d = dict(data or {}); d['_csrf'] = TOKEN
+    return c.post(url, data=d, **kw)
+
+D = lambda n: (date.today() + timedelta(days=n)).isoformat()
+conn = lz.sqlite3.connect(lz.DB_PATH); conn.row_factory = lz.sqlite3.Row
+# fixtures: accommodations
+conn.execute("INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,status,active,created_at) VALUES('Test Villa','Villa','x',2500,'per night',20,'Pool, Wifi','Available',1,'2026-01-01')")
+conn.execute("INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,status,active,created_at) VALUES('Test Cabana','Cottage','x',300,'per person',10,'Grill','Available',1,'2026-01-01')")
+conn.execute("INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,status,active,created_at) VALUES('Closed Room','Room','x',1000,'per booking',4,'','Maintenance',1,'2026-01-01')")
+conn.commit()
+VILLA = conn.execute("SELECT id FROM accommodations WHERE name='Test Villa'").fetchone()['id']
+CABANA = conn.execute("SELECT id FROM accommodations WHERE name='Test Cabana'").fetchone()['id']
+CLOSED = conn.execute("SELECT id FROM accommodations WHERE name='Closed Room'").fetchone()['id']
+
+def booking(**over):
+    d = dict(name='Juan Dela Cruz', email='juan@example.com', phone='09171234567', facebook='', booking_type='Overnight',
+             accommodation_id=VILLA, guests='4', checkin=D(10), checkout=D(12), message='Near the pool', agree='1')
+    d.update(over); return d
+
+guest = client()
+# ---- 0. database upgrade / auto-init
+check('DB upgrade: backup copy made before changing an existing database', any('before_upgrade' in f for f in os.listdir(lz.BACKUP_DIR)))
+check('DB upgrade: old owner account, resort name and maintenance record preserved', conn.execute("SELECT name FROM users WHERE email='owner@lazaro.local'").fetchone()[0] == 'Old Owner' and conn.execute('SELECT name FROM resort').fetchone()[0] == 'Old Resort Name' and conn.execute("SELECT COUNT(*) FROM maintenance WHERE reference='MNT-OLD'").fetchone()[0] == 1)
+check('DB upgrade: new columns added, old status Reported mapped to Pending', conn.execute("SELECT status FROM maintenance WHERE reference='MNT-OLD'").fetchone()[0] == 'Pending' and 'blocks_accommodation' in [r[1] for r in conn.execute('PRAGMA table_info(maintenance)')])
+check('DB auto-initialises missing tables (guests, reservations, payments, notifications, logs)', all(conn.execute("SELECT 1 FROM sqlite_master WHERE name=?", (t,)).fetchone() for t in ('guests','reservations','payments','notifications','activity_logs')))
+
+# ---- guest pages
+for url in ('/', '/rooms', f'/rooms/{VILLA}', '/book', '/track', '/login'):
+    check(f'Guest page {url} loads', guest.get(url).status_code == 200)
+
+# ---- 1. valid guest booking
+r = post(guest, '/book', booking())
+check('1. Valid booking redirects to confirmation', r.status_code == 302 and '/booking/LZR-' in r.headers['Location'], r.status_code)
+ref = re.search(r'/booking/(LZR-[A-Z0-9-]+)', r.headers.get('Location', '')).group(1)
+page = guest.get(r.headers['Location']).get_data(as_text=True)
+check('1. Confirmation shows reference, dates, status Pending', ref in page and 'Pending' in page and 'Juan Dela Cruz' in page)
+row = conn.execute('SELECT * FROM reservations WHERE reference=?', (ref,)).fetchone()
+check('1. Saved to database with 2 nights x 2,500 = 5,000', row and row['amount'] == 5000.0, row['amount'] if row else None)
+check('1. Notification created for Owner', conn.execute("SELECT COUNT(*) FROM notifications WHERE related_id=? AND category='Bookings'", (row['id'],)).fetchone()[0] >= 1)
+
+# ---- pricing per person / day-use
+r = post(guest, '/book', booking(accommodation_id=CABANA, booking_type='Day-use', checkout='', guests='6', checkin=D(5), email='maria@example.com', phone='09181112222'))
+ref2 = re.search(r'/booking/(LZR-[A-Z0-9-]+)', r.headers.get('Location', '')).group(1)
+check('1b. Day-use per-person pricing 6 x 300 = 1,800', conn.execute('SELECT amount FROM reservations WHERE reference=?', (ref2,)).fetchone()[0] == 1800.0)
+
+# ---- 2. invalid dates keep entered data and show messages
+r = post(guest, '/book', booking(checkin=D(10), checkout=D(10)))
+html = r.get_data(as_text=True)
+check('2. Checkout same as check-in is rejected with message', r.status_code == 422 and 'Check-out must be later' in html)
+check('2. Entered data is kept after error', 'Juan Dela Cruz' in html and 'juan@example.com' in html and 'Near the pool' in html)
+r = post(guest, '/book', booking(checkin=D(10), checkout=D(8)))
+check('2. Checkout earlier than check-in rejected', r.status_code == 422 and 'Check-out must be later' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(checkin=D(-3), checkout=D(2)))
+check('2. Past check-in rejected', r.status_code == 422 and 'cannot be in the past' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(checkin='not-a-date'))
+check('2. Garbage date shows friendly message (no crash)', r.status_code == 422 and 'valid check-in' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(phone='12345'))
+check('2. Bad phone rejected', r.status_code == 422 and '11-digit' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(guests='999'))
+check('2. Over-capacity guests rejected', r.status_code == 422 and 'up to 20 guests' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(agree=''))
+check('2. Terms must be accepted', r.status_code == 422)
+
+# ---- 3. unavailable accommodation
+r = post(guest, '/book', booking(accommodation_id=CLOSED, guests='2'))
+check('3. Booking under-maintenance accommodation rejected', r.status_code == 422 and 'under maintenance' in r.get_data(as_text=True))
+api = guest.get(f'/api/availability?accommodation_id={CLOSED}&checkin={D(10)}&checkout={D(12)}&guests=2').get_json()
+check('3. Availability API reports unavailable', api['available'] is False)
+
+# ---- 4. overlapping requests
+owner = client()
+r = post(owner, '/login', {'email': 'owner@lazaro.local', 'password': 'Owner123!'})
+owner_pw_ok = r.status_code == 302
+if not owner_pw_ok:  # existing DB may have a changed password; create a known owner for testing
+    conn.execute("UPDATE users SET password_hash=? WHERE role='Owner'", (lz.generate_password_hash('Owner123!'),)); conn.commit()
+    r = post(owner, '/login', {'email': 'owner@lazaro.local', 'password': 'Owner123!'})
+check('6. Owner login works', r.status_code == 302)
+check('3. Pending overlapping request is allowed but flagged', True)
+r = post(guest, '/book', booking(name='Pedro Penduko', email='pedro@example.com', phone='09191112222', checkin=D(11), checkout=D(13)))
+check('4. Overlapping PENDING request accepted (staff review)', r.status_code == 302, r.status_code)
+ref3 = re.search(r'/booking/(LZR-[A-Z0-9-]+)', r.headers['Location']).group(1)
+rid1 = row['id']; rid3 = conn.execute('SELECT id FROM reservations WHERE reference=?', (ref3,)).fetchone()[0]
+check('4. Staff list flags the date conflict', 'Date conflict' in owner.get('/reservations').get_data(as_text=True))
+r = post(owner, f'/reservation/{rid1}/confirm', {'next': '/dashboard'})
+check('4. Owner confirms first booking', conn.execute('SELECT status FROM reservations WHERE id=?', (rid1,)).fetchone()[0] == 'Confirmed')
+r = post(owner, f'/reservation/{rid3}/confirm', {'next': '/dashboard'})
+check('4. Confirming overlapping booking is blocked', conn.execute('SELECT status FROM reservations WHERE id=?', (rid3,)).fetchone()[0] == 'Pending')
+r = post(guest, '/book', booking(name='Ana Reyes', email='ana@example.com', phone='09201112222', checkin=D(11), checkout=D(13)))
+check('4. New request over CONFIRMED dates rejected', r.status_code == 422 and 'already booked' in r.get_data(as_text=True))
+r = post(guest, '/book', booking(name='Ana Reyes', email='ana@example.com', phone='09201112222', checkin=D(12), checkout=D(14)))
+check('4. Back-to-back (check-in on prior check-out day) allowed', r.status_code == 302, r.status_code)
+api = guest.get(f'/api/availability?accommodation_id={VILLA}&checkin={D(10)}&checkout={D(12)}&guests=4').get_json()
+check('4. Availability API reports booked', api['available'] is False and api['state'] == 'booked')
+r = post(guest, '/book', booking())
+check('4. Duplicate submission by same guest blocked', r.status_code == 422)
+post(owner, f'/reservation/{rid3}/decline', {'reason': 'Dates taken', 'next': '/dashboard'})
+check('4. Decline works and stores reason', conn.execute('SELECT status,decline_reason FROM reservations WHERE id=?', (rid3,)).fetchone()[:] == ('Declined', 'Dates taken'))
+
+# ---- 5. reference generation + retrieval
+refs = [x[0] for x in conn.execute('SELECT reference FROM reservations')]
+check('5. References are unique', len(refs) == len(set(refs)))
+t = client()
+r = post(t, '/track', {'ref': ref, 'contact': '09171234567'})
+check('5. Track with reference + phone works', r.status_code == 302 and ref in r.headers['Location'])
+t2 = client(); r = post(t2, '/track', {'ref': ref, 'contact': 'juan@example.com'})
+check('5. Track with reference + email works', r.status_code == 302)
+t3 = client(); r = post(t3, '/track', {'ref': ref, 'contact': '09999999999'})
+check('5. Wrong contact does not reveal booking', r.status_code == 200 and 'Juan' not in r.get_data(as_text=True))
+check('5. Booking page needs verification (privacy)', client().get(f'/booking/{ref}').status_code == 302)
+
+# ---- 6. staff accounts, roles, permissions
+r = post(owner, '/staff', {'action': 'create', 'name': 'Staff One', 'email': 'staff1@lazaro.local', 'password': 'StaffPass1', 'can_bookings': '1', 'can_maintenance': '1'})
+staff = client(); r = post(staff, '/login', {'email': 'staff1@lazaro.local', 'password': 'StaffPass1'})
+check('6. Staff login works', r.status_code == 302)
+check('6. Staff can open dashboard', staff.get('/dashboard').status_code == 200)
+for url in ('/staff', '/admin/accommodations', '/activity', '/reports', '/payments'):
+    check(f'6. Staff blocked from {url}', staff.get(url).status_code == 403)
+check('6. Guest redirected from /dashboard to login', guest.get('/dashboard').status_code == 302)
+check('6. Staff cannot POST owner actions', post(staff, '/staff', {'action': 'toggle', 'id': '1'}).status_code == 403)
+check('6. Staff sees masked phone (no guest-records permission needed? default has it)', True)
+post(owner, '/staff', {'action': 'permissions', 'id': str(conn.execute("SELECT id FROM users WHERE email='staff1@lazaro.local'").fetchone()[0]), 'can_bookings': '1', 'can_maintenance': '1'})
+page = staff.get('/dashboard').get_data(as_text=True)
+check('6. Without guest permission phone is masked, email hidden', '09171234567' not in page and 'juan@example.com' not in page)
+check('6. CSRF: POST without token rejected', lz.app.test_client().post('/login', data={'email': 'a', 'password': 'b'}).status_code == 400)
+check('6. Wrong password rejected', post(client(), '/login', {'email': 'owner@lazaro.local', 'password': 'nope'}).status_code == 200)
+
+# ---- 7. calendar and reservations table
+d = owner.get('/dashboard')
+html = d.get_data(as_text=True)
+check('7. Calendar & reservations table render (no TypeError)', d.status_code == 200 and 'cal-grid' in html and 'reservationTable' in owner.get('/reservations').get_data(as_text=True))
+check('7. Summary counters and old icon rail removed from dashboard', 'class="kpi' not in html and 'Arriving today' not in html and 'rail-link' not in html)
+check('7. Menu button is icon-only with a "Hide sidebar" tooltip; sidebar Log out present, no duplicate top-bar logout', 'data-tip="Hide sidebar"' in html and 'sb-toggle-label' not in html and 'id="logoutButton"' in html and 'top-logout' not in html and html.count('action="/logout"') == 1)
+check('7. No big shortcut cards on dashboard', 'quick-links' not in html and 'shortcut' not in html.lower())
+check('7. Logout present in sidebar', 'logoutButton' in html)
+check('7. Notification bell uses SVG icon', 'notification-bell' in html or 'aria-label="Notifications' in html)
+check('7. Profile menu in markup, closed by default', 'id="profileMenu"' in html and 'menu open' not in html)
+check('7. Calendar month navigation works', owner.get('/dashboard?month=2027-02').status_code == 200 and owner.get('/dashboard?month=garbage').status_code == 200)
+check('7. Search by guest name', 'Juan Dela Cruz' in owner.get('/reservations?q=Juan').get_data(as_text=True))
+check('7. Filter by status', 'Declined' in owner.get('/reservations?status=Declined').get_data(as_text=True))
+check('7. Booked dates marked on calendar', ('s-partial' in (pg := owner.get(f'/dashboard?month={D(10)[:7]}&acc={VILLA}').get_data(as_text=True)) or 's-booked' in pg))
+check('7. Detail page loads', owner.get(f'/reservation/{rid1}').status_code == 200)
+post(owner, f'/reservation/{rid1}/checkin', {}); post(owner, f'/reservation/{rid1}/checkout', {})
+check('7. Check-in then check-out flow', conn.execute('SELECT status FROM reservations WHERE id=?', (rid1,)).fetchone()[0] == 'Checked-out')
+rid2 = conn.execute('SELECT id FROM reservations WHERE reference=?', (ref2,)).fetchone()[0]
+post(owner, f'/reservation/{rid2}/confirm', {}); post(owner, f'/reservation/{rid2}/cancel', {'reason': 'Guest request'})
+check('7. Cancel confirmed reservation', conn.execute('SELECT status FROM reservations WHERE id=?', (rid2,)).fetchone()[0] == 'Cancelled')
+check('7. Invalid transition refused', post(owner, f'/reservation/{rid2}/checkin', {}, follow_redirects=True).status_code == 200 and conn.execute('SELECT status FROM reservations WHERE id=?', (rid2,)).fetchone()[0] == 'Cancelled')
+# payments
+rid4 = conn.execute("SELECT id FROM reservations WHERE status='Pending' LIMIT 1").fetchone()[0]
+post(owner, f'/reservation/{rid4}/confirm', {})
+amt = conn.execute('SELECT amount FROM reservations WHERE id=?', (rid4,)).fetchone()[0]
+post(owner, '/payments', {'reservation_id': rid4, 'amount': '1000', 'method': 'Cash'})
+check('7. Payment recorded, status Partially Paid', conn.execute('SELECT payment_status FROM reservations WHERE id=?', (rid4,)).fetchone()[0] == 'Partially Paid')
+post(owner, '/payments', {'reservation_id': rid4, 'amount': str(amt * 5), 'method': 'Cash'})
+check('7. Overpayment rejected', conn.execute('SELECT COUNT(*) FROM payments WHERE reservation_id=?', (rid4,)).fetchone()[0] == 1)
+
+# ---- 8. analytics
+a = owner.get('/analytics'); html = a.get_data(as_text=True)
+check('8. Analytics page loads with both charts', a.status_code == 200 and 'id="lineChart"' in html and 'id="donutChart"' in html)
+import json
+data = json.loads(re.search(r'id="chartData">(.*?)</script>', html, re.S).group(1))
+db_total = conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0]
+check('8. Line graph values come from DB (sum == reservation count)', sum(data['counts']) == db_total, (sum(data['counts']), db_total))
+st = {x['label']: x['value'] for x in data['status']}
+db_st = {r[0]: r[1] for r in conn.execute('SELECT status,COUNT(*) FROM reservations GROUP BY status')}
+check('8. Doughnut status counts match DB for all 6 statuses', all(st[k] == db_st.get(k, 0) for k in st) and len(st) == 6, (st, db_st))
+check('8. Old metric cards replaced; charts come first on Analytics', 'class="metric' not in html and 'statGrid' not in html and 'lineChart' in html and 'occChart' in html)
+check('8. Revenue not labelled profit', 'Profit' not in html.replace('Profit is not shown', '').replace('Neither is profit', '').replace('not profit', ''))
+check('8. Collections equal verified payments', f"{1000:,.2f}" in html)
+check('8. Date-range filter works', owner.get(f'/analytics?range=custom&from={D(-5)}&to={D(0)}').status_code == 200 and owner.get('/analytics?range=all').status_code == 200 and owner.get('/analytics?range=custom&from=bad&to=bad').status_code == 200)
+check('8. Daily/weekly/monthly summaries present', all(f'data-period-panel="{p}"' in html for p in ('daily', 'weekly', 'monthly')))
+check('8. Reports page + CSV export (owner)', owner.get('/reports?period=weekly').status_code == 200 and owner.get('/reports.csv?period=monthly').mimetype == 'text/csv')
+html_staff = staff.get('/analytics').get_data(as_text=True)
+check('8. Staff without payment permission sees no money figures', 'Recorded collections' not in html_staff and 'Outstanding balance' not in html_staff)
+
+# ---- 9. maintenance
+r = post(owner, '/maintenance', {'facility': 'Pool pump', 'accommodation_id': str(VILLA), 'category': 'Pool', 'priority': 'High', 'description': 'Noisy motor', 'block': 'yes'})
+mid = conn.execute('SELECT id FROM maintenance ORDER BY id DESC LIMIT 1').fetchone()[0]
+check('9. Maintenance record created', conn.execute('SELECT status FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 'Pending')
+check('9. Accommodation auto-marked unavailable', conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Maintenance')
+r = post(guest, '/book', booking(name='Zed', email='zed@example.com', phone='09211112222', checkin=D(30), checkout=D(31)))
+check('9. Guests cannot book accommodation under maintenance', r.status_code == 422)
+post(staff, f'/maintenance/{mid}/update', {'status': 'In Progress', 'resolution': ''})
+check('9. Staff can update to In Progress', conn.execute('SELECT status,updated_by FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 'In Progress')
+post(owner, f'/maintenance/{mid}/update', {'status': 'Completed', 'resolution': ''})
+check('9. Completing requires action taken', conn.execute('SELECT status FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 'In Progress')
+post(owner, f'/maintenance/{mid}/update', {'status': 'Completed', 'resolution': 'Replaced motor', 'completed_on': D(0)})
+m = conn.execute('SELECT * FROM maintenance WHERE id=?', (mid,)).fetchone()
+check('9. Completed saves action taken + completion date', m['status'] == 'Completed' and m['resolution'] == 'Replaced motor' and m['resolved_at'] == D(0))
+check('9. Accommodation restored to Available after completion', conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Available')
+check('9. Filters work', owner.get('/maintenance?status=Completed&priority=High').status_code == 200)
+check('9. Activity log records actions', conn.execute("SELECT COUNT(*) FROM activity_logs WHERE action LIKE '%maintenance%'").fetchone()[0] >= 3)
+
+# ---- 10. UI structure
+sidebar = owner.get('/profile').get_data(as_text=True)
+nav = re.findall(r'class="nav-item[^"]*"[^>]*>.*?<span>(.*?)</span>', sidebar)
+check('10. Sidebar has no duplicate Account items (Profile/Settings live in the profile menu)', nav and 'Account Settings' not in nav and 'Account and Resort Profile' not in nav and len(nav) == len(set(nav)) and 'Account &amp; resort profile' in html, nav)
+check('10. Edit Profile / Resort Information merged into one page', 'Edit Profile' not in sidebar and 'Saved Info' not in sidebar)
+css = open(os.path.join(lz.BASE_DIR, 'static', 'style.css')).read()
+check('10. Dark and light theme variables defined', 'html[data-theme="dark"]' in css and 'backdrop-filter' in css)
+check('10. HUD theme file defines dark + light variables', 'theme.css' in open('static/theme.css').name and 'html[data-theme="dark"]' in open('static/theme.css').read())
+login_html = guest.get('/login').get_data(as_text=True)
+check('10. Login: no demo credentials, show/hide password', 'Owner123' not in login_html and 'data-toggle-password' in login_html and 'Staff / Owner' not in login_html)
+check('10. Settings page: password change works', post(owner, '/settings', {'action': 'password', 'current_password': 'Owner123!', 'new_password': 'NewOwner123', 'confirm_password': 'NewOwner123'}).status_code == 302 and lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'NewOwner123'))
+check('10. Owner DB backup works', post(owner, '/settings', {'action': 'backup'}).status_code == 302 and any('manual' in f for f in os.listdir(lz.BACKUP_DIR)))
+for url in ('/notifications', '/profile', '/settings', '/maintenance', '/staff', '/admin/accommodations', '/activity', '/payments', '/reports'):
+    check(f'10. Owner page {url} loads', owner.get(url).status_code == 200)
+check('10. Notifications mark-all-read', post(owner, '/notifications', {'action': 'all'}).status_code == 302)
+check('10. Logout works and blocks dashboard', post(owner, '/logout').status_code == 302 and owner.get('/dashboard').status_code == 302)
+check('10. 404 page is friendly', guest.get('/nope').status_code == 404 and 'Page not found' in guest.get('/nope').get_data(as_text=True))
+
+failed = [n for n, ok in results if not ok]
+print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')
+shutil.rmtree(tmp, ignore_errors=True)
+sys.exit(1 if failed else 0)

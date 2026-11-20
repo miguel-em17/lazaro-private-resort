@@ -1,0 +1,205 @@
+/* Lazaro - shared behaviour: theme, dropdowns, mobile menu, password toggle, confirm dialogs */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+
+  /* ---- theme (saved in localStorage, applied before paint by the inline head script) ---- */
+  function isDark() { return root.getAttribute('data-theme') === 'dark'; }
+  function setTheme(dark) {
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    try { localStorage.setItem('lazaro-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(dark));
+      b.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    });
+    document.dispatchEvent(new CustomEvent('lazaro:theme', { detail: { dark: dark } }));
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+    b.setAttribute('aria-pressed', String(isDark()));
+    b.title = isDark() ? 'Switch to light mode' : 'Switch to dark mode';
+    b.addEventListener('click', function () { setTheme(!isDark()); });
+  });
+
+  /* ---- dropdowns (bell + profile): hidden by default, open on click ---- */
+  var dropdowns = Array.prototype.slice.call(document.querySelectorAll('[data-dropdown]'));
+  function closeAll(except) {
+    dropdowns.forEach(function (d) {
+      if (d === except) return;
+      var m = d.querySelector('.menu'), t = d.querySelector('[data-dropdown-toggle]');
+      if (m) m.classList.remove('open'); if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  }
+  dropdowns.forEach(function (d) {
+    var t = d.querySelector('[data-dropdown-toggle]'), m = d.querySelector('.menu');
+    if (!t || !m) return;
+    t.addEventListener('click', function (e) {
+      e.stopPropagation(); closeAll(d);
+      var open = m.classList.toggle('open'); t.setAttribute('aria-expanded', String(open));
+    });
+    m.addEventListener('click', function (e) { e.stopPropagation(); });
+  });
+  document.addEventListener('click', function () { closeAll(null); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeAll(null); closeSidebar(); }
+  });
+
+  /* ---- sidebar: hidden by default, one toggle button (Hide sidebar / Show sidebar) ---- */
+  var sidebar = document.getElementById('sidebar'), scrim = document.getElementById('scrim'), burger = document.getElementById('sidebarToggle');
+  function isMobile() { return window.innerWidth <= 960; }
+  function syncSidebar() {
+    var open = root.classList.contains('sb-open');
+    if (!burger) return;
+    burger.setAttribute('aria-expanded', String(open));
+    var tip = open ? 'Hide sidebar' : 'Show sidebar';
+    burger.setAttribute('data-tip', tip); burger.setAttribute('aria-label', tip); burger.removeAttribute('title');
+  }
+  function setSidebar(open, remember) {
+    root.classList.toggle('sb-open', open);
+    if (remember !== false && !isMobile()) { try { localStorage.setItem('lazaro-sidebar', open ? 'open' : 'closed'); } catch (e) {} }
+    syncSidebar();
+  }
+  function closeSidebar() { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); }
+  if (burger && sidebar) {
+    syncSidebar();
+    burger.addEventListener('click', function (e) { e.stopPropagation(); setSidebar(!root.classList.contains('sb-open')); });
+    window.addEventListener('resize', function () { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); });
+  }
+  if (scrim) scrim.addEventListener('click', function () { setSidebar(false, false); });
+  sidebar && sidebar.querySelectorAll('a.nav-item').forEach(function (a) { a.addEventListener('click', closeSidebar); });
+
+  /* ---- show / hide password ---- */
+  document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+    var input = document.getElementById(btn.getAttribute('data-toggle-password'));
+    if (!input) return;
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('aria-pressed', String(show));
+      btn.querySelector('.i-show').classList.toggle('hidden', show);
+      btn.querySelector('.i-hide').classList.toggle('hidden', !show);
+    });
+  });
+
+  /* ---- selects that apply immediately (filters) ---- */
+  document.querySelectorAll('select[data-autosubmit]').forEach(function (sel) {
+    sel.addEventListener('change', function () { if (sel.form) sel.form.submit(); });
+  });
+
+
+  /* ---- dialogs opened by links/buttons (e.g. guest Contact) ---- */
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest && e.target.closest('[data-open-dialog]');
+    if (o) { var d = document.getElementById(o.getAttribute('data-open-dialog')); if (d && d.showModal) { e.preventDefault(); e.stopImmediatePropagation(); d.showModal(); return; } }
+    var c = e.target.closest && e.target.closest('[data-close-dialog]');
+    if (c) { var m = c.closest('dialog'); if (m) m.close(); return; }
+    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal')) e.target.close();
+  }, true);
+
+  /* ---- themed date picker: replaces the plain browser calendar, keeps the real <input type="date"> for values ---- */
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var CAL_IC = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function parse(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function nice(v) { var d = parse(v); return d ? MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + ', ' + d.getFullYear() : ''; }
+  var pop = null, popFor = null;
+  function closePop() { if (pop) { pop.remove(); pop = null; popFor = null; } }
+  function openPop(input, btn) {
+    closePop(); popFor = input;
+    var cur = parse(input.value), view = cur || parse(input.min) || new Date(), todayIso = iso(new Date());
+    view = new Date(view.getFullYear(), view.getMonth(), 1);
+    pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a date');
+    function draw() {
+      var min = input.min || '', max = input.max || '', first = new Date(view.getFullYear(), view.getMonth(), 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+      var h = '<div class="dp-head"><button type="button" class="dp-nav" data-n="-1" aria-label="Previous month">&#8249;</button><b>' + MONTHS[view.getMonth()] + ' ' + view.getFullYear() + '</b><button type="button" class="dp-nav" data-n="1" aria-label="Next month">&#8250;</button></div>';
+      h += '<div class="dp-dow">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><div class="dp-grid">';
+      for (var i = 0; i < 42; i++) {
+        var d = new Date(start); d.setDate(start.getDate() + i); var v = iso(d), off = (min && v < min) || (max && v > max);
+        h += '<button type="button" class="dp-day' + (d.getMonth() !== view.getMonth() ? ' out' : '') + (v === todayIso ? ' today' : '') + (v === input.value ? ' sel' : '') + '" data-v="' + v + '"' + (off ? ' disabled' : '') + '>' + d.getDate() + '</button>';
+      }
+      h += '</div><div class="dp-foot"><button type="button" data-act="clear">Clear</button><button type="button" data-act="today">Today</button></div>';
+      pop.innerHTML = h;
+    }
+    function pick(v) { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); closePop(); btn.focus(); }
+    pop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var n = e.target.closest('[data-n]'), dv = e.target.closest('[data-v]'), a = e.target.closest('[data-act]');
+      if (n) { view.setMonth(view.getMonth() + (+n.getAttribute('data-n'))); draw(); }
+      else if (dv && !dv.disabled) pick(dv.getAttribute('data-v'));
+      else if (a) { if (a.getAttribute('data-act') === 'clear') pick(''); else { var t = iso(new Date()); if ((!input.min || t >= input.min) && (!input.max || t <= input.max)) pick(t); } }
+    });
+    draw(); document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight, left = Math.min(Math.max(8, r.left + window.scrollX), window.scrollX + document.documentElement.clientWidth - w - 8);
+    var top = r.bottom + window.scrollY + 8; if (r.bottom + hgt + 12 > window.innerHeight && r.top > hgt + 12) top = r.top + window.scrollY - hgt - 8;
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  function enhanceDate(input) {
+    if (input.dataset.dp) return; input.dataset.dp = '1';
+    var wrap = document.createElement('div'); wrap.className = 'dp-wrap';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'input dp-btn'; btn.innerHTML = CAL_IC + '<span class="dp-txt"></span>';
+    if (input.id) { var lab = document.querySelector('label[for="' + input.id + '"]'); if (lab) { btn.setAttribute('aria-labelledby', 'dpl-' + input.id); lab.id = 'dpl-' + input.id; } }
+    input.parentNode.insertBefore(wrap, input); wrap.appendChild(btn); wrap.appendChild(input);
+    input.classList.add('dp-native'); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
+    var txt = btn.querySelector('.dp-txt');
+    function sync() { var t = nice(input.value); txt.textContent = t || 'Select date'; txt.classList.toggle('ph', !t); btn.disabled = input.disabled; }
+    var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    Object.defineProperty(input, 'value', { get: function () { return desc.get.call(this); }, set: function (v) { desc.set.call(this, v); sync(); }, configurable: true });
+    var dd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'disabled');
+    Object.defineProperty(input, 'disabled', { get: function () { return dd.get.call(this); }, set: function (v) { dd.set.call(this, v); sync(); }, configurable: true });
+    input.addEventListener('change', sync); if (input.form) input.form.addEventListener('reset', function () { setTimeout(sync, 0); });
+    btn.addEventListener('click', function (e) { e.stopPropagation(); if (popFor === input) closePop(); else openPop(input, btn); });
+    sync();
+  }
+  document.querySelectorAll('input[type="date"]').forEach(enhanceDate);
+  document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target)) closePop(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+  window.addEventListener('resize', closePop);
+  window.LZ = window.LZ || {}; window.LZ.enhanceDate = enhanceDate;
+
+  /* ---- flash close ---- */
+  document.querySelectorAll('.alert .x').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.alert').remove(); });
+  });
+
+  /* ---- confirm / reason dialog for forms with data-confirm or data-reason ---- */
+  var dlg = document.getElementById('confirmDialog');
+  function ask(opts) {
+    return new Promise(function (resolve) {
+      if (!dlg || !dlg.showModal) {
+        resolve(window.confirm(opts.message) ? '' : null); return;
+      }
+      dlg.querySelector('[data-d-title]').textContent = opts.title;
+      dlg.querySelector('[data-d-msg]').textContent = opts.message;
+      var wrap = dlg.querySelector('[data-d-reason-wrap]'), ta = dlg.querySelector('[data-d-reason]'), ok = dlg.querySelector('[data-d-ok]');
+      wrap.classList.toggle('hidden', !opts.reason); ta.value = '';
+      ok.textContent = opts.okLabel; ok.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+      var done = false;
+      function finish(v) { if (done) return; done = true; dlg.close(); cleanup(); resolve(v); }
+      function onOk() { finish(opts.reason ? ta.value.trim() : ''); }
+      function onCancel() { finish(null); }
+      function onClose() { finish(null); }
+      function cleanup() { ok.removeEventListener('click', onOk); dlg.querySelector('[data-d-cancel]').removeEventListener('click', onCancel); dlg.removeEventListener('cancel', onClose); }
+      ok.addEventListener('click', onOk);
+      dlg.querySelector('[data-d-cancel]').addEventListener('click', onCancel);
+      dlg.addEventListener('cancel', onClose);
+      dlg.showModal(); if (opts.reason) ta.focus(); else ok.focus();
+    });
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!(f instanceof HTMLFormElement) || f.dataset.confirmed) return;
+    var msg = f.dataset.confirm, reason = f.dataset.reason;
+    if (!msg && !reason) return;
+    e.preventDefault();
+    ask({ title: f.dataset.title || 'Please confirm', message: msg || reason, reason: !!reason, okLabel: f.dataset.ok || 'Confirm', danger: f.hasAttribute('data-danger') })
+      .then(function (val) {
+        if (val === null) return;
+        if (reason) {
+          var inp = f.querySelector('input[name="reason"]');
+          if (!inp) { inp = document.createElement('input'); inp.type = 'hidden'; inp.name = 'reason'; f.appendChild(inp); }
+          inp.value = val;
+        }
+        f.dataset.confirmed = '1'; f.submit();
+      });
+  }, true);
+})();

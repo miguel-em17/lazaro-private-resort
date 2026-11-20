@@ -1,0 +1,32 @@
+{% from '_macros.html' import icon, pw_input %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Login · {{ site.name }}</title>
+<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t!=='light')t='dark';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='lazaro.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}"></head>
+<body class="auth-bg">
+<div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+{% include '_intro.html' %}
+<div class="center-page"><div style="position:fixed;top:16px;right:16px"><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button></div>
+<div class="glass auth-card anim">
+  <a class="brand" href="{{ url_for('index') }}" style="padding-left:0"><img class="auth-logo" src="{{ url_for('static', filename='lazaro-logo.png') }}" alt="{{ site.name }}"></a>
+  <h1 style="margin-top:14px">Login</h1>
+  <p class="muted">Sign in to manage reservations and resort operations.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for c, m in messages %}<div class="alert alert-{{ c }}" role="alert"><span class="alert-body">{{ m }}</span></div>{% endfor %}{% endwith %}
+  <form method="post" autocomplete="on" style="margin-top:14px">
+    {{ csrf_input() }}<input type="hidden" name="next" value="{{ request.args.get('next','') }}">
+    <div class="field"><label for="email">Email address</label><input class="input" id="email" type="email" name="email" required autocomplete="username" placeholder="you@example.com" autofocus></div>
+    {{ pw_input('loginPassword', 'password', 'Password', 'Enter your password') }}
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Login</button>
+  </form>
+  <p class="mt-2 mb-0 small"><a href="{{ url_for('index') }}">← Back to the guest website</a></p>
+</div></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='fx.js') }}" defer></script>
+</body></html>

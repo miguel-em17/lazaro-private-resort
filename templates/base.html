@@ -1,0 +1,115 @@
+{% from '_macros.html' import icon, cat_icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Workspace{% endblock %} · {{ site.name }}</title>
+<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t!=='light'){t='dark';document.documentElement.setAttribute('data-theme','dark');}if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='lazaro.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+</head>
+<body class="admin">
+<div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+{% set ep = request.endpoint %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand brand-fixed" href="{{ url_for('dashboard') }}" aria-label="Lazaro Private Resort home">
+    <img class="brand-logo-fixed" src="{{ url_for('static', filename='lazaro-logo.png') }}" alt="Lazaro Private Resort">
+  </a>
+  <nav class="side-nav">
+    <div class="side-label">Workspace</div>
+    <a class="nav-item {% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">{{ icon('calendar') }}<span>Calendar &amp; Bookings</span></a>
+    <a class="nav-item {% if ep in ('reservations','reservation_detail') %}active{% endif %}" href="{{ url_for('reservations') }}">{{ icon('bed') }}<span>Reservations</span></a>
+    <a class="nav-item {% if ep=='analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">{{ icon('chart') }}<span>Analytics</span></a>
+    {% if can('maintenance') %}<a class="nav-item {% if ep in ('maintenance','maintenance_update') %}active{% endif %}" href="{{ url_for('maintenance') }}">{{ icon('wrench') }}<span>Maintenance</span></a>{% endif %}
+
+    {% if user.role=='Owner' or can('payments') %}<div class="side-label">Management</div>{% endif %}
+    {% if user.role=='Owner' %}
+    <a class="nav-item {% if ep=='accommodations' %}active{% endif %}" href="{{ url_for('accommodations') }}">{{ icon('home') }}<span>Rooms &amp; Cottages</span></a>
+    {% endif %}
+    {% if can('payments') %}<a class="nav-item {% if ep=='payments' %}active{% endif %}" href="{{ url_for('payments') }}">{{ icon('wallet') }}<span>Payment Records</span></a>{% endif %}
+    {% if user.role=='Owner' %}
+    <a class="nav-item {% if ep=='staff' %}active{% endif %}" href="{{ url_for('staff') }}">{{ icon('users') }}<span>Staff Management</span></a>
+    <a class="nav-item {% if ep=='reports' %}active{% endif %}" href="{{ url_for('reports') }}">{{ icon('file') }}<span>Reports &amp; Exports</span></a>
+    <a class="nav-item {% if ep=='activity' %}active{% endif %}" href="{{ url_for('activity') }}">{{ icon('clock') }}<span>Activity Logs</span></a>
+    {% endif %}
+
+  </nav>
+  <span class="side-palm" aria-hidden="true"></span>
+  <div class="sidebar-bottom">
+    <form method="post" action="{{ url_for('logout') }}" data-confirm="Log out of {{ site.name }}?" data-title="Log out" data-ok="Log out" data-danger>
+      {{ csrf_input() }}<button class="btn logout-btn" type="submit" id="logoutButton">{{ icon('logout') }}<span>Log out</span></button>
+    </form>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="main-area">
+  <header class="topbar">
+    <div class="row" style="min-width:0">
+      <button class="sb-toggle" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar">{{ icon('menu') }}</button>
+      <span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><span>{{ site.name }}</span><span>/</span><b>{% block crumb %}Workspace{% endblock %}</b></div>
+    </div>
+    <div class="top-actions">
+      <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
+
+      <div class="dropdown" data-dropdown>
+        <button class="icon-btn bell-btn{% if unread_count %} has-unread{% endif %}" type="button" data-dropdown-toggle aria-label="Notifications{% if unread_count %} ({{ unread_count }} unread){% endif %}" aria-haspopup="true" aria-expanded="false" id="notifBell">
+          {{ icon('bell') }}<span class="bell-badge" id="unreadBadge"{% if not unread_count %} hidden{% endif %}>{{ unread_count if unread_count < 100 else '99+' }}</span>
+        </button>
+        <div class="menu notif-menu" role="dialog" aria-label="Notifications" id="notifMenu">
+          <div class="np-head">
+            <div><b>Notifications</b><small id="npSub">{% if unread_count %}{{ unread_count }} unread{% else %}All caught up{% endif %}</small></div>
+            {% if unread_count %}<form method="post" action="{{ url_for('notifications') }}">{{ csrf_input() }}<input type="hidden" name="action" value="all"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="np-mark" type="submit">{{ icon('check','ic-sm') }} Mark all read</button></form>{% endif %}
+          </div>
+          <div class="np-list">
+            {% for n in recent_notifications %}
+            <a class="np-item {% if not n.is_read %}unread{% endif %}" href="{{ url_for('notification_open', nid=n.id) }}">
+              <span class="np-ic cat-{{ n.category|lower }}">{{ cat_icon(n.category) }}</span>
+              <span class="np-txt"><b>{{ n.title }}</b><span>{{ n.message }}</span></span>
+              <span class="np-meta"><time>{{ n.created_at|ago }}</time>{% if not n.is_read %}<i class="np-dot" aria-label="Unread"></i>{% endif %}</span>
+            </a>
+            {% else %}
+            <div class="np-empty"><span class="np-empty-ic">{{ icon('bell') }}</span><b>You're all caught up</b><small>New bookings, payments and maintenance updates will show up here.</small></div>
+            {% endfor %}
+          </div>
+          <a class="np-foot" href="{{ url_for('notifications') }}">View all notifications {{ icon('arrow','ic-sm') }}</a>
+        </div>
+      </div>
+
+      <div class="dropdown" data-dropdown>
+        <button class="icon-btn" type="button" data-dropdown-toggle aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false" id="profileToggle" style="padding:0"><span class="avatar" style="width:38px;height:38px">{{ initials(user.name) }}</span></button>
+        <div class="menu" role="menu" id="profileMenu">
+          <div class="menu-head"><span class="avatar">{{ initials(user.name) }}</span><span><b>{{ user.name }}</b><br><small class="muted">{{ user.email }} · {{ user.role }}</small></span></div>
+          <a href="{{ url_for('profile') }}">{{ icon('user') }} Account &amp; resort profile</a>
+          <a href="{{ url_for('settings') }}">{{ icon('settings') }} Account settings</a>
+          <a href="{{ url_for('index') }}" target="_blank" rel="noopener">{{ icon('home') }} View guest website</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content" id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}"><span class="alert-body">{{ m }}</span><button class="x" type="button" aria-label="Dismiss">&times;</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<dialog class="modal" id="confirmDialog" aria-labelledby="cdTitle">
+  <h3 id="cdTitle" data-d-title>Please confirm</h3>
+  <p class="muted" data-d-msg></p>
+  <div class="field hidden" data-d-reason-wrap><label for="cdReason">Reason (optional)</label><textarea class="input" id="cdReason" data-d-reason rows="3" maxlength="300"></textarea></div>
+  <div class="row end"><button type="button" class="btn btn-ghost" data-d-cancel>Cancel</button><button type="button" class="btn btn-primary" data-d-ok>Confirm</button></div>
+</dialog>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='fx.js') }}" defer></script>
+<script src="{{ url_for('static', filename='notify.js') }}" defer data-summary="{{ url_for('notifications_summary') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

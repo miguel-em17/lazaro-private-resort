@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, pw_input %}
+{% block title %}Account Settings{% endblock %}{% block crumb %}Account Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Security &amp; preferences</p><h1>Account Settings</h1><p>Change your password and manage appearance and data safety.</p></div></div>
+<div class="grid g2" style="align-items:start">
+  <section class="card"><h3>Change password</h3>
+    <form method="post" action="{{ url_for('settings') }}">{{ csrf_input() }}<input type="hidden" name="action" value="password">
+      {{ pw_input('curpw','current_password','Current password') }}
+      {{ pw_input('newpw','new_password','New password (8+ characters)','', 'new-password') }}
+      {{ pw_input('confpw','confirm_password','Confirm new password','', 'new-password') }}
+      <button class="btn btn-primary">Update password</button></form></section>
+  <div>
+    <section class="card"><h3>Appearance</h3><p class="muted">Light or dark mode is remembered on this device.</p>
+      <button type="button" class="btn" data-theme-toggle><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span> Toggle dark / light mode</button></section>
+    {% if user.role=='Owner' %}
+    <section class="card mt-2"><h3>Database backup</h3><p class="muted">Creates a copy of the database in the <code>backups</code> folder. A backup is also made automatically before a system upgrade changes the database.</p>
+      <form method="post" action="{{ url_for('settings') }}">{{ csrf_input() }}<input type="hidden" name="action" value="backup"><button class="btn">Create backup now</button></form>
+      {% if backups %}<ul class="small mt-1">{% for b in backups %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}</section>{% endif %}
+    <section class="card mt-2"><h3>Session</h3><p class="muted small mb-0">Signed in as {{ user.email }}{% if user.last_login %} · last login {{ user.last_login|pdt }}{% endif %}. Use <b>Log out</b> at the bottom of the sidebar to end this session.</p></section>
+  </div>
+</div>
+{% endblock %}

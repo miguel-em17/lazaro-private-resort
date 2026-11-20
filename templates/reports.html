@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon %}
+{% block title %}Reports & Exports{% endblock %}{% block crumb %}Reports &amp; Exports{% endblock %}
+{% block content %}
+{% set tot = {'req': rows|sum(attribute='requests'), 'ok': rows|sum(attribute='confirmed'), 'cx': rows|sum(attribute='cancelled'), 'exp': rows|sum(attribute='expected'), 'col': rows|sum(attribute='collected')} %}
+<div class="page-head compact">
+  <div><p class="eyebrow">Operational reports</p><h1>Reports &amp; <span class="hl">exports</span></h1><p class="greeting">{{ period|capitalize }} summaries from saved database records · {{ start|pdate }} to {{ end|pdate }}</p></div>
+  <div class="row no-print"><button class="btn" type="button" onclick="window.print()">{{ icon('file','ic-sm') }} Print</button><a class="btn btn-primary" href="{{ url_for('reports_csv', period=period, range=rng, **({'from':start,'to':end} if rng=='custom' else {})) }}">{{ icon('arrow','ic-sm') }} Export CSV</a></div>
+</div>
+<section class="card">
+  <form class="filters no-print" method="get" id="rpForm">
+    <div class="field"><label for="rp">Report</label><select class="select" id="rp" name="period" data-autosubmit>{% for p in ['daily','weekly','monthly'] %}<option value="{{ p }}" {% if period==p %}selected{% endif %}>{{ p|capitalize }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="rr">Period</label><select class="select" id="rr" name="range" data-autosubmit>{% for v,l in [('30d','Last 30 days'),('3m','Last 3 months'),('6m','Last 6 months'),('12m','Last 12 months'),('all','All time'),('custom','Custom')] %}<option value="{{ v }}" {% if rng==v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="rf">From (custom)</label><input class="input" type="date" id="rf" name="from" value="{{ start }}"></div>
+    <div class="field"><label for="rt">To (custom)</label><input class="input" type="date" id="rt" name="to" value="{{ end }}"></div>
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply</button></div></form>
+  <div class="table-wrap"><table class="table"><thead><tr><th>{{ period|capitalize }}</th><th>Requests</th><th>Confirmed / active / done</th><th>Cancelled / declined</th><th>Expected revenue</th><th>Verified collections</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td>{{ r.requests }}</td><td>{{ r.confirmed }}</td><td>{{ r.cancelled }}</td><td>{{ r.expected|peso }}</td><td class="gold-text">{{ r.collected|peso }}</td></tr>
+  {% else %}<tr><td colspan="6"><div class="empty">No data in this period.</div></td></tr>{% endfor %}</tbody></table></div>
+  <p class="note mt-2">Requests are grouped by creation date; collections by payment date. Expected revenue and collections are not profit (no expense data is recorded).</p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

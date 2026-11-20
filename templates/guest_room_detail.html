@@ -1,0 +1,78 @@
+{% extends 'guest_base.html' %}{% from '_macros.html' import icon %}{% from '_guest.html' import gcal, stay_card with context %}
+{% block title %}{{ a.name }}{% endblock %}
+{% block body %}
+{% set bookable = a.status == 'Available' %}
+<main class="container rd" id="room" data-api="{{ url_for('api_availability') }}" data-acc="{{ a.id }}" data-cap="{{ a.capacity }}" data-bookable="{{ 1 if bookable else 0 }}">
+
+  <div class="rd-grid">
+    <div class="rd-main-col">
+      <section class="card hud rd-gallery" data-gallery data-count="{{ gallery|length }}" aria-label="Photos of {{ a.name }}">
+        <div class="rd-stage">
+          {% for g in gallery %}<img class="rd-img{% if loop.first %} on{% endif %}" src="{{ url_for('static', filename='uploads/' + g) }}" alt="{{ a.name }} photo {{ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>{% else %}<div class="rd-ph"><span>🌴</span><small>Photos coming soon</small></div>{% endfor %}
+          {% if gallery %}<button class="rd-zoom" type="button" data-zoom aria-label="View photo full size">{{ icon('image') }}<span>Full view</span></button>{% endif %}
+          {% if gallery|length > 1 %}
+          <button class="rd-nav prev" type="button" data-dir="-1" aria-label="Previous photo">{{ icon('chevl') }}</button>
+          <button class="rd-nav next" type="button" data-dir="1" aria-label="Next photo">{{ icon('chevr') }}</button>
+          <span class="rd-count"><b data-cur>1</b> / {{ gallery|length }}</span>{% endif %}
+        </div>
+        {% if gallery|length > 1 %}<div class="rd-thumbs">{% for g in gallery %}<button type="button" class="rd-thumb{% if loop.first %} on{% endif %}" data-i="{{ loop.index0 }}" aria-label="Show photo {{ loop.index }}"><img src="{{ url_for('static', filename='uploads/' + g) }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
+      </section>
+
+      <section class="card hud rd-info">
+        <div class="row wrap" style="gap:8px"><span class="tag">{{ a.kind }}</span>{% if bookable %}<span class="badge badge-available">Open for booking</span>{% else %}<span class="badge badge-unavailable">{{ 'Under maintenance' if a.status=='Maintenance' else 'Currently unavailable' }}</span>{% endif %}</div>
+        <h1 class="mt-1">{{ a.name }}</h1>
+        <div class="rd-facts">
+          <div>{{ icon('person') }}<span><small>Capacity</small><b>Up to {{ a.capacity }} guests</b></span></div>
+          <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
+          <div>{{ icon('bed') }}<span><small>Type</small><b>{{ a.kind }}</b></span></div>
+          {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
+        </div>
+        <h3>About this {{ a.kind|lower }}</h3>
+        <p class="rd-desc">{{ a.description or 'Contact the resort for more details about this accommodation.' }}</p>
+        {% if amenities %}<h3>What it offers</h3><ul class="rd-amen">{% for t in amenities %}<li>{{ icon('check','ic-sm') }}{{ t }}</li>{% endfor %}</ul>{% endif %}
+        <h3>Questions about this {{ a.kind|lower }}?</h3>
+        <div class="contact-list rd-contact">
+          <a class="contact-row" href="tel:{{ contact.phone|replace(' ','') }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact number</small><b>{{ contact.phone }}</b></span></a>
+          <a class="contact-row" href="{{ contact.facebook }}" target="_blank" rel="noopener"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook page</small><b>{{ contact.facebook|replace('https://','')|replace('http://','')|replace('www.','') }}</b></span></a>
+        </div>
+        <h3>Good to know</h3>
+        <ul class="rd-know">
+          <li>{{ icon('clock','ic-sm') }}Your request stays <b>pending</b> until the resort confirms it.</li>
+          <li>{{ icon('wallet','ic-sm') }}The total shown is an estimate; the final amount is confirmed by the resort.</li>
+          {% if site.policies %}<li>{{ icon('file','ic-sm') }}{{ site.policies }}</li>{% endif %}
+        </ul>
+      </section>
+
+      <section class="card hud" id="availability" aria-labelledby="rdCalTitle">
+        <div class="card-head"><div><p class="eyebrow">Availability</p><h2 id="rdCalTitle">Pick your dates</h2><p>Click a date to set check-in, then another for check-out.</p></div></div>
+        {{ gcal(calendar_data, url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.prev_month) ~ '#availability', url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.next_month) ~ '#availability', a.id) }}
+      </section>
+    </div>
+
+    <aside class="rd-side">
+      <form class="card hud rd-book" method="get" action="{{ url_for('book') }}" id="rdForm" novalidate>
+        <input type="hidden" name="accommodation_id" value="{{ a.id }}"><input type="hidden" name="booking_type" id="rdType" value="Overnight">
+        <p class="eyebrow">Rate</p>
+        <div class="price rd-price">{{ a.price|peso }} <small>{{ a.price_unit }}</small></div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label for="rdIn">Check-in</label><input class="input" type="date" id="rdIn" name="checkin" min="{{ today }}" value="{{ pre_checkin }}" required></div>
+          <div class="field" id="rdOutWrap"><label for="rdOut">Check-out</label><input class="input" type="date" id="rdOut" name="checkout" min="{{ today }}" value="{{ pre_checkout }}"></div>
+          <div class="field full"><label for="rdGuests">Guests (max {{ a.capacity }})</label><input class="input" type="number" id="rdGuests" name="guests" min="1" max="{{ a.capacity }}" value="{{ pre_guests or 1 }}"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="rdDay"> Day-use visit (no overnight stay)</label>
+        <div class="avail-msg hidden" id="rdMsg" role="status" aria-live="polite"></div>
+        <div class="rd-total"><span>Estimated total</span><b id="rdTotal">—</b></div>
+        <small class="hint" id="rdBreak">Choose your dates to see the estimate.</small>
+        {% if bookable %}<button class="btn btn-primary btn-block btn-lg" type="submit" id="rdBook">Book This Room {{ icon('arrow','ic-sm') }}</button>
+        {% else %}<button class="btn btn-block btn-lg" type="button" disabled>Not available right now</button>{% endif %}
+      </form>
+    </aside>
+  </div>
+
+  {% if related %}<section class="section"><div class="section-head"><div><p class="eyebrow">More to explore</p><h2>Other places to stay</h2></div></div><div class="grid g3">{% for r in related %}{{ stay_card(r) }}{% endfor %}</div></section>{% endif %}
+</main>
+
+<dialog class="lightbox" id="lightbox" aria-label="Photo viewer"><img alt=""><button class="lb-close" type="button" data-lb-close aria-label="Close">{{ icon('x') }}</button>
+  {% if gallery|length > 1 %}<button class="rd-nav prev" type="button" data-lb="-1" aria-label="Previous photo">{{ icon('chevl') }}</button><button class="rd-nav next" type="button" data-lb="1" aria-label="Next photo">{{ icon('chevr') }}</button>{% endif %}</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='room.js') }}"></script>{% endblock %}

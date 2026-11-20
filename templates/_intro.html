@@ -1,0 +1,9 @@
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-bg"></div>
+  <div class="intro-flies">{% for i in range(18) %}<i style="--x:{{ (i*53+11)%100 }}%;--y:{{ (i*37+23)%100 }}%;--d:{{ 3 + (i%5) }}s;--t:{{ (i%7)*0.4 }}s"></i>{% endfor %}</div>
+  <div class="intro-core">
+    <div class="intro-plaque"><img src="{{ url_for('static', filename='lazaro-logo.png') }}" alt=""></div>
+    <div class="intro-bar"><i></i></div>
+    <div class="intro-stones"><span style="--k:0">Relax</span><span style="--k:1">Unwind</span><span style="--k:2">Reconnect</span></div>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+{% extends 'guest_base.html' %}{% from '_macros.html' import icon, field_err %}
+{% block title %}Book Now{% endblock %}
+{% block body %}
+<div class="container section" style="padding-top:34px">
+  <div class="section-head"><div><p class="eyebrow">Let's plan your visit</p><h2>Book your stay</h2></div><a class="small" href="{{ url_for('track') }}">Already booked? Track your booking →</a></div>
+  {% if errors %}<div class="alert alert-danger" role="alert" id="formErrors"><span class="alert-body"><b>Please fix the highlighted fields.</b> Everything else you entered has been kept.{% if errors.get('_form') %}<br>{{ errors['_form'] }}{% endif %}</span></div>{% endif %}
+  <form method="post" action="{{ url_for('book') }}" id="bookingForm" novalidate>{{ csrf_input() }}
+  <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
+    <div class="card">
+      <h3>Your details</h3>
+      <div class="form-grid">
+        <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}">{{ field_err(errors,'name') }}</div>
+        <div class="field {% if errors.email %}has-error{% endif %}"><label for="email">Email address *</label><input class="input" id="email" type="email" name="email" required autocomplete="email" value="{{ f.get('email','') }}">{{ field_err(errors,'email') }}</div>
+        <div class="field {% if errors.phone %}has-error{% endif %}"><label for="phone">Contact number *</label><input class="input" id="phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" value="{{ f.get('phone','') }}">{{ field_err(errors,'phone') }}<div class="hint">11-digit mobile number. Used to follow up and track your booking.</div></div>
+        <div class="field full {% if errors.facebook %}has-error{% endif %}"><label for="facebook">Facebook account / profile link (optional)</label><input class="input" id="facebook" name="facebook" maxlength="200" value="{{ f.get('facebook','') }}">{{ field_err(errors,'facebook') }}</div>
+      </div>
+      <hr><h3>Your stay</h3>
+      <div class="form-grid">
+        <div class="field full {% if errors.accommodation_id %}has-error{% endif %}"><label for="accommodation_id">Accommodation *</label>
+          <select class="select" id="accommodation_id" name="accommodation_id" required><option value="">Select a room, cottage or package</option>
+          {% for a in accommodations %}<option value="{{ a.id }}" data-name="{{ a.name }}" data-unit="{{ a.price_unit }}" data-capacity="{{ a.capacity }}" {% if f.get('accommodation_id')==a.id|string %}selected{% endif %} {% if a.status!='Available' %}disabled{% endif %}>{{ a.name }} · {{ a.price|peso }} {{ a.price_unit }} · up to {{ a.capacity }} guests{% if a.status!='Available' %} (unavailable){% endif %}</option>{% endfor %}</select>
+          {{ field_err(errors,'accommodation_id') }}</div>
+        <div class="field"><label for="booking_type">Booking type *</label><select class="select" id="booking_type" name="booking_type"><option value="Overnight" {% if f.get('booking_type','Overnight')=='Overnight' %}selected{% endif %}>Overnight</option><option value="Day-use" {% if f.get('booking_type')=='Day-use' %}selected{% endif %}>Day-use</option></select></div>
+        <div class="field {% if errors.guests %}has-error{% endif %}"><label for="guests">Number of guests *</label><input class="input" id="guests" type="number" name="guests" min="1" required value="{{ f.get('guests','1') }}">{{ field_err(errors,'guests') }}
+          <div class="hint">Suggested group sizes:</div><div class="chips" aria-label="Suggested group sizes">{% for n in group_sizes %}<button type="button" class="chip-btn" data-size="{{ n }}">{{ n }}</button>{% endfor %}</div></div>
+        <div class="field {% if errors.checkin %}has-error{% endif %}"><label for="checkin">Check-in / visit date *</label><input class="input" id="checkin" type="date" name="checkin" min="{{ today }}" required value="{{ f.get('checkin','') }}">{{ field_err(errors,'checkin') }}</div>
+        <div class="field {% if errors.checkout %}has-error{% endif %}" id="checkoutWrap"><label for="checkout">Check-out date *</label><input class="input" id="checkout" type="date" name="checkout" min="{{ today }}" value="{{ f.get('checkout','') }}">{{ field_err(errors,'checkout') }}</div>
+        <div class="full"><div class="avail-msg hidden" id="availMsg" role="status" aria-live="polite"></div></div>
+        <div class="field full {% if errors.message %}has-error{% endif %}"><label for="message">Special requests (optional)</label><textarea class="input" id="message" name="message" rows="3" maxlength="500" placeholder="Any special requests or questions?">{{ f.get('message','') }}</textarea><div class="hint"><span id="charCount">0</span>/500</div>{{ field_err(errors,'message') }}</div>
+      </div>
+      <hr><h3>Booking terms &amp; instructions</h3>
+      <ul class="small muted" style="padding-left:18px;margin-top:0">
+        <li>This form sends a <b>booking request</b>. Your booking stays <b>Pending</b> until the resort confirms it.</li>
+        <li>Do not send payment until the resort confirms and gives its official payment instructions.</li>
+        <li>Keep your booking reference and contact number to track your booking. No account is needed.</li>
+        {% if site.policies %}<li>{{ site.policies }}</li>{% endif %}
+      </ul>
+      <div class="{% if errors.agree %}has-error{% endif %}"><label class="check"><input type="checkbox" name="agree" value="1" {% if f.get('agree') %}checked{% endif %}> I understand and agree to the booking terms above.</label>{{ field_err(errors,'agree') }}</div>
+    </div>
+    <aside class="summary-box" aria-labelledby="sumTitle">
+      <h3 id="sumTitle">Review Your Booking</h3>
+      <div class="sum-line"><span>Your Space</span><b id="qSpace">Select an accommodation</b></div>
+      <div class="sum-line"><span>Check-in and Check-out</span><b id="qDates" style="text-align:right">Choose your dates</b></div>
+      <div class="sum-line"><span>Rate</span><b id="qRate">—</b></div>
+      <div class="sum-line"><span>Number of Guests</span><b id="qGuests">—</b></div>
+      <div class="sum-line"><span>Total Amount</span><b id="qTotal" style="font-size:1.25rem;color:var(--primary-ink)">—</b></div>
+      <p class="hint" id="qNote">Estimated total. Final amount is confirmed by the resort.</p>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Send Booking Request</button>
+    </aside>
+  </div></form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='book.js') }}"></script>{% endblock %}

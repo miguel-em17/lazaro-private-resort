@@ -1,0 +1,49 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge, res_actions %}
+{% block title %}Calendar & Bookings{% endblock %}{% block crumb %}Calendar &amp; Bookings{% endblock %}
+{% block content %}
+{% set cal = calendar_data %}
+<div class="page-head hello">
+  <div><p class="eyebrow">Resort workspace</p><h1>{{ kpi.greeting }}, <span class="hl">{{ user.name }}</span> <span class="palm-emoji" aria-hidden="true">🌴</span></h1><p class="greeting">Here&rsquo;s what&rsquo;s happening at your resort today.</p></div>
+</div>
+<div class="dash-layout single">
+  <div style="min-width:0">
+    <section class="card booking-cal" aria-labelledby="calTitle">
+      <div class="card-head">
+        <div class="head-ic"><span class="ic-badge">{{ icon('calendar') }}</span><div><h3 id="calTitle">Booking calendar</h3><p>Select a date to see reservations and guest details.</p></div></div>
+        <div class="row wrap">
+          <form method="get" class="row" action="{{ url_for('dashboard') }}">
+            <input type="hidden" name="month" value="{{ cal.month_value }}">
+            <label class="sr-only" for="accFilter">Filter by accommodation</label>
+            <select class="select" id="accFilter" name="acc" onchange="this.form.submit()" style="min-width:180px">
+              <option value="">All accommodations</option>
+              {% for a in accs %}<option value="{{ a.id }}" {% if f.acc==a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+            </select>
+          </form>
+          <div class="cal-nav">
+            <a class="cal-btn" href="{{ url_for('dashboard', month=cal.prev_month, acc=f.acc or None) }}" aria-label="Previous month">{{ icon('chevl') }}</a>
+            <b>{{ cal.month_label }}</b>
+            <a class="cal-btn" href="{{ url_for('dashboard', month=cal.next_month, acc=f.acc or None) }}" aria-label="Next month">{{ icon('chevr') }}</a>
+            {% if not cal.is_current_month %}<a class="btn btn-sm btn-ghost" href="{{ url_for('dashboard', acc=f.acc or None) }}">Today</a>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="lg-booked"></i>Booked</span><span><i class="lg-pending"></i>Pending</span><span><i class="lg-checkedin"></i>Checked-in</span><span><i class="lg-checkedout"></i>Checked-out</span></div>
+      <div class="cal-grid" role="grid" aria-label="Booking calendar for {{ cal.month_label }}">
+        {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow" role="columnheader">{{ d|upper }}</div>{% endfor %}
+        {% for week in cal.weeks %}{% for day in week %}
+        <button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}{% if day['items'] %} has{% endif %}" data-date="{{ day.date }}" aria-pressed="false"
+          aria-label="{{ day.date|pdate }}: {{ day.count }} reservation{{ '' if day.count==1 else 's' }}">
+          <span class="d">{{ day.day }}</span>
+          {% for r in day['items'][:2] %}<span class="chip chip-{{ r.status|slug }}" title="{{ r.guest_name }} · {{ r.status }}"><i></i><span class="chip-name">{{ r.accommodation }}</span></span>{% endfor %}
+          {% if day['items']|length > 2 %}<span class="more">+{{ day['items']|length - 2 }} more</span>{% endif %}
+        </button>
+        {% endfor %}{% endfor %}
+      </div>
+      <div class="day-panel" id="dayPanel" data-url="{{ url_for('reservation_detail', rid=0)[:-1] }}" aria-live="polite"><span class="muted">Select a date to view its reservations.</span></div>
+      <p class="hint mt-1">Availability is per accommodation and date range. Pending requests are not confirmed bookings. Check-out day is free for the next guest.</p>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="calData">{{ day_data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}

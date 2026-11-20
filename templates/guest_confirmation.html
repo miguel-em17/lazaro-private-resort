@@ -1,0 +1,25 @@
+{% extends 'guest_base.html' %}{% from '_macros.html' import icon, badge %}
+{% block title %}Booking {{ r.reference }}{% endblock %}
+{% block body %}
+<div class="container section" style="padding-top:34px;max-width:860px">
+  <div class="card anim">
+    {% if just_booked %}<div class="alert alert-success"><span class="alert-body"><b>Booking request received!</b> This is not a confirmation yet. The resort will review your request and contact you.</span></div>{% endif %}
+    <p class="eyebrow">Booking reference</p><div class="ref-big" id="bookingRef">{{ r.reference }}</div>
+    <p class="muted">Keep this reference and your contact number to track your booking.</p>
+    <div class="row wrap"><span>Status:</span>{{ badge(r.status) }}<span>Payment:</span>{{ badge(r.payment_status) }}</div>
+    {% if pending_conflict %}<p class="alert alert-warning mt-1"><span class="alert-body">Another request for the same dates is also awaiting review. The resort will confirm availability in order of review.</span></p>{% endif %}
+    <hr>
+    <div class="detail-list">
+      <div><small>Guest name</small><b>{{ r.guest_name }}</b></div><div><small>Contact</small><b>{{ r.phone }}</b></div><div><small>Email</small><b>{{ r.email }}</b></div>
+      <div><small>Accommodation</small><b>{{ r.accommodation }}</b></div><div><small>Check-in</small><b>{{ r.checkin|pdate }}</b></div><div><small>Check-out</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use (same day)' }}</b></div>
+      <div><small>Number of guests</small><b>{{ r.guests_count }}</b></div><div><small>Estimated total</small><b>{{ r.amount|peso }}</b></div><div><small>Balance</small><b>{{ balance|peso }}</b></div>
+    </div>
+    {% if r.status in ('Declined','Cancelled') and r.decline_reason %}<p class="mt-1"><b>Note from the resort:</b> {{ r.decline_reason }}</p>{% endif %}
+    <hr><h4>Payment instructions</h4>
+    <p>{{ site.payment_instructions or 'The resort will send official payment instructions after your booking is confirmed. Please do not send payment before then.' }}</p>
+    <h4>Resort contact</h4>
+    <div class="row wrap small">{% if site.phone %}<span>{{ icon('phone','ic-sm') }} {{ site.phone }}</span>{% endif %}{% if site.email %}<span>{{ icon('mail','ic-sm') }} {{ site.email }}</span>{% endif %}{% if site.address %}<span>{{ icon('pin','ic-sm') }} {{ site.address }}</span>{% endif %}{% if not (site.phone or site.email or site.address) %}<span class="muted">Contact details not yet posted.</span>{% endif %}</div>
+    <div class="row mt-2 no-print"><button class="btn" onclick="window.print()">Print</button><a class="btn btn-primary" href="{{ url_for('index') }}">Back to home</a></div>
+  </div>
+</div>
+{% endblock %}

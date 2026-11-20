@@ -1,0 +1,67 @@
+{% macro icon(name, cls='') -%}
+<svg class="ic {{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name=='calendar' %}<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+{%- elif name=='chart' %}<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>
+{%- elif name=='wrench' %}<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+{%- elif name=='home' %}<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>
+{%- elif name=='wallet' %}<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/>
+{%- elif name=='users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14c2.5 0 4 1.8 4 4.5"/>
+{%- elif name=='file' %}<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>
+{%- elif name=='clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name=='user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+{%- elif name=='settings' %}<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>
+{%- elif name=='bell' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>
+{%- elif name=='logout' %}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>
+{%- elif name=='search' %}<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+{%- elif name=='menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name=='sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+{%- elif name=='moon' %}<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+{%- elif name=='eye' %}<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name=='eyeoff' %}<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/>
+{%- elif name=='check' %}<path d="M20 6L9 17l-5-5"/>
+{%- elif name=='x' %}<path d="M18 6L6 18M6 6l12 12"/>
+{%- elif name=='plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name=='phone' %}<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>
+{%- elif name=='mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>
+{%- elif name=='pin' %}<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>
+{%- elif name=='arrow' %}<path d="M5 12h14M13 6l6 6-6 6"/>
+{%- elif name=='chevl' %}<path d="M15 6l-6 6 6 6"/>
+{%- elif name=='chevr' %}<path d="M9 6l6 6-6 6"/>
+{%- elif name=='image' %}<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>
+{%- elif name=='shield' %}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>
+{%- elif name=='wave' %}<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="16" cy="6" r="3"/>
+{%- elif name=='bed' %}<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>
+{%- elif name=='person' %}<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro badge(s) -%}<span class="badge badge-{{ s|slug }}">{{ s }}</span>{%- endmacro %}
+
+{% macro field_err(errors, name) -%}{% if errors and errors.get(name) %}<div class="err" role="alert">{{ errors[name] }}</div>{% endif %}{%- endmacro %}
+
+{% macro pw_input(id, name, label, placeholder='', autocomplete='current-password', required=true) -%}
+<div class="field"><label for="{{ id }}">{{ label }}</label>
+<div class="pw"><input class="input" id="{{ id }}" type="password" name="{{ name }}" autocomplete="{{ autocomplete }}" placeholder="{{ placeholder }}" {% if required %}required{% endif %} minlength="{{ 8 if autocomplete=='new-password' else 1 }}">
+<button type="button" data-toggle-password="{{ id }}" aria-label="Show password" aria-pressed="false"><span class="i-show">{{ icon('eye') }}</span><span class="i-hide hidden">{{ icon('eyeoff') }}</span></button></div></div>
+{%- endmacro %}
+
+{# Row action buttons for a reservation; `nxt` is the page to return to afterwards #}
+{% macro res_actions(r, nxt, detail=true) -%}
+<div class="actions">
+{%- if detail %}<a class="btn btn-sm" href="{{ url_for('reservation_detail', rid=r.id) }}">View Details</a>{% endif %}
+{%- if can('bookings') %}
+{%- if r.status=='Pending' %}
+<form method="post" action="{{ url_for('reservation_action', rid=r.id, action='confirm') }}" data-confirm="Confirm booking {{ r.reference }}? Availability is checked again before it is saved." data-title="Confirm reservation" data-ok="Confirm">{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-ok">{{ icon('check','ic-sm') }} Confirm</button></form>
+<form method="post" action="{{ url_for('reservation_action', rid=r.id, action='decline') }}" data-reason="Decline booking {{ r.reference }}? You may add a reason for the record." data-title="Decline request" data-ok="Decline" data-danger>{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-danger">{{ icon('x','ic-sm') }} Decline</button></form>
+{%- elif r.status=='Confirmed' %}
+<form method="post" action="{{ url_for('reservation_action', rid=r.id, action='checkin') }}" data-confirm="Record check-in for {{ r.reference }}?" data-title="Check-in" data-ok="Check in">{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-primary">Check-in</button></form>
+<form method="post" action="{{ url_for('reservation_action', rid=r.id, action='cancel') }}" data-reason="Cancel confirmed booking {{ r.reference }}? The dates will be released." data-title="Cancel reservation" data-ok="Cancel booking" data-danger>{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-danger">Cancel</button></form>
+{%- elif r.status=='Checked-in' %}
+<form method="post" action="{{ url_for('reservation_action', rid=r.id, action='checkout') }}" data-confirm="Record check-out for {{ r.reference }}?" data-title="Check-out" data-ok="Check out">{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-primary">Check-out</button></form>
+{%- endif %}
+{%- endif %}
+</div>
+{%- endmacro %}
+
+{% macro cat_icon(category) -%}{% if category=='Maintenance' %}{{ icon('wrench') }}{% elif category=='Payments' %}{{ icon('wallet') }}{% elif category=='Arrivals' %}{{ icon('clock') }}{% else %}{{ icon('calendar') }}{% endif %}{%- endmacro %}

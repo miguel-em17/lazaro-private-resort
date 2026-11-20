@@ -1,0 +1,82 @@
+/* ==========================================================================
+   LAZARO v8 — POLISH LAYER (loaded last).
+   Scope: sidebar toggle (icon-only + tooltip), file inputs, guest mobile nav,
+   light-mode consistency. No feature or workflow changes.
+   ========================================================================== */
+
+/* ---- tooltip (CSS only, shown on hover and keyboard focus) ---- */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 10px); transform: translate(-50%, -4px);
+  padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 120;
+  font: 600 .74rem/1.2 var(--font); letter-spacing: .02em; color: #f6f4ea; background: #0b2116;
+  border: 1px solid rgba(212, 175, 55, .45); box-shadow: 0 8px 22px rgba(0, 0, 0, .25);
+  opacity: 0; transition: opacity .18s ease, transform .18s ease;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+html:not([data-theme="dark"]) .sb-toggle[data-tip]::after { background: #14301f; border-color: rgba(212, 175, 55, .5); }
+@media (hover: none) { [data-tip]::after { display: none; } }
+
+/* ---- sidebar toggle: icon only, quiet, same height as the other top-bar buttons ---- */
+html .sb-toggle { width: 46px; height: 46px; padding: 0; gap: 0; justify-content: center; border-radius: 14px; flex-shrink: 0; }
+html .sb-toggle .ic { width: 22px; height: 22px; }
+html.sb-open .sb-toggle, html:not(.sb-open) .sb-toggle { background: var(--glass-strong); color: var(--text); border: 1px solid var(--hud-dim); box-shadow: none; text-shadow: none; }
+html .sb-toggle:hover { background: var(--grad-soft); color: var(--text); border-color: var(--hud); transform: none; box-shadow: none; }
+html.sb-open .sb-toggle .ic { transform: none; }
+html:not(.sb-open) .sb-toggle .ic { transform: none; }
+
+/* ---- file inputs: themed "Choose file" button instead of the grey browser default ---- */
+html input[type="file"].input {
+  padding: 6px 8px; height: auto; min-height: 48px; cursor: pointer; color: var(--muted); font-size: .88rem; line-height: 1.4;
+}
+html input[type="file"]::file-selector-button {
+  margin: 0 12px 0 0; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+  font: 700 .84rem/1 var(--font); letter-spacing: .02em; color: #1b1405;
+  border: 1px solid rgba(243, 217, 138, .6); background: var(--grad);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, .25);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+html input[type="file"]:hover::file-selector-button { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(212, 175, 55, .35); filter: brightness(1.04); }
+html input[type="file"]:active::file-selector-button { transform: none; }
+html input[type="file"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+html:not([data-theme="dark"]) input[type="file"]:focus-visible { outline-color: var(--blue); }
+html input[type="file"] { border-style: dashed; }
+
+/* ---- light mode: select/dropdown always readable ---- */
+html .select, html:not([data-theme="dark"]) .select, html[data-theme="dark"] .select { background-repeat: no-repeat; background-position: right 14px center; background-size: 16px 16px; }
+html:not([data-theme="dark"]) .select { background-color: #fff; color: var(--text);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231f5a37' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>"); }
+html:not([data-theme="dark"]) .select option { background: #fff; color: #14301f; }
+html:not([data-theme="dark"]) .filters { background: rgba(14, 134, 196, .05); }
+
+/* ---- guest nav: desktop keeps one row; the theme button now sits after the links ---- */
+html .g-nav { gap: 16px; overflow-x: clip; }
+html .g-nav .g-links { margin-left: auto; }
+html .g-nav .g-theme { flex-shrink: 0; }
+
+/* ---- guest nav: clean two-row layout on phones (logo + theme on top, links below) ---- */
+@media (max-width: 720px) {
+  html .g-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; column-gap: 12px; padding: 8px 14px 6px; }
+  html .g-nav .brand { grid-column: 1; grid-row: 1; justify-self: start; }
+  html .g-logo { height: 40px; }
+  html .g-nav .g-theme { grid-column: 2; grid-row: 1; width: 40px; height: 40px; }
+  html .g-nav .g-links { grid-column: 1 / -1; grid-row: 2; margin-left: 0; width: 100%; min-width: 0; max-width: 100%; display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px;
+    overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(212, 175, 55, .22); padding-top: 4px; }
+  html .g-nav .g-links::-webkit-scrollbar { display: none; }
+  html .g-nav .g-links a:not(.btn) { flex: 0 0 auto; padding: 7px 5px; font-size: .76rem; white-space: nowrap; }
+  html .g-nav .g-links { gap: 0; }
+}
+
+/* ---- tables: tighter cells so the Actions column is never cut off; light-mode wrapper ---- */
+html .table th, html .table td { padding: 12px 10px; }
+html .table td .actions { gap: 6px; }
+html .table td .actions .btn-sm { padding: 6px 10px; font-size: .78rem; white-space: nowrap; min-height: 0; }
+html:not([data-theme="dark"]) .table-wrap { background: rgba(255, 255, 255, .78); }
+
+/* ---- forms: long selects/filters don't cut their text; file fields get room ---- */
+html .filters .select { text-overflow: ellipsis; }
+html .filters .field { min-width: 160px; }
+html .field:has(> input[type="file"]) { min-width: 0; }
+
+/* ---- readable muted text in light mode (error page, hints) ---- */
+html:not([data-theme="dark"]) .muted, html:not([data-theme="dark"]) .hint, html:not([data-theme="dark"]) .error-card p { color: #46604f; }

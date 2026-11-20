@@ -1,0 +1,34 @@
+{% from '_macros.html' import icon, badge %}
+{% macro stay_card(a, info=None) %}
+{% set st = info.state if info else ('open' if a.status=='Available' else 'unavailable') %}
+<article class="card stay hover-lift">
+  <a class="stay-img" href="{{ url_for('guest_accommodation_detail', aid=a.id, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}" aria-label="View {{ a.name }}">{% if a.image %}<img src="{{ url_for('static', filename='uploads/' + a.image) }}" alt="{{ a.name }}" loading="lazy">{% else %}<span class="ph">🌴</span>{% endif %}
+    <span class="stay-kind">{{ a.kind }}</span>
+    {% if info and st != 'open' and info.note %}<span class="stay-avail"><span class="badge badge-{{ 'pending' if st=='pending' else 'unavailable' }}">{{ info.note }}</span></span>{% elif not info and st == 'unavailable' %}<span class="stay-avail"><span class="badge badge-unavailable">Unavailable</span></span>{% endif %}</a>
+  <div class="stay-body">
+    <h3>{{ a.name }}</h3>
+    <p>{{ a.description or 'Contact the resort for details.' }}</p>
+    <div class="row between wrap"><span class="price">{{ a.price|peso }} <small>{{ a.price_unit }}</small></span><span class="small muted">{{ icon('person','ic-sm') }} Up to {{ a.capacity }} guests</span></div>
+    {% if a.amenities and a.amenities != 'Owner to configure' %}<div class="tags">{% for t in a.amenities.split(',')[:3] %}{% if t.strip() %}<span class="tag">{{ t.strip() }}</span>{% endif %}{% endfor %}</div>{% endif %}
+    <div class="stay-actions"><a class="btn btn-primary btn-block" href="{{ url_for('guest_accommodation_detail', aid=a.id, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">View Room {{ icon('arrow','ic-sm') }}</a></div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro gcal(cal, prev_url, next_url, acc_id) %}
+<div class="gcal">
+  <div class="row between wrap mb-2">
+    <div class="cal-nav"><a class="cal-btn" href="{{ prev_url }}" aria-label="Previous month">{{ icon('chevl') }}</a><b>{{ cal.month_label }}</b><a class="cal-btn" href="{{ next_url }}" aria-label="Next month">{{ icon('chevr') }}</a></div>
+    <div class="legend" style="margin:0"><span><i class="lg-free"></i>Available</span>{% if not acc_id %}<span><i class="lg-partial"></i>Some booked</span>{% endif %}<span><i class="lg-booked"></i>Booked</span><span><i class="lg-pending"></i>Pending request</span></div>
+  </div>
+  <div class="cal-grid">
+    {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow">{{ d|upper }}</div>{% endfor %}
+    {% for week in cal.weeks %}{% for day in week %}
+      {% set blocked = day.past or not day.in_month or day.state=='booked' %}
+      {% if blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' and day.in_month %}<small>Booked</small>{% endif %}</div>
+      {% else %}<button type="button" class="cal-day s-{{ day.state }}{% if day.today %} today{% endif %}" data-date="{{ day.date }}" aria-pressed="false" aria-label="{{ day.date|pdate }}: {{ {'free':'available','partial':'some accommodations booked','pending':'pending request'}[day.state] }}. Show available rooms"><span class="d">{{ day.day }}</span><small>{{ {'free':'Available','partial':'Partial','pending':'Pending'}[day.state] }}</small></button>{% endif %}
+    {% endfor %}{% endfor %}
+  </div>
+  <p class="hint mt-1">Select an open date to see which rooms are available. Pending requests are not confirmed; the resort verifies availability before confirming.</p>
+</div>
+{% endmacro %}

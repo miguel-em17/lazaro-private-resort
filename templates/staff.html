@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, pw_input %}
+{% block title %}Staff Management{% endblock %}{% block crumb %}Staff Management{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Owner administration</p><h1>Staff management</h1><p>Create staff accounts and choose what each person can do. Only the Owner can manage access.</p></div></div>
+{% set perms = [('can_bookings','Manage bookings'),('can_payments','Record payments'),('can_maintenance','Maintenance'),('can_guests','View guest contact details')] %}
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start">
+  <section class="card"><h3>Create staff account</h3>
+    <form method="post" action="{{ url_for('staff') }}">{{ csrf_input() }}<input type="hidden" name="action" value="create">
+      <div class="field"><label for="sn">Full name</label><input class="input" id="sn" name="name" required></div>
+      <div class="field"><label for="se">Email</label><input class="input" id="se" type="email" name="email" required autocomplete="off"></div>
+      {{ pw_input('spw','password','Temporary password (8+ characters)','', 'new-password') }}
+      <p class="label">Permissions</p>
+      {% for k, l in perms %}<label class="check"><input type="checkbox" name="{{ k }}" {% if k!='can_payments' %}checked{% endif %}> {{ l }}</label>{% endfor %}
+      <button class="btn btn-primary mt-1">Create account</button>
+    </form>
+  </section>
+  <section class="card"><h3>Staff accounts</h3>
+    {% for s in rows %}
+    <div class="issue glass" style="padding:16px;margin-bottom:12px">
+      <div class="row between wrap"><div><b>{{ s.name }}</b><small class="sub">{{ s.email }} · {{ 'Active' if s.active else 'Inactive' }}{% if s.last_login %} · last login {{ s.last_login|pdt }}{% endif %}</small></div>
+        <form method="post" action="{{ url_for('staff') }}" data-confirm="{{ 'Deactivate' if s.active else 'Activate' }} {{ s.name }}'s account?" data-title="Change account status">{{ csrf_input() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn btn-sm btn-danger">{{ 'Deactivate' if s.active else 'Activate' }}</button></form></div>
+      <form method="post" action="{{ url_for('staff') }}" class="mt-1">{{ csrf_input() }}<input type="hidden" name="action" value="permissions"><input type="hidden" name="id" value="{{ s.id }}">
+        <div class="perm-grid">{% for k, l in perms %}<label class="check"><input type="checkbox" name="{{ k }}" {% if s[k] %}checked{% endif %}> {{ l }}</label>{% endfor %}</div>
+        <button class="btn btn-sm">Save permissions</button></form>
+      <details class="mt-1"><summary class="small" style="cursor:pointer;color:var(--primary);font-weight:600">Reset password</summary>
+        <form method="post" action="{{ url_for('staff') }}" class="row mt-1">{{ csrf_input() }}<input type="hidden" name="action" value="reset_password"><input type="hidden" name="id" value="{{ s.id }}"><input class="input" type="password" name="new_password" minlength="8" placeholder="New password (8+ characters)" required autocomplete="new-password"><button class="btn btn-sm">Reset</button></form></details>
+    </div>
+    {% else %}<div class="empty">No staff accounts yet.</div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

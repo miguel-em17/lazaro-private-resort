@@ -1,0 +1,58 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge, res_actions %}
+{% block title %}{{ r.reference }}{% endblock %}{% block crumb %}<span>Reservations</span><span>/</span><b>{{ r.reference }}</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Booking details</p><h1>{{ r.reference }}</h1><p>Requested {{ r.created_at|pdt }} · {{ badge(r.status) }} {{ badge(r.payment_status) }}</p></div>
+  <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">{{ icon('calendar') }} Calendar</a></div>
+</div>
+{% if conflicts %}<div class="alert alert-warning"><span class="alert-body"><b>Date conflict:</b> this request overlaps {% for c in conflicts %}<a href="{{ url_for('reservation_detail', rid=c.id) }}">{{ c.reference }}</a> ({{ c.status }}){{ ', ' if not loop.last }}{% endfor %} for the same accommodation. A confirmed booking blocks confirmation of this one.</span></div>{% endif %}
+<div class="grid g2" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
+  <div>
+    <section class="card">
+      <h3>Guest &amp; stay information</h3>
+      <div class="detail-list">
+        <div><small>Guest name</small><b>{{ r.guest_name }}</b></div>
+        <div><small>Contact number</small><b>{{ show_phone(r.phone) }}</b></div>
+        <div><small>Email</small><b>{{ show_email(r.email) }}</b></div>
+        <div><small>Facebook / contact</small><b>{{ (r.facebook or 'Not provided') if can('guests') else 'Hidden' }}</b></div>
+        <div><small>Accommodation</small><b>{{ r.accommodation }}</b></div>
+        <div><small>Booking type</small><b>{{ r.booking_type }}</b></div>
+        <div><small>Check-in / visit</small><b>{{ r.checkin|pdate }}</b></div>
+        <div><small>Check-out</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use' }}</b></div>
+        <div><small>Guests</small><b>{{ r.guests_count }} of {{ r.capacity }} max</b></div>
+        <div><small>Booking amount</small><b>{{ r.amount|peso }}</b></div>
+      </div>
+      <hr>
+      <p class="label">Guest special requests</p><p>{{ r.message or 'None.' }}</p>
+      {% if r.decline_reason %}<p class="label">{{ 'Decline' if r.status=='Declined' else 'Cancellation' }} reason</p><p>{{ r.decline_reason }}</p>{% endif %}
+      {% if can('bookings') %}
+      <form method="post" action="{{ url_for('reservation_note', rid=r.id) }}" class="mt-2">{{ csrf_input() }}
+        <div class="field"><label for="note">Internal note (staff only)</label><textarea class="input" id="note" name="internal_note" rows="2" maxlength="1000">{{ r.internal_note }}</textarea></div>
+        <button class="btn">Save note</button>
+      </form>{% endif %}
+    </section>
+    <section class="card mt-2"><h3>Activity</h3>
+      <ul class="timeline">{% for h in history %}<li><b>{{ h.action }}</b> · {{ h.username or 'System' }}<small class="sub">{{ h.created_at|pdt }}{% if h.details %} · {{ h.details }}{% endif %}</small></li>{% else %}<li class="muted">No staff actions recorded yet. Guest request received {{ r.created_at|pdt }}.</li>{% endfor %}</ul>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h3>Reservation actions</h3>
+      {% if not can('bookings') %}<p class="muted small">You do not have permission to change reservations.</p>
+      {% elif r.status in ('Declined','Cancelled','Checked-out') %}<p class="muted small">No further actions: this reservation is {{ r.status|lower }}.</p>
+      {% else %}
+      <p class="muted small">Confirming re-checks the dates and accommodation status before saving.</p>
+      {{ res_actions(r, request.path, false) }}
+      {% endif %}
+    </section>
+    <section class="card mt-2">
+      <h3>Payment summary</h3>
+      <div class="sum-line"><span>Booking value</span><b>{{ r.amount|peso }}</b></div>
+      <div class="sum-line"><span>Verified payments</span><b>{{ paid|peso }}</b></div>
+      <div class="sum-line"><span>Remaining balance</span><b>{{ balance|peso }}</b></div>
+      {% for p in payments %}<p class="small mt-1 mb-0">{{ p.amount|peso }} · {{ p.method }}<small class="sub">{{ p.payment_date|pdate }} · {{ p.status }}{% if p.verifier %} · by {{ p.verifier }}{% endif %}</small></p>{% else %}<p class="muted small mt-1">No payments recorded.</p>{% endfor %}
+      {% if can('payments') and r.status not in ('Cancelled','Declined') and balance > 0 %}<a class="btn btn-sm mt-1" href="{{ url_for('payments', reservation_id=r.id) }}">{{ icon('wallet','ic-sm') }} Record payment</a>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

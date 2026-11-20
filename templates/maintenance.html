@@ -1,0 +1,67 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
+{% block title %}Maintenance{% endblock %}{% block crumb %}Maintenance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Facilities &amp; repairs</p><h1>Maintenance</h1><p>Report issues, assign staff, and track them until the work is done.</p></div>
+</div>
+<div class="grid maint-grid">
+  <section>
+    <form class="filters card card-tight" method="get" action="{{ url_for('maintenance') }}">
+      <div class="field wide"><label for="mq">Search</label><input class="input" id="mq" name="q" value="{{ f.get('q','') }}" placeholder="Item, description or reference"></div>
+      <div class="field"><label for="ms">Status</label><select class="select" id="ms" name="status" data-autosubmit><option value="">All</option>{% for s in statuses %}<option {% if f.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="mp">Priority</label><select class="select" id="mp" name="priority"><option value="">All</option>{% for p in priorities %}<option {% if f.get('priority')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="mf">Reported from</label><input class="input" type="date" id="mf" name="from" value="{{ f.get('from','') }}"></div>
+      <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}"></div>
+      <button class="btn btn-primary">Filter</button>
+    </form>
+    <div class="mt-2">
+    {% for r in rows %}
+    <article class="glass issue" id="issue-{{ r.id }}">
+      <div class="issue-top">
+        <div><b>{{ r.reference }}</b> · <b>{{ r.facility }}</b><small class="sub">{{ r.category }}{% if r.accommodation %} · {{ r.accommodation }}{% endif %} · Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</small></div>
+        <div class="row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
+      </div>
+      <p class="mt-1">{{ r.description }}</p>
+      <div class="detail-list small">
+        <div><small>Assigned staff</small><b>{{ r.assignee or 'Unassigned' }}</b></div>
+        <div><small>Action taken</small><b>{{ r.resolution or '—' }}</b></div>
+        <div><small>Completion date</small><b>{{ r.resolved_at|pdate if r.resolved_at else '—' }}</b></div>
+        {% if r.accommodation %}<div><small>Accommodation availability</small><b>{{ 'Marked unavailable' if (r.blocks_accommodation and r.status!='Completed') else r.acc_status }}</b></div>{% endif %}
+        {% if r.updater %}<div><small>Last updated</small><b>{{ r.updater }} · {{ r.updated_at|pdt }}</b></div>{% endif %}
+      </div>
+      <details>
+        <summary>Update this report</summary>
+        <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
+          <div class="form-grid">
+            <div class="field"><label for="st{{ r.id }}">Status</label><select class="select" id="st{{ r.id }}" name="status">{% for s in statuses %}<option {% if r.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="as{{ r.id }}">Assigned staff</label><select class="select" id="as{{ r.id }}" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}" {% if r.assigned_to==s.id %}selected{% endif %}>{{ s.name }} ({{ s.role }})</option>{% endfor %}</select></div>
+            <div class="field full"><label for="re{{ r.id }}">Action taken</label><textarea class="input" id="re{{ r.id }}" name="resolution" rows="2" maxlength="1000" placeholder="Required when marking Completed">{{ r.resolution }}</textarea></div>
+            <div class="field"><label for="cd{{ r.id }}">Completion date</label><input class="input" type="date" id="cd{{ r.id }}" name="completed_on" value="{{ r.resolved_at or today }}"></div>
+            {% if r.accommodation_id %}<div class="field"><label>Accommodation</label>
+              <label class="check"><input type="hidden" name="block" value="no"><input type="checkbox" name="block" value="yes" {% if r.blocks_accommodation and r.status!='Completed' %}checked{% endif %}> Mark {{ r.accommodation }} unavailable while open</label></div>{% endif %}
+          </div>
+          <button class="btn btn-primary btn-sm">Save update</button>
+        </form>
+      </details>
+    </article>
+    {% else %}<div class="empty">No maintenance reports match your filters.</div>{% endfor %}
+    </div>
+  </section>
+
+  <aside class="card" id="newIssue" style="position:sticky;top:92px">
+    <h3>Report an issue</h3>
+    <form method="post" action="{{ url_for('maintenance') }}">{{ csrf_input() }}
+      <div class="field"><label for="facility">Affected room, cottage, facility or equipment *</label><input class="input" id="facility" name="facility" required maxlength="120" placeholder="e.g. Pool pump, Cottage 2 aircon"></div>
+      <div class="field"><label for="macc">Linked accommodation</label><select class="select" id="macc" name="accommodation_id"><option value="">Not linked</option>{% for a in accs %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
+      <div class="form-grid">
+        <div class="field"><label for="mcat">Category</label><select class="select" id="mcat" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="mpri">Priority</label><select class="select" id="mpri" name="priority">{% for p in priorities %}<option {% if p=='Normal' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label for="mas">Assign to</label><select class="select" id="mas" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="mdesc">Description *</label><textarea class="input" id="mdesc" name="description" rows="3" required maxlength="1000"></textarea></div>
+      <label class="check"><input type="checkbox" name="block" value="yes"> Mark the linked accommodation unavailable while under maintenance</label>
+      <button class="btn btn-primary btn-block">Submit report</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

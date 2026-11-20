@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% from '_macros.html' import icon, cat_icon %}
+{% block title %}Notifications{% endblock %}{% block crumb %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">System updates</p><h1>Notifications</h1><p>Booking requests, status changes, payments, arrivals and maintenance updates.</p></div>
+  {% if unread_count %}<form method="post" action="{{ url_for('notifications') }}">{{ csrf_input() }}<input type="hidden" name="action" value="all"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn">{{ icon('check','ic-sm') }} Mark all as read</button></form>{% endif %}</div>
+
+<nav class="nf-tabs" aria-label="Filter notifications">
+  <a class="{{ 'on' if f=='all' }}" href="{{ url_for('notifications') }}">All</a>
+  <a class="{{ 'on' if f=='unread' }}" href="{{ url_for('notifications', f='unread') }}">Unread{% if unread_count %}<em>{{ unread_count }}</em>{% endif %}</a>
+  {% for c in cats %}<a class="{{ 'on' if f==c }}" href="{{ url_for('notifications', f=c) }}">{{ c }}{% if counts.get(c) %}<em>{{ counts[c] }}</em>{% endif %}</a>{% endfor %}
+</nav>
+
+{% for label, items in groups %}
+<section class="nf-group">
+  <h2 class="nf-day">{{ label }}</h2>
+  <div class="nf-list">
+    {% for n in items %}
+    <article class="nf-card {% if not n.is_read %}unread{% endif %}">
+      <span class="np-ic cat-{{ n.category|lower }}">{{ cat_icon(n.category) }}</span>
+      <div class="nf-body">
+        <div class="nf-top"><b>{{ n.title }}</b>{% if not n.is_read %}<span class="nf-new">New</span>{% endif %}</div>
+        <p>{{ n.message }}</p>
+        <small>{{ n.created_at|ago }} · {{ n.created_at|pdt }} · {{ n.category }}</small>
+      </div>
+      <div class="nf-actions">
+        {% if n.related_type %}<a class="btn btn-sm" href="{{ url_for('notification_open', nid=n.id) }}">Open {{ icon('arrow','ic-sm') }}</a>{% endif %}
+        {% if not n.is_read %}<form method="post" action="{{ url_for('notifications') }}">{{ csrf_input() }}<input type="hidden" name="id" value="{{ n.id }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn btn-sm btn-ghost" type="submit" aria-label="Mark as read">{{ icon('check','ic-sm') }} Read</button></form>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="card"><div class="np-empty big"><span class="np-empty-ic">{{ icon('bell') }}</span><b>{{ 'Nothing unread' if f=='unread' else 'No notifications here yet' }}</b><small>Booking requests and updates will appear here as they come in.</small></div></section>
+{% endfor %}
+{% endblock %}
