@@ -1,7 +1,6 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon %}
 {% block title %}Reports & Exports{% endblock %}{% block crumb %}Reports &amp; Exports{% endblock %}
 {% block content %}
-{% set tot = {'req': rows|sum(attribute='requests'), 'ok': rows|sum(attribute='confirmed'), 'cx': rows|sum(attribute='cancelled'), 'exp': rows|sum(attribute='expected'), 'col': rows|sum(attribute='collected')} %}
 <div class="page-head compact">
   <div><p class="eyebrow">Operational reports</p><h1>Reports &amp; <span class="hl">exports</span></h1><p class="greeting">{{ period|capitalize }} summaries from saved database records · {{ start|pdate }} to {{ end|pdate }}</p></div>
   <div class="row no-print"><button class="btn" type="button" onclick="window.print()">{{ icon('file','ic-sm') }} Print</button><a class="btn btn-primary" href="{{ url_for('reports_csv', period=period, range=rng, **({'from':start,'to':end} if rng=='custom' else {})) }}">{{ icon('arrow','ic-sm') }} Export CSV</a></div>
@@ -19,4 +18,4 @@
   <p class="note mt-2">Requests are grouped by creation date; collections by payment date. Expected revenue and collections are not profit (no expense data is recorded).</p>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ static_v('charts.js') }}"></script>{% endblock %}

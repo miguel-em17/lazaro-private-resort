@@ -114,7 +114,7 @@ if not owner_pw_ok:  # existing DB may have a changed password; create a known o
     conn.execute("UPDATE users SET password_hash=? WHERE role='Owner'", (lz.generate_password_hash('Owner123!'),)); conn.commit()
     r = post(owner, '/login', {'email': 'owner@lazaro.local', 'password': 'Owner123!'})
 check('6. Owner login works', r.status_code == 302)
-check('3. Pending overlapping request is allowed but flagged', True)
+check('3. No date conflict before an overlapping request exists', 'Date conflict' not in owner.get('/reservations').get_data(as_text=True))
 r = post(guest, '/book', booking(name='Pedro Penduko', email='pedro@example.com', phone='09191112222', checkin=D(11), checkout=D(13)))
 check('4. Overlapping PENDING request accepted (staff review)', r.status_code == 302, r.status_code)
 ref3 = re.search(r'/booking/(LZR-[A-Z0-9-]+)', r.headers['Location']).group(1)
@@ -156,7 +156,7 @@ for url in ('/staff', '/admin/accommodations', '/activity', '/reports', '/paymen
     check(f'6. Staff blocked from {url}', staff.get(url).status_code == 403)
 check('6. Guest redirected from /dashboard to login', guest.get('/dashboard').status_code == 302)
 check('6. Staff cannot POST owner actions', post(staff, '/staff', {'action': 'toggle', 'id': '1'}).status_code == 403)
-check('6. Staff sees masked phone (no guest-records permission needed? default has it)', True)
+check('6. Staff without guest-records permission sees a masked phone on the detail page', '09171234567' not in staff.get(f'/reservation/{rid1}').get_data(as_text=True))
 post(owner, '/staff', {'action': 'permissions', 'id': str(conn.execute("SELECT id FROM users WHERE email='staff1@lazaro.local'").fetchone()[0]), 'can_bookings': '1', 'can_maintenance': '1'})
 page = staff.get('/dashboard').get_data(as_text=True)
 check('6. Without guest permission phone is masked, email hidden', '09171234567' not in page and 'juan@example.com' not in page)
@@ -209,10 +209,37 @@ check('8. Old metric cards replaced; charts come first on Analytics', 'class="me
 check('8. Revenue not labelled profit', 'Profit' not in html.replace('Profit is not shown', '').replace('Neither is profit', '').replace('not profit', ''))
 check('8. Collections equal verified payments', f"{1000:,.2f}" in html)
 check('8. Date-range filter works', owner.get(f'/analytics?range=custom&from={D(-5)}&to={D(0)}').status_code == 200 and owner.get('/analytics?range=all').status_code == 200 and owner.get('/analytics?range=custom&from=bad&to=bad').status_code == 200)
-check('8. Daily/weekly/monthly summaries present', all(f'data-period-panel="{p}"' in html for p in ('daily', 'weekly', 'monthly')))
+check('8. Summaries removed; compact detail tiles present',
+      all(f'data-period-panel="{p}"' not in html for p in ('daily', 'weekly', 'monthly')) and
+      all(f'data-analytics-view="{v}"' in html for v in ('occ', 'pay', 'meth', 'perf')))
 check('8. Reports page + CSV export (owner)', owner.get('/reports?period=weekly').status_code == 200 and owner.get('/reports.csv?period=monthly').mimetype == 'text/csv')
 html_staff = staff.get('/analytics').get_data(as_text=True)
-check('8. Staff without payment permission sees no money figures', 'Recorded collections' not in html_staff and 'Outstanding balance' not in html_staff)
+check('8. Staff without payment permission sees no money figures', 'Verified collections' not in html_staff and 'Outstanding balance' not in html_staff)
+check('8. Staff without payment permission sees no payment summary on a reservation', 'Payment summary' not in staff.get(f'/reservation/{rid1}').get_data(as_text=True))
+# Grant payments permission and confirm money visibility follows permission, not role.
+staff_id = conn.execute("SELECT id FROM users WHERE email='staff1@lazaro.local'").fetchone()[0]
+post(owner, '/staff', {'action': 'permissions', 'id': str(staff_id), 'can_bookings': '1', 'can_maintenance': '1', 'can_payments': '1'})
+html_staff_paid = staff.get('/analytics').get_data(as_text=True)
+check('8. Staff with payment permission sees money figures',
+      'Verified collections' in html_staff_paid and 'Outstanding balance' in html_staff_paid and
+      'data-analytics-view="pay"' in html_staff_paid)
+check('8. Staff with payment permission sees payment summary on a reservation', 'Payment summary' in staff.get(f'/reservation/{rid1}').get_data(as_text=True))
+check('8. Analytics exposes money-visibility marker', 'data-show-money="1"' in html_staff_paid)
+# Outstanding balance must be scoped to the selected check-in range.
+conn.execute("INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,booking_type,guests_count,amount,status,payment_status,message,created_at,updated_at) VALUES('FUTURE-HIGH',?,?,?,?,?,?,?,?,?,?,?,?)",
+             (conn.execute("SELECT id FROM guests LIMIT 1").fetchone()[0], VILLA, D(70), D(72), 'Overnight', 2, 77777.0, 'Confirmed', 'Unpaid', '', D(69) + ' 09:00:00', lz.now()))
+conn.commit()
+html_future = owner.get(f'/analytics?range=custom&from={D(69)}&to={D(73)}').get_data(as_text=True)
+m_future = re.search(r'data-outstanding="([\d.]+)"', html_future)
+check('8. Outstanding balance includes a high-value booking inside the check-in range', bool(m_future) and float(m_future.group(1)) >= 77777, m_future.group(1) if m_future else None)
+html_past = owner.get(f'/analytics?range=custom&from={D(0)}&to={D(20)}').get_data(as_text=True)
+m_past = re.search(r'data-outstanding="([\d.]+)"', html_past)
+check('8. Outstanding balance excludes check-ins outside the range', bool(m_past) and float(m_past.group(1)) < 77777, m_past.group(1) if m_past else None)
+# Long ranges must not be silently truncated to the last 36 months.
+html_long = owner.get('/analytics?range=custom&from=2020-01-01&to=2026-12-31').get_data(as_text=True)
+long_data = json.loads(re.search(r'id="chartData">(.*?)</script>', html_long, re.S).group(1))
+check('8. Long date ranges are not silently truncated', len(long_data['months']) == 84, len(long_data['months']))
+check('8. Day-use visits do not consume room-nights', lz.occupancy(conn, date.fromisoformat(D(5)), date.fromisoformat(D(5))) is None)
 
 # ---- 9. maintenance
 r = post(owner, '/maintenance', {'facility': 'Pool pump', 'accommodation_id': str(VILLA), 'category': 'Pool', 'priority': 'High', 'description': 'Noisy motor', 'block': 'yes'})
@@ -221,6 +248,17 @@ check('9. Maintenance record created', conn.execute('SELECT status FROM maintena
 check('9. Accommodation auto-marked unavailable', conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Maintenance')
 r = post(guest, '/book', booking(name='Zed', email='zed@example.com', phone='09211112222', checkin=D(30), checkout=D(31)))
 check('9. Guests cannot book accommodation under maintenance', r.status_code == 422)
+# The maintenance form has no hidden fallback input: an unchecked box clears the block.
+post(owner, f'/maintenance/{mid}/update', {'status': 'In Progress', 'resolution': ''})
+check('9. Unchecking the block option during update frees the accommodation',
+      conn.execute('SELECT blocks_accommodation FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 0 and
+      conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Available')
+post(owner, f'/maintenance/{mid}/update', {'status': 'In Progress', 'resolution': '', 'block': 'yes'})
+check('9. Re-checking the block option during update marks it unavailable again',
+      conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Maintenance')
+occ_now = lz.occupancy(conn, date.fromisoformat(D(10)), date.fromisoformat(D(10)))
+available_now = conn.execute("SELECT COUNT(*) FROM accommodations WHERE active=1 AND status='Available'").fetchone()[0]
+check('9. Occupancy capacity excludes accommodations under maintenance', bool(occ_now) and occ_now['capacity'] == available_now)
 post(staff, f'/maintenance/{mid}/update', {'status': 'In Progress', 'resolution': ''})
 check('9. Staff can update to In Progress', conn.execute('SELECT status,updated_by FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 'In Progress')
 post(owner, f'/maintenance/{mid}/update', {'status': 'Completed', 'resolution': ''})
@@ -240,6 +278,24 @@ check('10. Edit Profile / Resort Information merged into one page', 'Edit Profil
 css = open(os.path.join(lz.BASE_DIR, 'static', 'style.css')).read()
 check('10. Dark and light theme variables defined', 'html[data-theme="dark"]' in css and 'backdrop-filter' in css)
 check('10. HUD theme file defines dark + light variables', 'theme.css' in open('static/theme.css').name and 'html[data-theme="dark"]' in open('static/theme.css').read())
+mysql_sql = open(os.path.join(lz.BASE_DIR, 'lazaro_resort_mysql.sql')).read()
+check('10. MySQL schema includes the accommodation_photos table', 'CREATE TABLE IF NOT EXISTS accommodation_photos' in mysql_sql)
+azure_css = open(os.path.join(lz.BASE_DIR, 'static', 'azure.css')).read()
+base_tpl = open(os.path.join(lz.BASE_DIR, 'templates', 'base.html')).read()
+check('10. Azure design layer loaded after the other stylesheets', 'azure.css' in base_tpl and 'html[data-theme="dark"]' in azure_css)
+def read_tpl(name):
+    with open(os.path.join(lz.BASE_DIR, 'templates', name), encoding='utf-8') as fh:
+        return fh.read()
+
+for tpl in ('base.html', 'guest_base.html', 'login.html', 'error.html'):
+    body = read_tpl(tpl)
+    check(f'10. {tpl} loads the full CSS stack including azure.css', all(x in body for x in
+          ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'polish.css', 'refine.css', 'enhancements.css', 'azure.css')))
+check('10. Login and error pages default to light mode',
+      "getItem('lazaro-theme')==='dark'" in read_tpl('login.html') and
+      "getItem('lazaro-theme')==='dark'" in read_tpl('error.html'))
+error_tpl = read_tpl('error.html')
+check('10. Error page uses the leaves logo, not an emoji', 'lazaro-logo.png' in error_tpl and '🌴' not in error_tpl)
 login_html = guest.get('/login').get_data(as_text=True)
 check('10. Login: no demo credentials, show/hide password', 'Owner123' not in login_html and 'data-toggle-password' in login_html and 'Staff / Owner' not in login_html)
 check('10. Settings page: password change works', post(owner, '/settings', {'action': 'password', 'current_password': 'Owner123!', 'new_password': 'NewOwner123', 'confirm_password': 'NewOwner123'}).status_code == 302 and lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'NewOwner123'))

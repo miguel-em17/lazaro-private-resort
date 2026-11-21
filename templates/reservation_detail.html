@@ -2,7 +2,7 @@
 {% block title %}{{ r.reference }}{% endblock %}{% block crumb %}<span>Reservations</span><span>/</span><b>{{ r.reference }}</b>{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><p class="eyebrow">Booking details</p><h1>{{ r.reference }}</h1><p>Requested {{ r.created_at|pdt }} · <span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span> {{ badge(r.payment_status) }}</p></div>
+  <div><p class="eyebrow">Booking details</p><h1>{{ r.reference }}</h1><p>Booked on {{ r.created_at|pdt }} · <span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span> {{ badge(r.payment_status) }}</p></div>
   <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">{{ icon('calendar') }} Calendar</a></div>
 </div>
 {% if conflicts %}<div class="alert alert-warning"><span class="alert-body"><b>Date conflict:</b> this request overlaps {% for c in conflicts %}<a href="{{ url_for('reservation_detail', rid=c.id) }}">{{ c.reference }}</a> ({{ status_label(c.status) }}){{ ', ' if not loop.last }}{% endfor %} for the same accommodation. A confirmed booking blocks confirmation of this one.</span></div>{% endif %}
@@ -11,6 +11,7 @@
     <section class="card">
       <h3>Guest &amp; stay information</h3>
       <div class="detail-list">
+        <div><small>Reservation created</small><b>{{ r.created_at|pdt }}</b></div>
         <div><small>Guest name</small><b>{{ r.guest_name }}</b></div>
         <div><small>Contact number</small><b>{{ show_phone(r.phone) }}</b></div>
         <div><small>Email</small><b>{{ show_email(r.email) }}</b></div>
@@ -45,14 +46,16 @@
       {{ res_actions(r, request.path, false) }}
       {% endif %}
     </section>
+    {% if can('payments') %}
     <section class="card mt-2">
       <h3>Payment summary</h3>
       <div class="sum-line"><span>Booking value</span><b>{{ r.amount|peso }}</b></div>
       <div class="sum-line"><span>Verified payments</span><b>{{ paid|peso }}</b></div>
       <div class="sum-line"><span>Remaining balance</span><b>{{ balance|peso }}</b></div>
       {% for p in payments %}<p class="small mt-1 mb-0">{{ p.amount|peso }} · {{ p.method }}<small class="sub">{{ p.payment_date|pdate }} · {{ p.status }}{% if p.verifier %} · by {{ p.verifier }}{% endif %}</small></p>{% else %}<p class="muted small mt-1">No payments recorded.</p>{% endfor %}
-      {% if can('payments') and r.status not in ('Cancelled','Declined') and balance > 0 %}<a class="btn btn-sm mt-1" href="{{ url_for('payments', reservation_id=r.id) }}">{{ icon('wallet','ic-sm') }} Record payment</a>{% endif %}
+      {% if r.status not in ('Cancelled','Declined') and balance > 0 %}<a class="btn btn-sm mt-1" href="{{ url_for('payments', reservation_id=r.id) }}">{{ icon('wallet','ic-sm') }} Record payment</a>{% endif %}
     </section>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

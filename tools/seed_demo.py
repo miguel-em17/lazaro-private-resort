@@ -20,9 +20,14 @@ def clear():
     for i in ids:
         conn.execute('DELETE FROM payments WHERE reservation_id=?', (i,))
         conn.execute("DELETE FROM notifications WHERE related_type='reservation' AND related_id=?", (i,))
+        conn.execute("DELETE FROM activity_logs WHERE related_type='reservation' AND related_id=?", (i,))
     conn.execute("DELETE FROM reservations WHERE reference LIKE 'DEMO-%'")
-    conn.execute(f"DELETE FROM guests WHERE email LIKE '%{DEMO_MAIL}'")
+    conn.execute("DELETE FROM guests WHERE email LIKE ?", ('%' + DEMO_MAIL,))
+    mnt = [r[0] for r in conn.execute("SELECT id FROM maintenance WHERE reference LIKE 'DEMO-%'")]
+    for i in mnt:
+        conn.execute("DELETE FROM notifications WHERE related_type='maintenance' AND related_id=?", (i,))
     conn.execute("DELETE FROM maintenance WHERE reference LIKE 'DEMO-%'")
+    # Keep any DEMO-named accommodation that real (non-demo) reservations use.
     conn.execute("DELETE FROM accommodations WHERE name LIKE 'DEMO %' AND id NOT IN (SELECT accommodation_id FROM reservations)")
     conn.commit(); print('Demo data removed.')
 
@@ -35,7 +40,10 @@ random.seed(7)
 accs = [r['id'] for r in conn.execute("SELECT id FROM accommodations WHERE active=1")]
 for name, kind, price, unit, cap in (('DEMO Beach Villa', 'Villa', 6500, 'per night', 15), ('DEMO Garden Cottage', 'Cottage', 2500, 'per night', 8), ('DEMO Day-use Cabana', 'Cottage', 250, 'per person', 30)):
     if len(accs) >= 4: break
-    accs.append(conn.execute('INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,status,active,created_at) VALUES(?,?,?,?,?,?,?,1,?,?)'.replace('1,?,?)', "'Available',1,?)"), (name, kind, 'DEMO RECORD', price, unit, cap, 'Demo amenity', lz.now())).lastrowid)
+    accs.append(conn.execute(
+        'INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,status,active,created_at) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?)',
+        (name, kind, 'DEMO RECORD', price, unit, cap, 'Demo amenity', 'Available', 1, lz.now())).lastrowid)
 names = ['Ana Reyes', 'Ben Cruz', 'Carla Santos', 'Dino Garcia', 'Ella Mendoza', 'Fred Ramos', 'Gina Bautista', 'Hugo Navarro', 'Ivy Flores', 'Jon Aquino']
 today = date.today(); n = 0
 for i in range(46):

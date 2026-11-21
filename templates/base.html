@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Workspace{% endblock %} · {{ site.name }}</title>
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t!=='light'){t='dark';document.documentElement.setAttribute('data-theme','dark');}if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='lazaro.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='enhancements.css') }}">
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="stylesheet" href="{{ static_v('style.css') }}">
+<link rel="stylesheet" href="{{ static_v('theme.css') }}">
+<link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
+<link rel="stylesheet" href="{{ static_v('jungle.css') }}">
+<link rel="stylesheet" href="{{ static_v('polish.css') }}">
+<link rel="stylesheet" href="{{ static_v('refine.css') }}">
+<link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
+<link rel="stylesheet" href="{{ static_v('azure.css') }}">
+<link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}">
 </head>
 <body class="admin">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 {% set ep = request.endpoint %}
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
   <a class="brand brand-fixed" href="{{ url_for('dashboard') }}" aria-label="Lazaro Private Resort home">
-    <img class="brand-logo-fixed" src="{{ url_for('static', filename='lazaro-logo.png') }}" alt="Lazaro Private Resort">
+    <img class="brand-logo-fixed" src="{{ static_v('lazaro-logo.png') }}" alt="Lazaro Private Resort">
   </a>
   <nav class="side-nav">
     <div class="side-label">Workspace</div>
@@ -108,9 +109,9 @@
   <div class="field hidden" data-d-reason-wrap><label for="cdReason">Reason (optional)</label><textarea class="input" id="cdReason" data-d-reason rows="3" maxlength="300"></textarea></div>
   <div class="row end"><button type="button" class="btn btn-ghost" data-d-cancel>Cancel</button><button type="button" class="btn btn-primary" data-d-ok>Confirm</button></div>
 </dialog>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-<script src="{{ url_for('static', filename='fx.js') }}" defer></script>
-<script src="{{ url_for('static', filename='notify.js') }}" defer data-summary="{{ url_for('notifications_summary') }}"></script>
+<script src="{{ static_v('app.js') }}"></script>
+<script src="{{ static_v('fx.js') }}" defer></script>
+<script src="{{ static_v('notify.js') }}" defer data-summary="{{ url_for('notifications_summary') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

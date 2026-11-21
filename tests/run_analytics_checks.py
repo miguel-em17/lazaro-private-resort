@@ -81,69 +81,48 @@ finally:
 metrics, chart, sums, insights = (captured['metrics'], captured['chart'],
                                   captured['sums'], captured['insights'])
 
-check('KPI strip renders with animated values',
-      'id="analyticsKpis"' in owner_page and 'data-count="' in owner_page and
-      len(re.findall(r'<div class="an-kpi(?: accent)?">', owner_page)) == 7,
-      len(re.findall(r'<div class="an-kpi(?: accent)?">', owner_page)))
+lead = owner_page.split('data-analytics-top', 1)[1].split('analytics-tiles', 1)[0] if 'data-analytics-top' in owner_page else ''
+check('Booking trends and reservation status lead the page side by side',
+      'id="lineChart"' in lead and 'id="donutChart"' in lead and
+      lead.index('id="lineChart"') < lead.index('id="donutChart"'))
 
-kpis = dict(re.findall(r'<div class="an-kpi[^"]*"><span>(.*?)</span><strong([^>]*)>', owner_page))
-check('Request and active KPIs match the database rollup',
-      'data-count="%d"' % metrics['total'] in kpis.get('Booking requests', '') and
-      'data-count="%d"' % insights['active'] in kpis.get('Active bookings', '') and
-      'data-count="%d"' % metrics['pending'] in kpis.get('Needs attention', ''),
-      kpis)
+tiles = re.findall(r'data-analytics-view="([^"]+)"', owner_page)
+check('Four compact feature tiles render for Owner',
+      tiles == ['occ', 'pay', 'meth', 'perf'], tiles)
+check('Money tiles follow payment permission',
+      re.findall(r'data-analytics-view="([^"]+)"', staff_page) == ['occ', 'perf'])
 
-occ = metrics['occupancy']
-occ_ok = (('data-count="%s"' % occ['pct'] in kpis.get('Overnight occupancy', '') and
-           str(occ['nights']) in owner_page) if occ else
-          ('data-count=' not in kpis.get('Overnight occupancy', '') and
-           'No overnight stays yet' in owner_page))
-check('Occupancy KPI mirrors the overnight metric', occ_ok, occ)
+removed = ('id="analyticsKpis"', 'insight-grid', 'class="stage-bar"', 'class="stage-key"',
+           'data-analytics-collapse', 'data-period-panel', 'analytics-summaries')
+check('KPI strip, highlights, stage bar, collapsibles and summaries are gone',
+      all(token not in owner_page for token in removed),
+      [token for token in removed if token in owner_page])
 
-check('Owner-only money KPIs are shown to Owner',
-      'Verified collections' in kpis and 'Outstanding balance' in kpis and
-      'data-count="%.2f"' % metrics['collected'] in kpis['Verified collections'] and
-      'data-count="%.2f"' % metrics['outstanding'] in kpis['Outstanding balance'],
-      kpis)
+minis = ('id="miniOcc"', 'id="miniPay"', 'id="miniMeth"', 'id="miniPerf"')
+check('Each tile pairs its feature name with a small graph',
+      all(token in owner_page for token in minis) and owner_page.count('class="tile-mini"') == 4)
 
-check('Staff does not see revenue KPIs or money charts',
-      'Verified collections' not in staff_page and 'Outstanding balance' not in staff_page and
-      'id="payChart"' not in staff_page and 'id="methChart"' not in staff_page and
-      len(re.findall(r'<div class="an-kpi(?: accent)?">', staff_page)) == 5)
+check('Large detail view has one Close button and no redundant X',
+      'id="analyticsDetailDialog"' in owner_page and
+      owner_page.count('data-analytics-close') == 1 and
+      'class="modal-x"' not in owner_page and 'analytics-detail-panel' in owner_page)
 
-check('At-a-glance highlights show computed insights',
-      'id="pulseTitle"' in owner_page and 'insight-grid' in owner_page and
-      ('%s%%' % insights['active_rate']) in owner_page and
-      str(insights['pending']) in owner_page and
-      (insights['busiest_month']['label'] in owner_page if insights['busiest_month'] else 'No requests' in owner_page) and
-      (insights['top_room']['name'] in owner_page if insights['top_room'] else 'No bookings' in owner_page),
-      insights)
+check('Detail panels use real database figures',
+      all(token in owner_page for token in ('id="occChart"', 'id="payChart"', 'id="methChart"', 'id="perfList"')) and
+      'day-use bookings are excluded' in owner_page.lower() and
+      'data-collected="%.2f"' % metrics['collected'] in owner_page and
+      'data-outstanding="%.2f"' % metrics['outstanding'] in owner_page)
 
-check('Status mix bar reflects active/pending/closed counts',
-      'class="stage-bar"' in owner_page and
-      'Active %d' % insights['active'] in owner_page and
-      'Pending %d' % insights['pending'] in owner_page and
-      'Closed %d' % insights['closed'] in owner_page)
+check('Staff has no paid detail panels or money figures',
+      all(token not in staff_page for token in ('id="payChart"', 'id="methChart"', 'data-collected=', 'Verified collections', 'Outstanding balance')))
 
-check('Accommodation rank badges and share bars render',
+check('Accommodation rank badges and share bars render in the detail panel',
       'class="rank"' in owner_page and 'perf-bar' in owner_page and
       all(r['name'] in owner_page for r in captured['perf']))
-
-totals = re.findall(r'<tfoot class="total-row"><tr><td>Total</td><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td>', owner_page)
-expected_totals = [(sum(r['requests'] for r in sums[p]),
-                    sum(r['confirmed'] for r in sums[p]),
-                    sum(r['cancelled'] for r in sums[p]))
-                   for p in ('daily', 'weekly', 'monthly')]
-check('Daily/weekly/monthly footer totals reconcile',
-      len(totals) == 3 and [(int(a), int(b), int(c)) for a, b, c in totals] == expected_totals,
-      (totals, expected_totals))
 
 check('Print report control is wired to the browser print dialog',
       'id="printAnalytics"' in owner_page and 'onclick="window.print()"' in owner_page and
       'Print report' in owner_page)
-
-check('Original donut chart and JSON data remain intact',
-      'id="donutChart"' in owner_page and 'day-use bookings are excluded' in owner_page.lower())
 chart_json = json.loads(re.search(r'id="chartData">(.*?)</script>', owner_page, re.S).group(1))
 labels = [x['label'] for x in chart_json['status']]
 check('Approved chart labels are preserved',

@@ -45,6 +45,15 @@ CREATE TABLE IF NOT EXISTS accommodations (
   created_at VARCHAR(30) NOT NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS accommodation_photos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  accommodation_id INT NOT NULL,
+  filename VARCHAR(255) NOT NULL,
+  created_at VARCHAR(30) NOT NULL,
+  KEY idx_acc_photos (accommodation_id),
+  FOREIGN KEY (accommodation_id) REFERENCES accommodations(id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS guests (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(150) NOT NULL,

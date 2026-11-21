@@ -2,23 +2,24 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
 <meta name="description" content="{{ (site.description or '')[:150] }}">
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t!=='light')t='dark';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
+<script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='lazaro.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='enhancements.css') }}">
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}"></head>
+<link rel="stylesheet" href="{{ static_v('style.css') }}">
+<link rel="stylesheet" href="{{ static_v('theme.css') }}">
+<link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
+<link rel="stylesheet" href="{{ static_v('jungle.css') }}">
+<link rel="stylesheet" href="{{ static_v('polish.css') }}">
+<link rel="stylesheet" href="{{ static_v('refine.css') }}">
+<link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
+<link rel="stylesheet" href="{{ static_v('azure.css') }}">
+<link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 {% include '_intro.html' %}
 {% set ep = request.endpoint %}
 <nav class="g-nav" aria-label="Guest navigation">
-  <a class="brand" href="{{ url_for('index') }}" style="padding:0"><img class="g-logo" src="{{ url_for('static', filename='lazaro-logo.png') }}" alt="{{ site.name }}"></a>
+  <a class="brand" href="{{ url_for('index') }}" style="padding:0"><img class="g-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></a>
   <div class="g-links">
     <a href="{{ url_for('index') }}" class="{{ 'active' if ep=='index' }}">Home</a>
     <a href="{{ url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Rooms</a>
@@ -31,7 +32,6 @@
 {% block body %}{% endblock %}
 
 <dialog class="modal contact-modal" id="contactDialog" aria-labelledby="ctTitle">
-  <button class="modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
   <p class="eyebrow">Get in touch</p><h3 id="ctTitle">Contact {{ site.name }}</h3>
   <div class="contact-list">
     {% if contact.phone %}<a class="contact-row" href="tel:{{ contact.phone|replace(' ','') }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact number</small><b>{{ contact.phone }}</b></span></a>{% endif %}
@@ -45,7 +45,7 @@
 </dialog>
 <footer class="g-footer"><div class="container row between wrap"><span><span id="lzCopy">©</span> {{ site.name }}. Booking requests are subject to resort confirmation.</span>
   <span>{% if contact.phone %}{{ contact.phone }}{% endif %}{% if contact.phone and contact.email %} · {% endif %}{{ contact.email }}</span></div></footer>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-<script src="{{ url_for('static', filename='fx.js') }}" defer></script>
+<script src="{{ static_v('app.js') }}"></script>
+<script src="{{ static_v('fx.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body></html>

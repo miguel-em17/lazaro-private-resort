@@ -83,6 +83,9 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+    # Pick up template and asset edits without needing a process restart.
+    TEMPLATES_AUTO_RELOAD=True,
+    SEND_FILE_MAX_AGE_DEFAULT=0,
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
@@ -100,6 +103,12 @@ ACC_KINDS = ['Room', 'Cottage', 'Villa', 'Package', 'Other']
 PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Pools', 'Facilities', 'Homepage Banner']
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
+
+
+def status_label(value):
+    """Guest-facing status names. Defined here so core templates are never
+    dependent on enhancement blueprint registration order."""
+    return enhance.STATUS_LABELS.get(value or '', value or '')
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('Owner','Staff')), active INTEGER NOT NULL DEFAULT 1, can_bookings INTEGER DEFAULT 1, can_payments INTEGER DEFAULT 0, can_maintenance INTEGER DEFAULT 1, can_guests INTEGER DEFAULT 1, phone TEXT DEFAULT '', last_login TEXT DEFAULT '', created_at TEXT NOT NULL);
@@ -416,8 +425,20 @@ def show_email(e):
     return e if can('guests') else 'Hidden (no guest-records access)'
 
 
+def static_v(filename):
+    """Static URL with an mtime cache-buster so edited CSS/JS shows on refresh."""
+    path = os.path.join(app.static_folder or '', str(filename))
+    try:
+        version = int(os.path.getmtime(path))
+    except OSError:
+        version = 0
+    return url_for('static', filename=filename, v=version)
+
+
 app.jinja_env.globals.update(
-    can=can, show_phone=show_phone, show_email=show_email, STATUSES=STATUSES, PRICE_UNITS=PRICE_UNITS,
+    can=can, show_phone=show_phone, show_email=show_email, status_label=status_label,
+    static_v=static_v,
+    STATUSES=STATUSES, PRICE_UNITS=PRICE_UNITS,
     csrf_input=lambda: Markup(f'<input type="hidden" name="_csrf" value="{csrf_token()}">'),
     csrf_token=csrf_token)
 
@@ -465,18 +486,36 @@ def log(action, related_type='', related_id=0, details=''):
             (u['id'], action, related_type, related_id, details, now()))
 
 
-def notify(category, title, message, related_type='', related_id=0, perm=None):
-    """Notify the Owner plus Staff holding `perm` (or every active user if perm is None)."""
+def notify(category, title, message, related_type='', related_id=0, perm=None, skip_ids=None):
+    """Notify the Owner plus Staff holding `perm` (or every active user if perm is None).
+
+    ``skip_ids`` prevents a duplicate when a specific person is notified
+    separately (for example, the assignee of a maintenance report)."""
     conn = db()
     actor = current_user()
+    skip = set(skip_ids or ())
+    if actor:
+        skip.add(actor['id'])
     for r in conn.execute('SELECT * FROM users WHERE active=1').fetchall():
-        if actor and r['id'] == actor['id']:
+        if r['id'] in skip:
             continue
         if perm and r['role'] != 'Owner' and not r['can_' + perm]:
             continue
         conn.execute(
             'INSERT INTO notifications(recipient_id,category,title,message,related_type,related_id,created_at) VALUES(?,?,?,?,?,?,?)',
             (r['id'], category, title, message, related_type, related_id, now()))
+
+
+def notify_target(user_id, category, title, message, related_type='', related_id=0):
+    """Save a notification for one explicit recipient, regardless of permissions.
+
+    Assignment notifications must reach the named staff member even when that
+    account does not hold the general maintenance permission (or is the actor)."""
+    if not user_id:
+        return
+    db().execute(
+        'INSERT INTO notifications(recipient_id,category,title,message,related_type,related_id,created_at) VALUES(?,?,?,?,?,?,?)',
+        (user_id, category, title, message, related_type, related_id, now()))
 
 
 _last_upcoming = 0.0
@@ -1433,10 +1472,9 @@ def analytics():
     # monthly line graph (every month in range, zero-filled)
     by_month = {r['m']: r['n'] for r in conn.execute(f'SELECT substr(created_at,1,7) m,COUNT(*) n FROM reservations WHERE {in_range} GROUP BY m', (s, e))}
     months, y, m = [], start.year, start.month
-    while (y, m) <= (end.year, end.month) and len(months) < 60:
+    while (y, m) <= (end.year, end.month):
         months.append(f'{y:04d}-{m:02d}')
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    months = months[-36:]
     collected = conn.execute("SELECT COALESCE(SUM(amount),0) n FROM payments WHERE status='Verified' AND payment_date BETWEEN ? AND ?", (s, e)).fetchone()['n']
     expected = conn.execute(f"SELECT COALESCE(SUM(amount),0) n FROM reservations WHERE status IN ({marks(REVENUE_STATUSES)}) AND checkin BETWEEN ? AND ?", (*REVENUE_STATUSES, s, e)).fetchone()['n']
     outstanding = conn.execute(f"""SELECT COALESCE(SUM(MAX(r.amount-COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.id AND p.status='Verified'),0),0)),0) n
@@ -1449,7 +1487,7 @@ def analytics():
         'accommodations': conn.execute('SELECT COUNT(*) FROM accommodations WHERE active=1').fetchone()[0],
         'collected': collected, 'expected': expected, 'outstanding': outstanding, 'occupancy': occupancy(conn, start, end)}
     chart = {'months': [datetime.strptime(x, '%Y-%m').strftime('%b %Y') for x in months], 'counts': [by_month.get(x, 0) for x in months],
-             'status': [{'label': enhance.status_label(st), 'value': status_counts[st]} for st in STATUSES]}
+             'status': [{'label': status_label(st), 'value': status_counts[st]} for st in STATUSES]}
     # monthly occupancy % (clipped to the selected range) for the occupancy chart
     occ_series = []
     for x in months:
@@ -1469,7 +1507,7 @@ def analytics():
         perf.append({'name': r['name'], 'kind': r['kind'], 'count': r['n'], 'booked': r['booked'] or 0, 'value': r['value'],
                      'pct': round(100 * r['n'] / total_requests, 1) if total_requests else 0})
     chart['perf'] = perf
-    show_money = bool(current_user() and current_user()['role'] == 'Owner')
+    show_money = can('payments')
     if show_money:
         by_pay = {r['m']: r['n'] for r in conn.execute("SELECT substr(payment_date,1,7) m,COALESCE(SUM(amount),0) n FROM payments WHERE status='Verified' AND payment_date BETWEEN ? AND ? GROUP BY m", (s, e))}
         chart['payments'] = [round(by_pay.get(x, 0), 2) for x in months]
@@ -1533,8 +1571,15 @@ def restore_accommodation(c, acc_id):
 
 @app.route('/maintenance', methods=['GET', 'POST'])
 @login_required
-@perm_required('maintenance')
 def maintenance():
+    u = current_user()
+    focused = request.args.get('record', type=int)
+    # Staff without the general maintenance permission may still open the one
+    # report assigned to them (via a targeted notification), read-only.
+    if not can('maintenance') and not (
+            request.method == 'GET' and focused and
+            db().execute('SELECT 1 FROM maintenance WHERE id=? AND assigned_to=?', (focused, u['id'])).fetchone()):
+        abort(403)
     conn = db()
     if request.method == 'POST':
         facility = request.form.get('facility', '').strip()[:120]
@@ -1551,7 +1596,9 @@ def maintenance():
                 aid = None
             if assigned and not c.execute('SELECT 1 FROM users WHERE id=? AND active=1', (assigned,)).fetchone():
                 assigned = None
-            block = 1 if (aid and request.form.get('block') == 'yes') else 0
+            # Only the checkbox submits a value; the last value wins if a
+            # client sends duplicates. An unchecked box means no block.
+            block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0
             ref = 'MNT-' + datetime.now().strftime('%y%m%d') + '-' + secrets.token_hex(2).upper()
             mid = c.execute(
                 """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
@@ -1560,11 +1607,21 @@ def maintenance():
             if block:
                 c.execute("UPDATE accommodations SET status='Maintenance' WHERE id=?", (aid,))
             log('Created maintenance report', 'maintenance', mid, ref)
-            notify('Maintenance', 'New maintenance report', f'{ref}: {facility} ({priority} priority)', 'maintenance', mid, 'maintenance')
+            if assigned:
+                notify_target(
+                    assigned, 'Maintenance', 'Maintenance assigned to you',
+                    f'{ref}: {facility} ({priority} priority). Open the report to view details.',
+                    'maintenance', mid)
+            notify('Maintenance', 'New maintenance report',
+                   f'{ref}: {facility} ({priority} priority)', 'maintenance', mid,
+                   'maintenance', skip_ids={assigned} if assigned else None)
         flash(f'Maintenance report {ref} created.' + (' The accommodation is now marked unavailable.' if block else ''), 'success')
         return redirect(url_for('maintenance'))
     a = request.args
     where, params = ['1=1'], []
+    if focused:
+        where.append('m.id=?')
+        params.append(focused)
     if a.get('status') in MAINT_STATUSES:
         where.append('m.status=?')
         params.append(a['status'])
@@ -1590,7 +1647,8 @@ def maintenance():
         counts[r['status']] = r['n']
     return render_template('maintenance.html', rows=rows, counts=counts, accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
-                           categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES)
+                           categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,
+                           focused=bool(focused), can_manage=can('maintenance'))
 
 
 @app.route('/maintenance/<int:mid>/update', methods=['POST'])
@@ -1620,9 +1678,9 @@ def maintenance_update(mid):
                 return redirect(url_for('maintenance'))
         else:
             done = ''
-        block = m['blocks_accommodation']
-        if m['accommodation_id'] and 'block' in request.form:
-            block = 1 if request.form.get('block') == 'yes' else 0
+        # An unchecked checkbox sends nothing, so compute from scratch: leaving
+        # the old value would make it impossible to un-block an accommodation.
+        block = 1 if (m['accommodation_id'] and request.form.getlist('block')[-1:] == ['yes']) else 0
         c.execute('UPDATE maintenance SET status=?,assigned_to=?,resolution=?,resolved_at=?,blocks_accommodation=?,updated_by=?,updated_at=? WHERE id=?',
                   (status, assigned, action_taken, done, block, current_user()['id'], now(), mid))
         if m['accommodation_id']:
@@ -1631,7 +1689,15 @@ def maintenance_update(mid):
             else:
                 restore_accommodation(c, m['accommodation_id'])
         log('Updated maintenance report', 'maintenance', mid, f"{m['reference']} -> {status}")
-        notify('Maintenance', 'Maintenance update', f"{m['reference']} ({m['facility']}) is now {status}.", 'maintenance', mid, 'maintenance')
+        newly_assigned = bool(assigned and assigned != m['assigned_to'])
+        if newly_assigned:
+            notify_target(
+                assigned, 'Maintenance', 'Maintenance assigned to you',
+                f"{m['reference']}: {m['facility']} is now {status}. Open the report to view details.",
+                'maintenance', mid)
+        notify('Maintenance', 'Maintenance update',
+               f"{m['reference']} ({m['facility']}) is now {status}.", 'maintenance', mid,
+               'maintenance', skip_ids={assigned} if newly_assigned else None)
     flash(f"{m['reference']} updated to {status}.", 'success')
     return redirect(url_for('maintenance'))
 
@@ -2015,7 +2081,10 @@ def notification_open(nid):
     if n['related_type'] == 'reservation' and conn.execute('SELECT 1 FROM reservations WHERE id=?', (n['related_id'],)).fetchone():
         return redirect(url_for('reservation_detail', rid=n['related_id']))
     if n['related_type'] == 'maintenance':
-        return redirect(url_for('maintenance'))
+        target = url_for('maintenance')
+        if conn.execute('SELECT 1 FROM maintenance WHERE id=?', (n['related_id'],)).fetchone():
+            target = url_for('maintenance', record=n['related_id']) + f'#issue-{n["related_id"]}'
+        return redirect(target)
     return redirect(url_for('notifications'))
 
 
@@ -2061,7 +2130,12 @@ def too_large(_):
 
 
 @app.errorhandler(500)
-def server_error(_):
+def server_error(e):
+    # Keep the friendly page, but leave a real traceback in the server log so
+    # the next failure can be diagnosed without guessing from a screenshot.
+    original = getattr(e, 'original_exception', None) or e
+    app.logger.error('Unhandled server error on %s', request.full_path,
+                     exc_info=(type(original), original, original.__traceback__))
     return _error(500, 'Something went wrong on our side. Your data was not changed. Please try again.')
 
 

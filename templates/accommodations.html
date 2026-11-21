@@ -16,15 +16,42 @@
         <div class="field"><label for="aimg">Main photo (JPG/PNG/WEBP)</label><input class="input" id="aimg" type="file" name="image" accept="image/png,image/jpeg,image/webp"></div>
         <div class="field"><label for="agal">More photos (guests see these on the room page)</label><input class="input" id="agal" type="file" name="gallery" multiple accept="image/png,image/jpeg,image/webp"></div>
       </div>
-      <div class="field"><label for="adesc">Description</label><textarea class="input" id="adesc" name="description" rows="3" maxlength="1000">{{ edit.description if edit else '' }}</textarea></div>
-      <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="2" maxlength="500">{{ edit.amenities if edit else '' }}</textarea></div>
+      <div class="field"><label>Quick rates</label>
+        <div class="chips" aria-label="Suggested rates">
+          <button class="chip-btn" type="button" data-rate="10000">₱10,000</button>
+          <button class="chip-btn" type="button" data-rate="12000">₱12,000</button>
+          <button class="chip-btn" type="button" data-rate="18000">₱18,000</button>
+          <button class="chip-btn" type="button" data-rate="20000">₱20,000</button>
+        </div>
+        <p class="hint">Pick a suggested rate or type a custom amount in the Rate field above.</p>
+      </div>
+      <div class="field"><label for="adesc">Description</label><textarea class="input" id="adesc" name="description" rows="3" maxlength="1000">{{ edit.description if edit else '' }}</textarea>
+        <div class="chips" aria-label="Optional description starters">
+          <button class="chip-btn" type="button" data-desc-starter="A comfortable, private space for families and small groups.">Family-friendly</button>
+          <button class="chip-btn" type="button" data-desc-starter="Perfect for barkada stays and weekend getaways.">Barkada getaway</button>
+          <button class="chip-btn" type="button" data-desc-starter="Surrounded by the resort's garden and cool native trees.">Garden view</button>
+          <button class="chip-btn" type="button" data-desc-starter="Just a short walk from the swimming pool and clubhouse.">Near the pool</button>
+        </div>
+        <p class="hint">Starters are optional. Add one, then edit the text freely.</p>
+      </div>
+      <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="2" maxlength="500">{{ edit.amenities if edit else '' }}</textarea>
+        <div class="chips" aria-label="Common resort amenities">
+          <button class="chip-btn" type="button" data-amenity="Cottage">Cottage</button>
+          <button class="chip-btn" type="button" data-amenity="WiFi">WiFi</button>
+          <button class="chip-btn" type="button" data-amenity="Billiards">Billiards</button>
+          <button class="chip-btn" type="button" data-amenity="Videoke">Videoke</button>
+          <button class="chip-btn" type="button" data-amenity="Chairs">Chairs</button>
+          <button class="chip-btn" type="button" data-amenity="Grill">Grill</button>
+        </div>
+        <p class="hint">Click to add or remove a tag. Custom comma-separated amenities are kept.</p>
+      </div>
       <label class="check"><input type="checkbox" name="active" {% if not edit or edit.active %}checked{% endif %}> Active and shown on the guest website</label>
       <p class="hint">Example: a ₱2,500 rate set to <b>per night</b> and booked for 2 nights = ₱5,000. Choose <b>per booking</b> for a flat price (day-use, events), <b>per person</b> for entrance-style rates.</p>
       <div class="row"><button class="btn btn-primary">Save accommodation</button>{% if edit %}<a class="btn btn-ghost" href="{{ url_for('accommodations') }}">Cancel</a>{% endif %}</div>
     </form>
     {% if edit %}<div id="photos" class="mt-2"><h4>Room photos</h4>
-      <div class="photo-grid">{% if edit.image %}<figure class="photo" style="margin:0"><img src="{{ url_for('static', filename='uploads/' + edit.image) }}" alt="Main photo"><div><span class="eyebrow">Main photo</span></div></figure>{% endif %}
-      {% for p in extra_photos %}<figure class="photo" style="margin:0"><img src="{{ url_for('static', filename='uploads/' + p.filename) }}" alt="Room photo" loading="lazy"><div class="row wrap" style="gap:6px">
+      <div class="photo-grid">{% if edit.image %}<figure class="photo" style="margin:0"><img src="{{ static_v('uploads/' + edit.image) }}" alt="Main photo"><div><span class="eyebrow">Main photo</span></div></figure>{% endif %}
+      {% for p in extra_photos %}<figure class="photo" style="margin:0"><img src="{{ static_v('uploads/' + p.filename) }}" alt="Room photo" loading="lazy"><div class="row wrap" style="gap:6px">
         <form method="post" action="{{ url_for('accommodations') }}">{{ csrf_input() }}<input type="hidden" name="action" value="photo_main"><input type="hidden" name="id" value="{{ edit.id }}"><input type="hidden" name="photo_id" value="{{ p.id }}"><button class="btn btn-sm" type="submit">Make main</button></form>
         <form method="post" action="{{ url_for('accommodations') }}" data-confirm="Remove this photo?" data-title="Remove photo" data-ok="Remove" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="id" value="{{ edit.id }}"><input type="hidden" name="photo_id" value="{{ p.id }}"><button class="btn btn-sm btn-danger" type="submit">Remove</button></form></div></figure>
       {% endfor %}{% if not edit.image and not extra_photos %}<div class="empty" style="grid-column:1/-1">No photos yet. Add some above and save.</div>{% endif %}</div></div>{% endif %}
@@ -36,4 +63,46 @@
     <p class="hint">The first-run sample record is marked DEMO. Replace it with the resort's real rooms and rates.</p>
   </section>
 </div>
+<script>
+(function () {
+  var price = document.getElementById('aprice');
+  document.querySelectorAll('[data-rate]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (!price) return;
+      price.value = chip.getAttribute('data-rate');
+      price.focus();
+    });
+  });
+
+  var desc = document.getElementById('adesc');
+  document.querySelectorAll('[data-desc-starter]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (!desc) return;
+      var starter = chip.getAttribute('data-desc-starter'), current = desc.value.trim();
+      desc.value = current ? current + (/\.$/.test(current) ? ' ' : '. ') + starter : starter;
+      desc.focus();
+    });
+  });
+
+  var amenities = document.getElementById('aam');
+  function parts() { return amenities.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); }
+  function sync() {
+    document.querySelectorAll('[data-amenity]').forEach(function (chip) {
+      var value = chip.getAttribute('data-amenity').toLowerCase();
+      chip.setAttribute('aria-pressed', parts().some(function (x) { return x.toLowerCase() === value; }) ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('[data-amenity]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (!amenities) return;
+      var value = chip.getAttribute('data-amenity'), list = parts(), at = -1;
+      list.forEach(function (x, i) { if (x.toLowerCase() === value.toLowerCase()) at = i; });
+      if (at >= 0) list.splice(at, 1); else list.push(value);
+      amenities.value = list.join(', ');
+      sync();
+    });
+  });
+  if (amenities) sync();
+})();
+</script>
 {% endblock %}

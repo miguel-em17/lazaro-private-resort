@@ -39,11 +39,16 @@
         </button>
         {% endfor %}{% endfor %}
       </div>
-      <div class="day-panel" id="dayPanel" data-url="{{ url_for('reservation_detail', rid=0)[:-1] }}" aria-live="polite"><span class="muted">Select a date to view its reservations.</span></div>
-      <p class="hint mt-1">Availability is per accommodation and date range. Pending requests are not confirmed bookings. Check-out day is free for the next guest.</p>
+      <dialog class="modal day-modal" id="dayModal" aria-labelledby="dayModalTitle" data-url="{{ url_for('reservation_detail', rid=0)[:-1] }}">
+        <p class="eyebrow">Date details</p>
+        <h3 id="dayModalTitle">&nbsp;</h3>
+        <div id="dayModalBody" aria-live="polite"></div>
+        <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-close-day-modal>Close</button></div>
+      </dialog>
+      <p class="hint mt-1">Select any date for its reservation details. Availability is per accommodation and date range. Pending requests are not confirmed bookings. Check-out day is free for the next guest.</p>
     </section>
   </div>
 </div>
 <script type="application/json" id="calData">{{ day_data|tojson }}</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ static_v('dashboard.js') }}"></script>{% endblock %}

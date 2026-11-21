@@ -170,8 +170,9 @@ check('Payment history has an inline Print action',
 check('Revenue panel Apply filter is present',
       'id="revenue-dashboard"' in hub and '<button class="btn btn-primary">Apply</button>' in hub)
 
-check('Analytics dashboard exposes KPIs, highlights and print action',
-      'id="analyticsKpis"' in analytics and 'insight-grid' in analytics and
+check('Analytics dashboard exposes compact detail tiles, dialog and print action',
+      all('data-analytics-view="%s"' % view in analytics for view in ('occ', 'pay', 'meth', 'perf')) and
+      'id="analyticsDetailDialog"' in analytics and 'data-analytics-close' in analytics and
       'id="printAnalytics"' in analytics and 'onclick="window.print()"' in analytics)
 
 check('Refund panel Record refund button is present',

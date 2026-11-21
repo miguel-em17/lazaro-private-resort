@@ -88,12 +88,24 @@
 
 
   /* ---- dialogs opened by links/buttons (e.g. guest Contact) ---- */
+  /* Stamp modal opens so the same click that opens a dialog cannot be mistaken
+     for a backdrop click by the capture-phase handler below. */
+  if (window.HTMLDialogElement && HTMLDialogElement.prototype.showModal) {
+    var nativeShowModal = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      this.dataset.openedAt = String(Date.now());
+      return nativeShowModal.apply(this, arguments);
+    };
+  }
   document.addEventListener('click', function (e) {
     var o = e.target.closest && e.target.closest('[data-open-dialog]');
     if (o) { var d = document.getElementById(o.getAttribute('data-open-dialog')); if (d && d.showModal) { e.preventDefault(); e.stopImmediatePropagation(); d.showModal(); return; } }
     var c = e.target.closest && e.target.closest('[data-close-dialog]');
     if (c) { var m = c.closest('dialog'); if (m) m.close(); return; }
-    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal')) e.target.close();
+    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal')) {
+      var opened = Number(e.target.dataset.openedAt || 0);
+      if (!opened || Date.now() - opened > 300) e.target.close();
+    }
   }, true);
 
   /* ---- themed date picker: replaces the plain browser calendar, keeps the real <input type="date"> for values ---- */

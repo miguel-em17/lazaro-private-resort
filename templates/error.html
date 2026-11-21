@@ -1,13 +1,20 @@
 {% from '_macros.html' import icon %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ code }} · {{ site.name }}</title>
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='lazaro.css') }}">
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}"></head>
-<body><div class="center-page"><div class="glass auth-card anim" style="text-align:center">
-<div class="brand-mark" style="margin:0 auto 14px;width:56px;height:56px;font-size:28px">🌴</div>
+<script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="stylesheet" href="{{ static_v('style.css') }}">
+<link rel="stylesheet" href="{{ static_v('theme.css') }}">
+<link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
+<link rel="stylesheet" href="{{ static_v('jungle.css') }}">
+<link rel="stylesheet" href="{{ static_v('polish.css') }}">
+<link rel="stylesheet" href="{{ static_v('refine.css') }}">
+<link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
+<link rel="stylesheet" href="{{ static_v('azure.css') }}">
+<link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
+<body><div class="center-page" style="position:relative"><div style="position:absolute;top:16px;right:16px"><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button></div><div class="glass auth-card anim" style="text-align:center">
+<img src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}" style="display:block;max-width:150px;max-height:110px;margin:0 auto 14px;object-fit:contain">
 <p class="eyebrow">Error {{ code }}</p><h1>{% if code==403 %}Access denied{% elif code==404 %}Page not found{% elif code==400 %}Request problem{% else %}Something went wrong{% endif %}</h1>
 <p class="muted">{{ message }}</p>
 <a class="btn btn-primary" href="{{ url_for('dashboard') if user else url_for('index') }}">{{ 'Back to dashboard' if user else 'Back to home' }}</a>
-</div></div></body></html>
+</div></div>
+<script src="{{ static_v('app.js') }}"></script>
+</body></html>

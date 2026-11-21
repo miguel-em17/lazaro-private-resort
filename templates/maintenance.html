@@ -2,18 +2,34 @@
 {% block title %}Maintenance{% endblock %}{% block crumb %}Maintenance{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><p class="eyebrow">Facilities &amp; repairs</p><h1>Maintenance</h1><p>Report issues, assign staff, and track them until the work is done.</p></div>
+  <div><p class="eyebrow">Facilities &amp; repairs</p><h1>Maintenance</h1>
+    <p>{% if focused and not can_manage %}This report is assigned to you. Open it from your notification to review the details.{% else %}Report issues, assign staff, and track them until the work is done.{% endif %}</p>
+    {% if focused and not can_manage %}<a class="btn btn-ghost mt-1" href="{{ url_for('notifications') }}">{{ icon('chevl') }} Back to notifications</a>{% endif %}
+  </div>
 </div>
 <div class="grid maint-grid">
   <section>
+    {% if can_manage %}
     <form class="filters card card-tight" method="get" action="{{ url_for('maintenance') }}">
-      <div class="field wide"><label for="mq">Search</label><input class="input" id="mq" name="q" value="{{ f.get('q','') }}" placeholder="Item, description or reference"></div>
+      <div class="field wide"><label for="mq">Search</label><input class="input" id="mq" name="q" value="{{ f.get('q','') }}" placeholder="Item, description or reference">
+        <div class="chips" aria-label="Suggested maintenance searches">
+          <button class="chip-btn" type="button" data-maint-search="Pool">Pool</button>
+          <button class="chip-btn" type="button" data-maint-search="Cottage">Cottage</button>
+          <button class="chip-btn" type="button" data-maint-search="Aircon">Aircon</button>
+          <button class="chip-btn" type="button" data-maint-search="Videoke">Videoke</button>
+          <button class="chip-btn" type="button" data-maint-search="Billiards">Billiards</button>
+          <button class="chip-btn" type="button" data-maint-search="Grill">Grill</button>
+          <button class="chip-btn" type="button" data-maint-search="Plumbing">Plumbing</button>
+          <button class="chip-btn" type="button" data-maint-search="Electrical">Electrical</button>
+        </div>
+      </div>
       <div class="field"><label for="ms">Status</label><select class="select" id="ms" name="status" data-autosubmit><option value="">All</option>{% for s in statuses %}<option {% if f.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
       <div class="field"><label for="mp">Priority</label><select class="select" id="mp" name="priority"><option value="">All</option>{% for p in priorities %}<option {% if f.get('priority')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
       <div class="field"><label for="mf">Reported from</label><input class="input" type="date" id="mf" name="from" value="{{ f.get('from','') }}"></div>
       <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}"></div>
       <button class="btn btn-primary">Filter</button>
     </form>
+    {% endif %}
     <div class="mt-2">
     {% for r in rows %}
     <article class="glass issue" id="issue-{{ r.id }}">
@@ -29,7 +45,7 @@
         {% if r.accommodation %}<div><small>Accommodation availability</small><b>{{ 'Marked unavailable' if (r.blocks_accommodation and r.status!='Completed') else r.acc_status }}</b></div>{% endif %}
         {% if r.updater %}<div><small>Last updated</small><b>{{ r.updater }} · {{ r.updated_at|pdt }}</b></div>{% endif %}
       </div>
-      <details>
+      {% if can_manage %}<details>
         <summary>Update this report</summary>
         <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
           <div class="form-grid">
@@ -38,17 +54,17 @@
             <div class="field full"><label for="re{{ r.id }}">Action taken</label><textarea class="input" id="re{{ r.id }}" name="resolution" rows="2" maxlength="1000" placeholder="Required when marking Completed">{{ r.resolution }}</textarea></div>
             <div class="field"><label for="cd{{ r.id }}">Completion date</label><input class="input" type="date" id="cd{{ r.id }}" name="completed_on" value="{{ r.resolved_at or today }}"></div>
             {% if r.accommodation_id %}<div class="field"><label>Accommodation</label>
-              <label class="check"><input type="hidden" name="block" value="no"><input type="checkbox" name="block" value="yes" {% if r.blocks_accommodation and r.status!='Completed' %}checked{% endif %}> Mark {{ r.accommodation }} unavailable while open</label></div>{% endif %}
+              <label class="check"><input type="checkbox" name="block" value="yes" {% if r.blocks_accommodation and r.status!='Completed' %}checked{% endif %}> Mark {{ r.accommodation }} unavailable while open</label></div>{% endif %}
           </div>
           <button class="btn btn-primary btn-sm">Save update</button>
         </form>
-      </details>
+      </details>{% endif %}
     </article>
     {% else %}<div class="empty">No maintenance reports match your filters.</div>{% endfor %}
     </div>
   </section>
 
-  <aside class="card" id="newIssue" style="position:sticky;top:92px">
+  {% if can_manage %}<aside class="card" id="newIssue" style="position:sticky;top:92px">
     <h3>Report an issue</h3>
     <form method="post" action="{{ url_for('maintenance') }}">{{ csrf_input() }}
       <div class="field"><label for="facility">Affected room, cottage, facility or equipment *</label><input class="input" id="facility" name="facility" required maxlength="120" placeholder="e.g. Pool pump, Cottage 2 aircon"></div>
@@ -62,6 +78,19 @@
       <label class="check"><input type="checkbox" name="block" value="yes"> Mark the linked accommodation unavailable while under maintenance</label>
       <button class="btn btn-primary btn-block">Submit report</button>
     </form>
-  </aside>
+  </aside>{% endif %}
 </div>
+<script>
+(function () {
+  var input = document.getElementById('mq');
+  if (!input) return;
+  document.querySelectorAll('[data-maint-search]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      input.value = chip.getAttribute('data-maint-search');
+      var form = input.closest('form');
+      if (form) form.submit();
+    });
+  });
+})();
+</script>
 {% endblock %}
