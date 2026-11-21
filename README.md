@@ -136,6 +136,8 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 ## Email (booking notifications)
 Lazaro can now **send an email on every new booking** - a confirmation to the guest, and a new-booking alert to the Owner plus Staff with the *Calendar & Bookings* permission.
 
+Two providers are supported: `EMAIL_PROVIDER=smtp` (Gmail, for local/paid hosting) and `EMAIL_PROVIDER=resend` (HTTPS API, for Render's Free plan, which blocks SMTP ports 465/587). On Render, use Resend with a verified sending domain; see `DEPLOY_RENDER.md`.
+
 1. Copy `.env.example` to `.env` and fill in your Gmail details. Use a **Google App Password** (Google Account > Security > 2-Step Verification > App passwords), not your normal password. Port 587 uses TLS; port 465 uses SSL automatically.
 2. Restart the app (`run_windows.bat` / `python app.py`).
 3. Verify with `python tools/test_email.py you@example.com` - it sends a test message using the same settings.

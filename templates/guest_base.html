@@ -1,5 +1,5 @@
 {% from '_macros.html' import icon %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f2419">
 <title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
 <meta name="description" content="{{ (site.description or '')[:150] }}">
 <script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="{{ static_v('refine.css') }}">
 <link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
 <link rel="stylesheet" href="{{ static_v('azure.css') }}">
+<link rel="stylesheet" href="{{ static_v('mobile.css') }}">
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>

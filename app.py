@@ -15,6 +15,8 @@ import smtplib
 import sqlite3
 import sys
 import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from email.message import EmailMessage
@@ -83,9 +85,11 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
-    # Pick up template and asset edits without needing a process restart.
+    # Pick up template edits without needing a process restart. Static assets
+    # already carry an mtime cache-buster via static_v(), so a short browser
+    # cache is safe and saves a repeat download on phones.
     TEMPLATES_AUTO_RELOAD=True,
-    SEND_FILE_MAX_AGE_DEFAULT=0,
+    SEND_FILE_MAX_AGE_DEFAULT=3600,
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
@@ -566,17 +570,24 @@ def mail_config():
     except ValueError:
         port = 587
     return {
+        # 'smtp' is the local/paid default. 'resend' uses HTTPS (port 443),
+        # which works on Render's Free plan where SMTP 465/587 is blocked.
+        'provider': (os.environ.get('EMAIL_PROVIDER') or 'smtp').strip().lower(),
         'server': (os.environ.get('MAIL_SERVER') or '').strip(),
         'port': port,
         'username': (os.environ.get('MAIL_USERNAME') or '').strip(),
         'password': os.environ.get('MAIL_PASSWORD') or '',
         'use_tls': (os.environ.get('MAIL_USE_TLS') or 'True').strip().lower() in ('1', 'true', 'yes', 'on'),
         'from_name': (os.environ.get('MAIL_FROM_NAME') or '').strip(),
+        'api_key': (os.environ.get('RESEND_API_KEY') or '').strip(),
+        'from_email': (os.environ.get('RESEND_FROM') or '').strip(),
     }
 
 
 def mail_configured():
     cfg = mail_config()
+    if cfg['provider'] == 'resend':
+        return bool(cfg['api_key'] and cfg['from_email'] and 'your' not in cfg['api_key'].lower())
     if not (cfg['server'] and cfg['username'] and cfg['password']):
         return False
     if 'your' in cfg['username'].lower() or 'your' in cfg['password'].lower():
@@ -584,18 +595,46 @@ def mail_configured():
     return True
 
 
+def _send_resend(cfg, recipients, subject, body):
+    """Send through Resend's REST API over HTTPS (works on Render Free)."""
+    payload = json.dumps({
+        'from': cfg['from_email'],
+        'to': recipients,
+        'subject': subject,
+        'text': body,
+    }).encode('utf-8')
+    request = urllib.request.Request(
+        'https://api.resend.com/emails', data=payload, method='POST',
+        headers={'Authorization': f"Bearer {cfg['api_key']}", 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return 200 <= response.status < 300
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(400).decode('utf-8', 'replace')
+        app.logger.error('Resend rejected email (%s): %s', exc.code, detail)
+        return False
+    except Exception:
+        app.logger.exception('Could not send email via Resend: %s', subject)
+        return False
+
+
 def send_email(to_addrs, subject, body):
-    """Send a plain-text email. Returns True on success; never raises."""
+    """Send a plain-text email over SMTP or the Resend HTTPS API. Never raises."""
     cfg = mail_config()
     recipients = [a for a in ([to_addrs] if isinstance(to_addrs, str) else to_addrs) if a]
+    if not recipients:
+        return False
+    if cfg['provider'] == 'resend':
+        if not mail_configured():
+            app.logger.info('Email skipped (EMAIL_PROVIDER=resend needs RESEND_API_KEY and RESEND_FROM): %s', subject)
+            return False
+        return _send_resend(cfg, recipients, subject, body)
     if not mail_configured():
         app.logger.info('Email skipped (MAIL_* not configured in .env): %s', subject)
         return False
     if cfg['port'] != 465 and not cfg['use_tls']:
         app.logger.warning('Email skipped: SMTP login would be unencrypted (MAIL_USE_TLS=false on port %s): %s',
                            cfg['port'], subject)
-        return False
-    if not recipients:
         return False
     site = resort_row()
     from_name = cfg['from_name'] or ((site['name'] if site else '') or 'Lazaro Private Resort')
@@ -934,6 +973,12 @@ def split_amenities(rows):
                 seen.add(a.lower())
                 out.append(a)
     return out
+
+
+@app.route('/healthz')
+def healthz():
+    """Tiny uptime probe; external monitors can ping it to wake a free service."""
+    return jsonify(ok=True)
 
 
 @app.route('/')

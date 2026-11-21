@@ -1,7 +1,7 @@
 {% from '_macros.html' import icon, cat_icon %}<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f2419">
 <title>{% block title %}Workspace{% endblock %} · {{ site.name }}</title>
 <script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="{{ static_v('refine.css') }}">
 <link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
 <link rel="stylesheet" href="{{ static_v('azure.css') }}">
+<link rel="stylesheet" href="{{ static_v('mobile.css') }}">
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}">
 </head>
 <body class="admin">

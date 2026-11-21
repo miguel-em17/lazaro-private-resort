@@ -1,0 +1,28 @@
+/* Mobile tuning for Lazaro Private Resort.
+   Loaded last so it can safely refine the existing responsive rules.
+   Goals: no iOS auto-zoom, comfortable tap targets, less GPU work on phones. */
+
+img, video { max-width: 100%; }
+.table-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+dialog.modal { max-height: 100vh; max-height: calc(100dvh - 24px); overflow-y: auto; }
+
+@media (pointer: coarse), (max-width: 820px) {
+  html { -webkit-text-size-adjust: 100%; }
+  /* iOS Safari zooms any input with a font smaller than 16px on focus. */
+  input, select, textarea, .input, .select { font-size: 16px; }
+  /* Apple/WCAG guidance: at least 44x44 CSS pixels for touch controls. */
+  button, .btn, .icon-btn, .cal-btn, select { min-height: 44px; }
+  .btn-sm { min-height: 38px; }
+  .nav-item, .g-links a:not(.btn) { min-height: 44px; }
+  .cal-day, .gcal .cal-day { min-width: 44px; }
+  a, button { -webkit-tap-highlight-color: rgba(45, 144, 88, .18); }
+}
+
+@media (max-width: 640px) {
+  /* Decorative blur/particles cost battery and cause jank on small phones. */
+  .jg-fx, #fxGlow { display: none !important; }
+  body::before, html::before { animation: none !important; }
+  /* Respect iPhone home-indicator safe areas. */
+  .g-footer, .sidebar-bottom { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .topbar, .g-nav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
