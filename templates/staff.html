@@ -2,7 +2,7 @@
 {% block title %}Staff Management{% endblock %}{% block crumb %}Staff Management{% endblock %}
 {% block content %}
 <div class="page-head"><div><p class="eyebrow">Owner administration</p><h1>Staff management</h1><p>Create staff accounts and choose what each person can do. Only the Owner can manage access.</p></div></div>
-{% set perms = [('can_bookings','Manage bookings'),('can_payments','Record payments'),('can_maintenance','Maintenance'),('can_guests','View guest contact details')] %}
+{% set perms = [('can_bookings','Manage bookings'),('can_payments','Record payments'),('can_maintenance','Maintenance'),('can_guests','View guest contact details'),('can_inventory','Manage inventory')] %}
 <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start">
   <section class="card"><h3>Create staff account</h3>
     <form method="post" action="{{ url_for('staff') }}">{{ csrf_input() }}<input type="hidden" name="action" value="create">
@@ -10,7 +10,7 @@
       <div class="field"><label for="se">Email</label><input class="input" id="se" type="email" name="email" required autocomplete="off"></div>
       {{ pw_input('spw','password','Temporary password (8+ characters)','', 'new-password') }}
       <p class="label">Permissions</p>
-      {% for k, l in perms %}<label class="check"><input type="checkbox" name="{{ k }}" {% if k!='can_payments' %}checked{% endif %}> {{ l }}</label>{% endfor %}
+      {% for k, l in perms %}<label class="check"><input type="checkbox" name="{{ k }}" {% if k in ('can_bookings','can_maintenance','can_guests') %}checked{% endif %}> {{ l }}</label>{% endfor %}
       <button class="btn btn-primary mt-1">Create account</button>
     </form>
   </section>

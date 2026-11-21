@@ -7,16 +7,21 @@ import calendar
 import csv
 import io
 import json
+import math
 import os
 import re
 import secrets
 import smtplib
 import sqlite3
+import sys
 import time
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from email.message import EmailMessage
 from functools import wraps
+from zoneinfo import ZoneInfo
+
+import lazaro_enhancements as enhance
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template, request, session, url_for)
@@ -81,7 +86,8 @@ app.config.update(
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+APP_TZ = ZoneInfo('Asia/Manila')
 STATUSES = ['Pending', 'Confirmed', 'Declined', 'Cancelled', 'Checked-in', 'Checked-out']
 BLOCKING = ('Confirmed', 'Checked-in')               # block the calendar
 LIVE = ('Pending', 'Confirmed', 'Checked-in')         # still active requests / stays
@@ -124,7 +130,13 @@ CREATE INDEX IF NOT EXISTS idx_maint_status ON maintenance(status);
 # Database helpers
 # --------------------------------------------------------------------------
 def now():
-    return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    """Consistent Asia/Manila timestamp for every audit and business record."""
+    return datetime.now(APP_TZ).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def today():
+    """Current calendar date in Asia/Manila."""
+    return datetime.now(APP_TZ).date()
 
 
 def backup_db(label='manual'):
@@ -177,6 +189,8 @@ def init_db():
         conn.execute("UPDATE maintenance SET status='Pending' WHERE status='Reported'")
         conn.execute("UPDATE maintenance SET status='Completed' WHERE status='Resolved'")
         conn.executescript(INDEXES)
+        # Additive v4 structures: audit, receipts, refunds, inventory, idempotency.
+        enhance.migrate(conn)
         if not conn.execute('SELECT id FROM users LIMIT 1').fetchone():
             conn.execute(
                 'INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,created_at) VALUES(?,?,?,?,1,1,1,1,1,?)',
@@ -197,6 +211,7 @@ def init_db():
 
 
 init_db()
+enhance.register(app, sys.modules[__name__])
 
 
 def db():
@@ -366,7 +381,7 @@ def ago(v):
         return f'{int(sec // 60)} min ago'
     if sec < 86400:
         return f'{int(sec // 3600)} hr ago'
-    days = (date.today() - d.date()).days
+    days = (today() - d.date()).days
     if days == 1:
         return 'Yesterday'
     if days < 7:
@@ -428,7 +443,7 @@ def inject_globals():
                'facebook': (site['facebook'] or '').strip() or 'https://facebook.com/LazaroPrivateResort',
                'email': (site['email'] or '').strip() or 'hello@lazaroresort.example',
                'address': (site['address'] or '').strip() or 'Lazaro Private Resort'}
-    ctx = {'user': u, 'today': date.today().isoformat(), 'site': site, 'contact': contact,
+    ctx = {'user': u, 'today': today().isoformat(), 'site': site, 'contact': contact,
            'unread_count': 0, 'recent_notifications': []}
     if u:
         conn = db()
@@ -474,7 +489,7 @@ def ensure_upcoming_notifications():
         return
     _last_upcoming = time.time()
     conn = db()
-    t = date.today()
+    t = today()
     days = (t.isoformat(), (t + timedelta(days=1)).isoformat())
     rows = conn.execute(
         f"""SELECT r.id,r.reference,r.checkin,r.checkout,r.status,g.name guest FROM reservations r JOIN guests g ON g.id=r.guest_id
@@ -536,6 +551,10 @@ def send_email(to_addrs, subject, body):
     recipients = [a for a in ([to_addrs] if isinstance(to_addrs, str) else to_addrs) if a]
     if not mail_configured():
         app.logger.info('Email skipped (MAIL_* not configured in .env): %s', subject)
+        return False
+    if cfg['port'] != 465 and not cfg['use_tls']:
+        app.logger.warning('Email skipped: SMTP login would be unencrypted (MAIL_USE_TLS=false on port %s): %s',
+                           cfg['port'], subject)
         return False
     if not recipients:
         return False
@@ -754,9 +773,9 @@ def validate_booking(form):
     ci = co = None
     try:
         ci = date.fromisoformat(d['checkin'])
-        if ci < date.today():
+        if ci < today():
             e['checkin'] = 'The visit/check-in date cannot be in the past.'
-        elif ci > date.today() + timedelta(days=730):
+        elif ci > today() + timedelta(days=730):
             e['checkin'] = 'Please choose a date within the next two years.'
     except ValueError:
         e['checkin'] = 'Please choose a valid check-in / visit date.'
@@ -798,7 +817,7 @@ def month_bounds(value):
             raise ValueError
         first = date(y, m, 1)
     except (ValueError, TypeError):
-        first = date.today().replace(day=1)
+        first = today().replace(day=1)
     return first, date(first.year, first.month, calendar.monthrange(first.year, first.month)[1])
 
 
@@ -828,7 +847,7 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
             per_day.setdefault(d.isoformat(), []).append(item)
             d += timedelta(days=1)
 
-    weeks, cursor, today = [], grid_start, date.today()
+    weeks, cursor, today_d = [], grid_start, today()
     while cursor <= grid_end:
         week = []
         for _ in range(7):
@@ -847,14 +866,14 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
                 state = 'pending'
             else:
                 state = 'free'
-            week.append({'date': key, 'day': cursor.day, 'in_month': cursor.month == first.month, 'past': cursor < today,
-                         'today': cursor == today, 'state': state, 'items': items if staff else [], 'count': len(items)})
+            week.append({'date': key, 'day': cursor.day, 'in_month': cursor.month == first.month, 'past': cursor < today_d,
+                         'today': cursor == today_d, 'state': state, 'items': items if staff else [], 'count': len(items)})
             cursor += timedelta(days=1)
         weeks.append(week)
     return {'month_label': first.strftime('%B %Y'), 'month_value': first.strftime('%Y-%m'),
             'prev_month': (first - timedelta(days=1)).strftime('%Y-%m'),
             'next_month': (last + timedelta(days=1)).strftime('%Y-%m'), 'weeks': weeks,
-            'is_current_month': first == today.replace(day=1)}
+            'is_current_month': first == today_d.replace(day=1)}
 
 
 # --------------------------------------------------------------------------
@@ -905,7 +924,7 @@ def availability_for(conn, accs, checkin, checkout, guests):
             info.update(state='unavailable', note='Under maintenance' if a['status'] == 'Maintenance' else 'Currently unavailable')
         elif guests and guests > a['capacity']:
             info.update(state='toosmall', note=f"Fits up to {a['capacity']} guests")
-        elif ci and ci >= date.today():
+        elif ci and ci >= today():
             end = (co if co and co > ci else ci + timedelta(days=1)).isoformat()
             if find_conflicts(conn, a['id'], ci.isoformat(), end, BLOCKING):
                 info.update(state='booked', note='Booked for your dates')
@@ -924,7 +943,7 @@ def api_day():
         d = date.fromisoformat(request.args.get('date', ''))
     except ValueError:
         return jsonify(ok=False, message='Choose a valid date.')
-    if d < date.today():
+    if d < today():
         return jsonify(ok=False, message='That date has already passed. Choose today or a later date.')
     conn = db()
     accs = active_accommodations(conn)
@@ -996,7 +1015,7 @@ def api_availability():
         co = date.fromisoformat(checkout) if checkout else None
     except ValueError:
         return jsonify(**res, available=None, state='nodate', message='Choose your dates to check availability.')
-    if ci < date.today():
+    if ci < today():
         return jsonify(**res, available=False, state='invalid', message='The check-in date cannot be in the past.')
     if btype == 'Overnight':
         if not co:
@@ -1075,6 +1094,7 @@ def book():
         app.logger.exception('Booking emails failed for %s', ref)
     refs = session.get('guest_refs', [])
     session['guest_refs'] = (refs + [ref])[-10:]
+    session['guest_id'] = gid
     return redirect(url_for('booking_confirmation', ref=ref, new=1))
 
 
@@ -1112,6 +1132,7 @@ def track():
         ok = bool(r) and (contact.lower() == (r['email'] or '').lower() or (norm_phone(contact) and norm_phone(contact) == r['phone']))
         if ok:
             session['guest_refs'] = (session.get('guest_refs', []) + [ref])[-10:]
+            session['guest_id'] = r['guest_id']
             return redirect(url_for('booking_confirmation', ref=ref))
         rate_hit(key)
         flash('We could not find a booking matching that reference and contact detail. Please check both and try again.', 'danger')
@@ -1128,6 +1149,7 @@ def login():
     if request.method == 'POST':
         key = 'login:' + (request.remote_addr or '')
         if rate_limited(key, 8, 600):
+            enhance.log_login('Login failed', email=request.form.get('email', '').strip().lower())
             flash('Too many failed attempts. Please wait a few minutes and try again.', 'danger')
             return render_template('login.html'), 429
         email = request.form.get('email', '').strip().lower()
@@ -1139,8 +1161,10 @@ def login():
             g.pop('current_user', None)
             db().execute('UPDATE users SET last_login=? WHERE id=?', (now(), u['id']))
             log('Login')
+            enhance.log_login('Login success', u)
             return redirect(safe_next(url_for('dashboard')))
         rate_hit(key)
+        enhance.log_login('Login failed', email=email)
         flash('Invalid email or password, or the account is inactive.', 'danger')
     return render_template('login.html')
 
@@ -1149,9 +1173,10 @@ def login():
 def logout():
     if session.get('user_id'):
         log('Logout')
+        enhance.log_login('Logout')
     session.clear()
     flash('You have been logged out.', 'success')
-    return redirect(url_for('login'))
+    return redirect(url_for('index'))
 
 
 # --------------------------------------------------------------------------
@@ -1278,16 +1303,16 @@ def reservation_action(rid, action):
             if clash:
                 flash(f"Cannot confirm: dates overlap confirmed booking {clash[0]['reference']} for this accommodation. Decline or reschedule this request.", 'danger')
                 return redirect(back)
-        if action == 'checkin' and r['checkin'] > date.today().isoformat():
+        if action == 'checkin' and r['checkin'] > today().isoformat():
             flash(f"Note: check-in recorded early (scheduled {pdate(r['checkin'])}).", 'info')
         sets, args = 'status=?,updated_at=?', [new_status, now()]
         if action in ('decline', 'cancel'):
             sets += ',decline_reason=?'
             args.append(reason)
         c.execute(f'UPDATE reservations SET {sets} WHERE id=?', [*args, rid])
-        verb = {'confirm': 'Confirmed', 'decline': 'Declined', 'cancel': 'Cancelled', 'checkin': 'Checked in', 'checkout': 'Checked out'}[action]
-        log(f'{verb} reservation', 'reservation', rid, (reason or r['reference']))
+        enhance.on_status_change(c, rid, r['status'], new_status, reason)
         notify('Bookings', f'Reservation {new_status.lower()}', f"{r['guest_name']} - {r['reference']} is now {new_status}.", 'reservation', rid, 'bookings')
+    enhance.notify_status_email(rid, new_status)
     flash(f"Reservation {r['reference']} is now {new_status}.", 'success')
     return redirect(back)
 
@@ -1308,7 +1333,7 @@ def reservation_note(rid):
 # Analytics + reports
 # --------------------------------------------------------------------------
 def parse_range():
-    today = date.today()
+    today_d = today()
     rng = request.args.get('range', '12m')
     presets = {'30d': 29, '3m': 90, '6m': 182, '12m': 364}
     if rng == 'custom':
@@ -1322,11 +1347,11 @@ def parse_range():
     if rng == 'all':
         first = db().execute('SELECT MIN(substr(created_at,1,10)) d FROM reservations').fetchone()['d']
         try:
-            return rng, date.fromisoformat(first), today
+            return rng, date.fromisoformat(first), today_d
         except (TypeError, ValueError):
-            return rng, today - timedelta(days=364), today
+            return rng, today_d - timedelta(days=364), today_d
     days = presets.get(rng, 364)
-    return (rng if rng in presets else '12m'), today - timedelta(days=days), today
+    return (rng if rng in presets else '12m'), today_d - timedelta(days=days), today_d
 
 
 def period_key(d, period):
@@ -1366,13 +1391,31 @@ def summary_rows(conn, period, start, end):
 
 
 def occupancy(conn, start, end):
-    total = conn.execute('SELECT COUNT(*) FROM accommodations WHERE active=1').fetchone()[0]
+    """Overnight room-night occupancy.
+
+    Day-use bookings do not consume a room-night, and accommodations that are not
+    currently Available are excluded from the capacity denominator.
+    """
+    total = conn.execute("SELECT COUNT(*) FROM accommodations WHERE active=1 AND status='Available'").fetchone()[0]
     days = (end - start).days + 1
-    rows = conn.execute(f"""SELECT r.checkin,{STAY_END_SQL} stay_end FROM reservations r WHERE r.status IN ('Confirmed','Checked-in','Checked-out')
-        AND r.checkin<=? AND {STAY_END_SQL}>?""", (end.isoformat(), start.isoformat())).fetchall()
+    rows = conn.execute("""SELECT r.checkin,r.checkout stay_end FROM reservations r
+        WHERE r.status IN ('Confirmed','Checked-in','Checked-out')
+          AND COALESCE(r.booking_type,'Overnight')='Overnight'
+          AND r.checkout<>'' AND date(r.checkout)>date(r.checkin)
+          AND r.checkin<=? AND r.checkout>?""", (end.isoformat(), start.isoformat())).fetchall()
     if not total or days <= 0 or not rows:
         return None
-    nights = sum(max(0, (min(date.fromisoformat(r['stay_end']), end + timedelta(days=1)) - max(date.fromisoformat(r['checkin']), start)).days) for r in rows)
+    nights = 0
+    for r in rows:
+        try:
+            ci, co = date.fromisoformat(r['checkin']), date.fromisoformat(r['stay_end'])
+        except (TypeError, ValueError):
+            continue
+        a, b = max(ci, start), min(co, end + timedelta(days=1))
+        if b > a:
+            nights += (b - a).days
+    if nights <= 0:
+        return None
     return {'pct': round(100 * nights / (total * days), 1), 'nights': nights, 'capacity': total * days}
 
 
@@ -1397,7 +1440,8 @@ def analytics():
     collected = conn.execute("SELECT COALESCE(SUM(amount),0) n FROM payments WHERE status='Verified' AND payment_date BETWEEN ? AND ?", (s, e)).fetchone()['n']
     expected = conn.execute(f"SELECT COALESCE(SUM(amount),0) n FROM reservations WHERE status IN ({marks(REVENUE_STATUSES)}) AND checkin BETWEEN ? AND ?", (*REVENUE_STATUSES, s, e)).fetchone()['n']
     outstanding = conn.execute(f"""SELECT COALESCE(SUM(MAX(r.amount-COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.id AND p.status='Verified'),0),0)),0) n
-        FROM reservations r WHERE r.status IN ({marks(REVENUE_STATUSES)})""", REVENUE_STATUSES).fetchone()['n']
+        FROM reservations r WHERE r.status IN ({marks(REVENUE_STATUSES)}) AND r.checkin BETWEEN ? AND ?""",
+        (*REVENUE_STATUSES, s, e)).fetchone()['n']
     metrics = {
         'total': total_requests, 'pending': status_counts['Pending'], 'cancelled': status_counts['Cancelled'], 'declined': status_counts['Declined'],
         'current': conn.execute("SELECT COUNT(*) FROM reservations WHERE status='Checked-in'").fetchone()[0],
@@ -1405,7 +1449,7 @@ def analytics():
         'accommodations': conn.execute('SELECT COUNT(*) FROM accommodations WHERE active=1').fetchone()[0],
         'collected': collected, 'expected': expected, 'outstanding': outstanding, 'occupancy': occupancy(conn, start, end)}
     chart = {'months': [datetime.strptime(x, '%Y-%m').strftime('%b %Y') for x in months], 'counts': [by_month.get(x, 0) for x in months],
-             'status': [{'label': st, 'value': status_counts[st]} for st in STATUSES]}
+             'status': [{'label': enhance.status_label(st), 'value': status_counts[st]} for st in STATUSES]}
     # monthly occupancy % (clipped to the selected range) for the occupancy chart
     occ_series = []
     for x in months:
@@ -1432,7 +1476,24 @@ def analytics():
         chart['methods'] = [{'label': r['method'] or 'Other', 'value': round(r['n'], 2), 'count': r['c']} for r in conn.execute(
             "SELECT method,COALESCE(SUM(amount),0) n,COUNT(*) c FROM payments WHERE status='Verified' AND payment_date BETWEEN ? AND ? GROUP BY method ORDER BY n DESC", (s, e))]
     sums = {p: summary_rows(conn, p, start, end)[:12] for p in ('daily', 'weekly', 'monthly')}
-    return render_template('analytics.html', metrics=metrics, chart=chart, sums=sums, rng=rng, start=s, end=e, show_money=show_money, perf=perf)
+    # At-a-glance context derived from the same figures as the charts. Nothing is
+    # written to the database here; these are presentation-only rollups.
+    active_stays = sum(status_counts[st] for st in ('Confirmed', 'Checked-in', 'Checked-out'))
+    peak = max(range(len(months)), key=lambda i: chart['counts'][i]) if months else None
+    insights = {
+        'requests': total_requests,
+        'active': active_stays,
+        'active_rate': round(100 * active_stays / total_requests, 1) if total_requests else 0,
+        'pending': status_counts['Pending'],
+        'closed': status_counts['Cancelled'] + status_counts['Declined'],
+        'busiest_month': {'label': chart['months'][peak], 'count': chart['counts'][peak]}
+                         if peak is not None and chart['counts'][peak] else None,
+        'top_room': perf[0] if perf and perf[0]['count'] else None,
+        'current': metrics['current'],
+        'occupancy': metrics['occupancy'],
+    }
+    return render_template('analytics.html', metrics=metrics, chart=chart, sums=sums, rng=rng,
+                           start=s, end=e, show_money=show_money, perf=perf, insights=insights)
 
 
 @app.route('/reports')
@@ -1553,7 +1614,7 @@ def maintenance_update(mid):
             try:
                 done = date.fromisoformat(done_date).isoformat()
             except ValueError:
-                done = date.today().isoformat()
+                done = today().isoformat()
             if not action_taken:
                 flash('Please describe the action taken before marking this issue Completed.', 'danger')
                 return redirect(url_for('maintenance'))
@@ -1588,36 +1649,85 @@ def payments():
         try:
             rid = int(request.form.get('reservation_id'))
             amount = round(float(request.form.get('amount')), 2)
+            if not math.isfinite(amount):
+                raise ValueError
         except (TypeError, ValueError):
             flash('Choose a reservation and enter a valid amount.', 'danger')
             return redirect(back)
         method = request.form.get('method') if request.form.get('method') in ('Cash', 'Bank Transfer', 'E-wallet', 'Other') else 'Cash'
-        pdate_ = request.form.get('payment_date') or date.today().isoformat()
+        pdate_ = request.form.get('payment_date') or today().isoformat()
         try:
             date.fromisoformat(pdate_)
         except ValueError:
-            pdate_ = date.today().isoformat()
+            pdate_ = today().isoformat()
+        note = request.form.get('reference_note', '')[:150]
+        nonce = (request.form.get('payment_nonce') or '').strip()
+        if nonce and nonce != session.get('payment_nonce'):
+            flash('This payment form expired. Refresh the page and try again.', 'warning')
+            return redirect(url_for('payments'))
+        # A nonce prevents a double submit; the fallback still blocks accidental
+        # repeated posts with identical details inside the same minute.
+        idem = ('nonce:' + nonce) if nonce else (
+            'auto:{}:{}:{}:{}:{}:{}:{}'.format(
+                rid, amount, method, pdate_, note, current_user()['id'],
+                now()[:16]))
         with tx() as c:
             r = c.execute('SELECT * FROM reservations WHERE id=?', (rid,)).fetchone()
             paid = c.execute("SELECT COALESCE(SUM(amount),0) n FROM payments WHERE reservation_id=? AND status='Verified'", (rid,)).fetchone()['n']
+            payment_id = None
             if not r or r['status'] in ('Cancelled', 'Declined'):
                 flash('Payments can only be recorded for active reservations.', 'danger')
             elif amount <= 0 or amount > max(0, r['amount'] - paid) + 0.001:
                 flash('Payment amount must be positive and cannot exceed the remaining balance.', 'danger')
             else:
-                c.execute('INSERT INTO payments(reservation_id,amount,method,reference_note,payment_date,status,verified_by,created_at) VALUES(?,?,?,?,?,?,?,?)',
-                          (rid, amount, method, request.form.get('reference_note', '')[:150], pdate_, 'Verified', current_user()['id'], now()))
-                status = 'Paid' if paid + amount >= r['amount'] - 0.001 else 'Partially Paid'
-                c.execute('UPDATE reservations SET payment_status=?,updated_at=? WHERE id=?', (status, now(), rid))
+                try:
+                    payment_id = c.execute(
+                        '''INSERT INTO payments(reservation_id,amount,method,reference_note,payment_date,status,verified_by,created_at,idempotency_key)
+                           VALUES(?,?,?,?,?,?,?,?,?)''',
+                        (rid, amount, method, note, pdate_, 'Verified', current_user()['id'], now(), idem)).lastrowid
+                except sqlite3.IntegrityError:
+                    flash('This payment was already recorded. No duplicate was added.', 'warning')
+            if payment_id:
+                enhance.generate_receipt(payment_id, c)
+                enhance.recompute_payment_status(c, rid)
+                new_status = c.execute('SELECT payment_status FROM reservations WHERE id=?', (rid,)).fetchone()['payment_status']
                 log('Recorded verified payment', 'reservation', rid, f'Amount: {amount:.2f}')
-                notify('Payments', 'Payment recorded', f"{peso(amount)} recorded for {r['reference']} ({status}).", 'reservation', rid, 'payments')
-                flash('Verified payment recorded.', 'success')
+                notify('Payments', 'Payment recorded', f"{peso(amount)} recorded for {r['reference']} ({new_status}).", 'reservation', rid, 'payments')
+                flash('Verified payment recorded and receipt generated.', 'success')
+                session.pop('payment_nonce', None)
         return redirect(back)
-    rows = conn.execute("SELECT p.*,r.reference,r.id rid,g.name guest_name,u.name verifier FROM payments p JOIN reservations r ON r.id=p.reservation_id JOIN guests g ON g.id=r.guest_id LEFT JOIN users u ON u.id=p.verified_by ORDER BY p.payment_date DESC,p.id DESC LIMIT 300").fetchall()
     open_res = conn.execute("""SELECT r.id,r.reference,r.amount,r.status,g.name guest_name,COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.id AND p.status='Verified'),0) paid
         FROM reservations r JOIN guests g ON g.id=r.guest_id WHERE r.status NOT IN ('Cancelled','Declined') ORDER BY r.created_at DESC""").fetchall()
-    return render_template('payments.html', rows=rows, open_res=[r for r in open_res if r['amount'] - r['paid'] > 0.001],
-                           pre=request.args.get('reservation_id', type=int))
+    nonce = session.get('payment_nonce') or secrets.token_hex(16)
+    session['payment_nonce'] = nonce
+    is_owner = current_user()['role'] == 'Owner'
+    show_receipts = can('payments')
+    show_refunds = is_owner
+    ctx = {
+        'open_res': [r for r in open_res if r['amount'] - r['paid'] > 0.001],
+        'pre': request.args.get('reservation_id', type=int),
+        'payment_nonce': nonce,
+        'show_receipts': show_receipts,
+        'show_revenue': is_owner,
+        'show_refunds': show_refunds,
+    }
+    ctx.update(enhance.payment_history_context(hub=True))
+    if show_receipts:
+        receipts = enhance.receipts_context()
+        ctx.update({
+            'receipt_summary': receipts['summary'],
+            'receipt_rows': receipts['rows'],
+            'receipt_page': receipts['page'],
+            'receipt_f': receipts['f'],
+        })
+    if is_owner:
+        rev = enhance.revenue_context(hub=True)
+        ctx.update(rev)
+        enhance.audit('Viewed revenue dashboard', 'report', 0,
+                      '{} {} to {}'.format(rev['group'], rev['start'], rev['end']))
+        refunds = enhance.refund_context()
+        ctx.update({'refund_rows': refunds['rows'], 'refund_payments': refunds['payments']})
+    return render_template('payments.html', **ctx)
 
 
 # --------------------------------------------------------------------------
@@ -1662,7 +1772,9 @@ def accommodations():
         status = f.get('status') if f.get('status') in ('Available', 'Unavailable', 'Maintenance') else 'Available'
         try:
             price, capacity = float(f.get('price', '0')), int(f.get('capacity', '1'))
-        except ValueError:
+            if not math.isfinite(price):
+                raise ValueError
+        except (TypeError, ValueError):
             flash('Price and capacity must be valid numbers.', 'danger')
             return redirect(url_for('accommodations', edit=aid) if aid else url_for('accommodations'))
         if not name or price < 0 or capacity < 1:
@@ -1709,7 +1821,7 @@ def staff():
     if request.method == 'POST':
         f = request.form
         action = f.get('action')
-        perms = lambda: [int(bool(f.get(k))) for k in ('can_bookings', 'can_payments', 'can_maintenance', 'can_guests')]
+        perms = lambda: [int(bool(f.get(k))) for k in ('can_bookings', 'can_payments', 'can_maintenance', 'can_guests', 'can_inventory')]
         uid = f.get('id', type=int)
         if action == 'create':
             name, email, password = f.get('name', '').strip(), f.get('email', '').strip().lower(), f.get('password', '')
@@ -1717,7 +1829,7 @@ def staff():
                 flash('Enter a valid name, email, and a password of at least 8 characters.', 'danger')
             else:
                 try:
-                    conn.execute("INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,created_at) VALUES(?,?,?,'Staff',1,?,?,?,?,?)",
+                    conn.execute("INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,can_inventory,created_at) VALUES(?,?,?,'Staff',1,?,?,?,?,?,?)",
                                  (name, email, generate_password_hash(password), *perms(), now()))
                     log('Created staff account', 'user', 0, email)
                     flash('Staff account created.', 'success')
@@ -1728,7 +1840,7 @@ def staff():
             log('Changed staff account status', 'user', uid)
             flash('Staff account status updated.', 'success')
         elif action == 'permissions' and uid:
-            conn.execute("UPDATE users SET can_bookings=?,can_payments=?,can_maintenance=?,can_guests=? WHERE id=? AND role='Staff'", (*perms(), uid))
+            conn.execute("UPDATE users SET can_bookings=?,can_payments=?,can_maintenance=?,can_guests=?,can_inventory=? WHERE id=? AND role='Staff'", (*perms(), uid))
             log('Updated staff permissions', 'user', uid)
             flash('Permissions saved.', 'success')
         elif action == 'reset_password' and uid:
@@ -1746,16 +1858,8 @@ def staff():
 @app.route('/activity')
 @owner_required
 def activity():
-    a = request.args
-    where, params = ['1=1'], []
-    if a.get('user', type=int):
-        where.append('l.user_id=?')
-        params.append(a.get('user', type=int))
-    if a.get('q', '').strip():
-        where.append('(l.action LIKE ? OR l.details LIKE ?)')
-        params += [f"%{a['q'].strip()}%"] * 2
-    rows = db().execute(f"SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id WHERE {' AND '.join(where)} ORDER BY l.id DESC LIMIT 300", params).fetchall()
-    return render_template('activity.html', rows=rows, users=db().execute('SELECT id,name FROM users ORDER BY name').fetchall(), f=a)
+    # Focused compatibility view; the combined hub lives at /booking-history.
+    return render_template('activity.html', **enhance.activity_context(request.args))
 
 
 # --------------------------------------------------------------------------
@@ -1877,10 +1981,10 @@ def notifications():
     counts = {r['category']: r['n'] for r in conn.execute(
         'SELECT category, COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0 GROUP BY category', (u['id'],)).fetchall()}
     # group by day: Today / Yesterday / Earlier
-    groups, today = {}, date.today()
+    groups, today_d = {}, today()
     for r in rows:
         try:
-            days = (today - datetime.strptime(str(r['created_at'])[:10], '%Y-%m-%d').date()).days
+            days = (today_d - datetime.strptime(str(r['created_at'])[:10], '%Y-%m-%d').date()).days
         except ValueError:
             days = 99
         label = 'Today' if days <= 0 else 'Yesterday' if days == 1 else 'Earlier'

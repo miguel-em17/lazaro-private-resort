@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% block title %}Audit Trail{% endblock %}{% block crumb %}Audit Trail{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Owner-only accountability</p><h1>Consolidated audit trail</h1><p>Sign-ins, booking status changes, payments, receipts, refunds and inventory activity in one read-only view.</p></div></div>
+<div class="summary-grid">{% for label, count in summary.items() %}<div class="summary-card"><small>{{ label }}</small><b>{{ count }}</b></div>{% endfor %}</div>
+<div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.audit_trail', show=1) }}">Show Activity Logs</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.audit_trail') }}">Hide records</a>{% endif %}</div>
+{% if show %}
+<section class="card">
+  <form class="filters" method="get"><input type="hidden" name="show" value="1">
+    <div class="field wide"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.get('q','') }}" placeholder="Actor, action or detail"></div>
+    <div class="field"><label for="source">Source</label><select class="select" id="source" name="source"><option value="">All sources</option>{% for s in sources %}<option value="{{ s }}" {% if f.get('source')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
+    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
+    <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.audit_trail', show=1) }}">Reset</a>
+  </form>
+  <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Source</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>
+  {% for e in rows %}<tr><td class="nowrap">{{ e.created_at|pdt }}</td><td>{{ e.source }}</td><td>{{ e.actor }}</td><td><b>{{ e.action }}</b></td><td>{{ e.details or '—' }}</td></tr>
+  {% else %}<tr><td colspan="5"><div class="empty">No audit entries match these filters.</div></td></tr>{% endfor %}
+  </tbody></table></div>{{ pager(page) }}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% macro pager(page) %}
+{% if page and page.pages > 1 %}
+<div class="row between wrap mt-2 no-print">
+  <span class="muted small">{{ page.total }} record{{ '' if page.total==1 else 's' }} · page {{ page.page }} of {{ page.pages }}</span>
+  <div class="row">
+    {% set prev_args = request.args.to_dict() %}{% set _ = prev_args.update({'page': page.page-1}) %}
+    {% set next_args = request.args.to_dict() %}{% set _ = next_args.update({'page': page.page+1}) %}
+    {% if page.page > 1 %}<a class="btn btn-sm btn-ghost" href="{{ url_for(request.endpoint, **prev_args) }}">Previous</a>{% endif %}
+    {% if page.page < page.pages %}<a class="btn btn-sm btn-ghost" href="{{ url_for(request.endpoint, **next_args) }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

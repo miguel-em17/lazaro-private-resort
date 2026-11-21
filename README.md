@@ -1,11 +1,65 @@
 # Lazaro Private Resort — Management, Booking & Business Analytics System
 
+## What's new in v16 (history hub + cleaner sidebar)
+- **Booking History + Activity Log combined:** open **Booking History** from the sidebar, then switch between the **Booking History** and **Activity Log** buttons inside the page.
+- **No scrolling between sections:** both buttons are in-place tabs; clicking them swaps panels without a page jump or `#anchor` scroll, and the URL keeps `?tab=history` / `?tab=activity`.
+- **Both records stay compact:** each section keeps its own *View All Bookings* / *Show Activity Logs* reveal, filters, pagination and Owner-only access. Staff see Booking History only.
+- **Sidebar cleaned:** **Receipts**, **Activity Logs** and **Refunds** are no longer top-level sidebar links. Their focused routes (`/receipts`, `/activity`, `/refunds`) still work, and Receipts/Refunds remain available in the Payments hub.
+- **Verification:** `python tests/run_history_hub_checks.py` → 13/13; original 109/109, enhancement 63/63, full-system 118/118, UI/button 18/18 and analytics 16/16 still pass. No DB change.
+
+## What's new in v15 (better analytics dashboard)
+- **KPI strip:** Booking requests, active bookings, pending review, overnight occupancy, available rooms and—for the Owner—verified collections and outstanding balance. All values animate from the same database rollup as the charts.
+- **At-a-glance insights:** active booking rate, busiest month, most reserved accommodation, pending review and in-house now, with a small status-mix bar under the doughnut.
+- **Clearer breakdowns:** ranked accommodation bars, footer totals on the daily/weekly/monthly tables, an occupancy badge with room-nights, and a working *Print report* button for saving the dashboard as PDF.
+- **Permissions preserved:** Staff never see revenue KPIs or money charts. The original `#donutChart`, approved Rejected/Completed labels and overnight-occupancy wording are unchanged.
+- **Verification:** `python tests/run_analytics_checks.py` → 16/16; `python tests/run_ui_button_checks.py` → 18/18; original 109/109, enhancement 63/63 and full-system 118/118 all still pass.
+
+## What's new in v14 (sample rooms, working print, simpler guest nav)
+- **Six sample available rooms added:** Garden Suite ₱3,200, Family Room ₱4,500, Poolside Villa ₱6,500, Barkada Room ₱2,800, Honeymoon Suite ₱7,200 and Executive Cottage ₱5,500, all `Available` with capacities and amenities. A verified pre-change DB backup was saved in `backups/`.
+- **Working print button:** the receipt page's *Print receipt* button now calls `window.print()` directly; the *Printable view* link auto-opens the print dialog. Every Receipt action in Payments and Payment history now includes a Print button.
+- **Guest navigation simplified:** *My Bookings* was removed from the public nav bar. The focused `/my-bookings` route still works for existing links and tests.
+- **Payment history fixed in the hub:** the Payments dashboard now loads ledger rows even without `?show=1`; tab clicks preserve scroll position exactly.
+- **Button audit:** new `python tests/run_ui_button_checks.py` → 17/17, alongside 109/109 original, 63/63 enhancement and 118/118 full-system checks.
+- **Database:** additive INSERT only; no schema, password, price or status rewrite. Final DB SHA-256: `51b437320aeb65e847fd969f41951d509cf4affb446aea5f641561c6cf2fb236`.
+
+## What's new in v13 (Payments dashboard tabs)
+- **Everything in one dashboard:** Receipts and the Owner-only Refunds form/history are now tabs inside the Payments page, alongside Record payment, Revenue dashboard and Payment history.
+- **No scrolling between sections:** the tab buttons switch panels in place and update `?tab=` without a page jump or anchor scroll. Refund submissions return to `/payments?tab=refunds`.
+- **Focused routes kept:** `/receipts`, `/refunds`, `/revenue` and `/payment-history` still render their original focused views for bookmarks and automated checks.
+- **No data change:** no migration, reset or data rewrite. Tests remain `109/109`, `63/63` and `118/118`.
+
+## What's new in v12 (navigation consolidation)
+- **Simpler sidebar:** Data Integrity Check, Inventory, Audit Trail and Login Activity are no longer top-level admin links. Their routes, permissions and full views remain available for audits and backups; only the dashboard navigation was removed.
+- **One Payments page:** Payment Records, Revenue Dashboard and Payment History are combined under **Payments** (`/payments`). Record a verified collection, review Owner-only revenue totals/trends, and open the filterable payment ledger from one page. `/revenue` and `/payment-history` still render focused compatibility views.
+- **No data change:** no migration, reset or data rewrite was performed. Tests remain `109/109`, `63/63` and `118/118` in the full-system harness.
+
+## What's new in v11 (approved corrections)
+- **Analytics accuracy:** `Outstanding balance` now respects the selected date range (by check-in date). Occupancy is overnight room-nights only; day-use bookings are excluded, and accommodations that are not `Available` are excluded from capacity.
+- **Consistent labels:** the preserved status doughnut/chart now shows **Rejected** and **Completed** instead of raw stored `Declined` / `Checked-out`. Stored database values and the original chart element (`#donutChart`) are unchanged.
+- **Navigation:** Booking History sidebar link now highlights correctly on its page. Inventory's focused view is retained but removed from the sidebar in v12.
+- **Reliable email audit:** a failed status email remains marked unsent (retryable) and is audited; a successful send marks the history row handled. Plaintext SMTP login on non-SSL ports is refused.
+- **Input hardening:** `NaN`/infinite values are rejected for payments, refunds, inventory quantities and accommodation prices.
+- **Read-only integrity check:** visiting Data Integrity Check no longer appends an activity-log row.
+- **Repository hygiene:** `.env`, `instance/secret_key` and `venv/` are now ignored and untracked from Git without deleting local files. No history rewrite was performed.
+- **Tests:** `python tests/run_checks.py` → 109/109; `python tests/run_enhancement_checks.py` → 63/63.
+
+## What's new in v10 (Additive management enhancement)
+- **Private staff access:** use `/admin-access`. The old `/login` still works for existing bookmarks, but no Owner/Staff link, shortcut key, or footer hint is exposed on the public guest site. **Logout now returns guests to the public booking page `/`.**
+- **Accountability:** Login Activity (`Show Activity Logs`) records successful logins, failed attempts and logouts; a consolidated read-only Audit Trail and an Owner-only Data Integrity Check are included. Audit tables are append-only.
+- **Bookings:** every status change is logged with actor, time and reason. Stored values remain `Declined`/`Checked-out` (no data rewrite); the UI displays **Rejected** / **Completed**. A SQLite trigger now blocks overlapping confirmed bookings at the database level.
+- **Money:** verified payments generate exactly one printable receipt each and are protected against duplicate submission. Refunds are recorded against the original payment and deducted in the Owner-only revenue panel, now inside the combined Payments page. Collections/date bases are labelled; the Analytics donut chart is preserved and v11 corrects its labels and metric definitions.
+- **Show on demand:** compact summaries first; full records appear only after *Show Activity Logs*, *View All Bookings*, *View Payment History*, *View History* (guests), or *View Inventory History*. All full views include search, filters, date range and pagination.
+- **Inventory:** stock items, non-negative adjustments, low-stock alerts, transaction history and a new additive `can_inventory` Staff permission.
+- **Safety:** schema version 4 is additive; the live database was backed up before migration and every pre-existing row count was verified unchanged. All timestamps now use `Asia/Manila`.
+- **Tests:** `python tests/run_checks.py` → 109/109; `python tests/run_enhancement_checks.py` → 49/49 for v10 (63/63 after v11). See `TEST_REPORT.md`, `ENHANCEMENTS.md`, and `MIGRATION_AND_RESTORE.md`.
+- **Final delivery:** `FINAL_DELIVERY.md` contains the delivery inventory, installation/run, migration, backup/recovery, testing and limitations.
+
 ## What's new in v6 (Premium Dark Tropical Glass)
 - **One design system**: `static/lazaro.css` (tokens + all components) replaces `premium.css`; the old HUD frames, dashed/animated turquoise strips, corner brackets, particles and the big cursor glow were removed. Cursor glow is now small and subtle.
 - **Fixed brand logo** (`static/lazaro-logo.png`, background cleaned) used in sidebar, login, guest nav, hero and opening animation. It no longer depends on an uploaded image (the logo upload field was removed from Profile).
 - **Guest view**: jungle opening animation (logo plaque, progress bar, RELAX · UNWIND · RECONNECT), dark theme by default, "Availability" nav link removed, **Contact** opens a pop-up with the resort's phone, Facebook page, email and address (fill them in under Profile → Resort information), bottom "Contact & location" card removed, restyled Track Booking page.
 - **Themed date picker** replaces the plain browser calendar everywhere (guest Rooms search, Reservations, Maintenance, Reports, Analytics). Real `<input type="date">` values are kept.
-- **Owner / Staff**: Reservations is its own page (search, status/accommodation dropdowns, date range; no status link counters); Analytics shows the animated charts first (monthly trends, status doughnut, payment trends, payment methods, accommodation performance, count-up numbers) with live period filter; Maintenance status counters removed (status is now a filter dropdown); Rooms & Cottages uses a landscape form with the list below; Reports & Exports redesigned with summary cards. Log out is always available (sidebar, top bar when the sidebar is hidden, and the profile menu).
+- **Owner / Staff**: Reservations is its own page (search, status/accommodation dropdowns, date range; no status link counters); Analytics shows the animated charts first (monthly trends, status doughnut, payment trends, payment methods, accommodation performance, count-up numbers) with live period filter; Maintenance status counters removed (status is now a filter dropdown); Rooms & Cottages uses a landscape form with the list below; Reports & Exports redesigned with summary cards. Log out is available at the bottom of the admin sidebar; the single logout control is intentional.
 - Tests: `python tests/run_checks.py` → 109/109.
 
 
@@ -16,7 +70,7 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 - **Opening animation** (logo ring, letter reveal, progress bar, curtain open) once per browser session. Click or press Esc to skip.
 - **Room page** (`/rooms/<id>`): photo gallery with thumbnails and full-view, about, amenities, good-to-know, availability calendar (click check-in/check-out) and a live price box with a single *Book This Room* button. Room cards now have one button: *View Room*, so guests see the details before booking.
 - **Owner can change pictures**: *Profile → Guest homepage pictures* (hero slideshow on the guest website), and *Rooms & Cottages → Edit → More photos* (room gallery, make-main, remove).
-- **Cleaner controls**: no duplicate buttons (sidebar has no Account section; Logout is in the sidebar, and in the top bar only while the sidebar is hidden).
+- **Cleaner controls**: no duplicate buttons (sidebar has no Account section; Logout is in the sidebar only).
 - New table `accommodation_photos` is created automatically on first start; existing data is untouched.
 
 ## What's new in v3.1
@@ -27,7 +81,7 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 ## What's new in this version (HUD theme v3)
 - **New theme** (`static/theme.css`, loaded after `style.css`): neon-cyan HUD frames in dark mode, sky-blue + tropical leaves in light mode; Montserrat headings; subtle page/frame/button animations (disabled when the OS asks for reduced motion).
 - **Guest home**: removed "How booking works", the promo feature cards and the old Check-in/Check-out/Guests filter bar. Only the hero, the large Availability Calendar and "Find your space" remain (plus Gallery/Contact). *Check Availability* jumps straight to the calendar, followed by the rooms.
-- **Owner & Staff**: sidebar is always visible on desktop (no "Hide sidebar" text; icon-only menu button on phones). Logout stays at the bottom of the sidebar and is also in the profile menu. Removed the summary counters on Calendar & Bookings and the stat cards on Analytics. Revenue/collection columns in Analytics summaries are now Owner-only.
+- **Owner & Staff**: sidebar is always visible on desktop (no "Hide sidebar" text; icon-only menu button on phones). Logout stays at the bottom of the sidebar. Removed the summary counters on Calendar & Bookings and the stat cards on Analytics. Revenue/collection columns in Analytics summaries are now Owner-only.
 
 ## What's new in this version (glass v2)
 - **Hide / Show sidebar**: one button at the top-left of every admin page. The sidebar starts hidden (full-width workspace) and remembers your choice on desktop. On phones it opens as a drawer. To make it open by default, change `'open'` handling in `static/app.js` / the head script in `templates/base.html`.
@@ -39,12 +93,12 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 ## Quick start
 1. Install Python 3.10+.
 2. Windows: double-click `run_windows.bat`. Mac/Linux: `./run_mac_linux.sh`.
-3. Open http://127.0.0.1:5000 (guests) and http://127.0.0.1:5000/login (Staff/Owner).
+3. Open http://127.0.0.1:5000 (guests) and http://127.0.0.1:5000/admin-access (Staff/Owner private login; `/login` still works as a compatibility alias).
 
 ## Run (Windows)
 1. Extract the ZIP and open the folder in VS Code.
 2. Double-click `run_windows.bat` (or run `python -m venv .venv`, `.venv\Scripts\activate`, `python -m pip install -r requirements.txt`, `python app.py`).
-3. Open http://127.0.0.1:5000 — guest site. Staff/Owner: http://127.0.0.1:5000/login
+3. Open http://127.0.0.1:5000 — guest site. Staff/Owner: http://127.0.0.1:5000/admin-access
 (Mac/Linux: `./run_mac_linux.sh`)
 
 ## Accounts
@@ -62,11 +116,12 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 | Booking validation + availability (accommodation × dates), no overlapping confirmed bookings, Pending conflicts flagged, errors keep entered data, unique reference, correct totals | `validate_booking`, `find_conflicts`, `compute_amount` in `app.py`; live check via `/api/availability` |
 | 3 dashboard destinations, right-side icon rail (labels on hover **and** keyboard focus), no shortcut cards | `dashboard.html` + CSS `.icon-rail` |
 | Calendar (month nav, booked-date indicators, click a date → reservation details), reservations table with guest info, search/filter, View/Confirm/Decline/Cancel/Check-in/Check-out by status and permission | `dashboard.html`, `dashboard.js` |
-| Analytics: monthly line graph, status doughnut (all 6 statuses), snapshot cards (cancelled, available accommodations, outstanding, collected, occupancy), date-range filter, daily/weekly/monthly summaries, no "profit" | `analytics.html`, `charts.js` (offline SVG charts, no CDN) |
+| Analytics: monthly line graph, status doughnut (all 6 statuses), snapshot cards (cancelled, available accommodations, outstanding, collected, occupancy), date-range filter, daily/weekly/monthly summaries, no "profit" | `analytics.html`, `charts.js` (Chart.js CDN with dependency-free offline SVG fallback) |
 | Maintenance: list, date, affected item, description, priority, assigned staff, Pending / In Progress / Completed, action taken, completion date, mark accommodation unavailable (auto-restored when completed), filters, who updated | `maintenance.html` |
 | Account and Resort Profile (one page), Account Settings last in navigation, Saved Info removed | `profile.html`, `settings.html` |
 | Roles: Guest / Staff / Owner, permissions, CSRF protection, login rate-limit, hashed passwords | `app.py` |
-| Notifications + activity log | bookings, status changes, payments, maintenance, arrivals/departures; Owner sees *Activity Logs* |
+| Notifications + activity log | bookings, status changes, payments, maintenance, arrivals/departures; Owner sees *Activity Logs*, *Login Activity*, *Audit Trail* and *Data Integrity Check* |
+| Login activity / show-on-demand history / receipts / refunds / revenue / inventory | `lazaro_enhancements.py` + templates `login_activity*.html`, `booking_history.html`, `payment_history.html`, `my_bookings.html`, `inventory.html`, `receipts.html`, `receipt.html`, `refunds.html`, `revenue.html`, `audit_trail.html`, `integrity_check.html` |
 | Database in ZIP, auto-init, upgrade keeps data, backup before upgrade | `init_db()`; backups in `backups/`; Owner can also *Create backup now* in Account Settings |
 | Bug fixes | calendar `TypeError` (day items were read from `dict.items`), booking errors, overlap/date logic (day-use overlap was never detected), amount ignoring nights/guests, public leak of other guests' references, missing logout, etc. |
 
@@ -76,7 +131,7 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 - **Staff access:** Staff get Calendar & Bookings, Analytics and Maintenance. Money figures in Analytics need the *payments* permission. Guest phone/email need *guest records* permission (otherwise masked). Reports, Payments (unless granted), Rooms, Staff and Activity Logs are Owner-only.
 - Retired pages (`/favorites`, `/ongoing`, `/pictures`) redirect to the dashboard / Account and Resort Profile. Existing data tables were not deleted.
 - Automatic SMS / Facebook messages are **not** included. Email **is** included (see "Email (booking notifications)" below); SMS/Facebook remain a separate integration, as your PDF says.
-- Pages work offline; only the Google Fonts are loaded from the internet (system fonts are the fallback).
+- Pages work offline; Google Fonts and Chart.js may load from CDNs when online, with system fonts and dependency-free SVG charts as fallbacks.
 
 ## Email (booking notifications)
 Lazaro can now **send an email on every new booking** - a confirmation to the guest, and a new-booking alert to the Owner plus Staff with the *Calendar & Bookings* permission.
@@ -93,6 +148,6 @@ Notes:
 
 ## Optional tools
 - `python tools/seed_demo.py` adds clearly-labelled DEMO reservations/payments/maintenance so Analytics can be demonstrated; `python tools/seed_demo.py --clear` removes only those. (The shipped database contains **no** demo data.)
-- `python tests/run_checks.py` runs the 108 automated checks on a throw-away database (see `TEST_REPORT.md`).
+- `python tests/run_checks.py` runs the 109 original regression checks; `python tests/run_enhancement_checks.py` runs 63 checks (49 v10 + 14 v11). Both use a throw-away database (see `TEST_REPORT.md`).
 
 Before showing this to the client, replace the DEMO accommodation, rates, photos, contacts and policies with verified Lazaro Private Resort information (Rooms & Cottages, Account and Resort Profile).

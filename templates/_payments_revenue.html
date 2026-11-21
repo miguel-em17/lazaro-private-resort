@@ -1,0 +1,33 @@
+<section class="card" id="revenue-dashboard">
+  <div class="section-head no-print">
+    <div><p class="eyebrow">Actual money received</p><h3>Revenue dashboard</h3>
+      <p class="muted small">Verified collections minus recorded refunds · {{ start|pdate }} to {{ end|pdate }}</p></div>
+  </div>
+  <form class="filters no-print" method="get" action="{{ url_for('payments', tab='revenue') if hub else url_for('enh.revenue') }}">
+    <div class="field"><label for="rev-range">Period</label><select class="select" id="rev-range" name="range">
+      {% for v,l in [('today','Today'),('7d','Last 7 days'),('30d','Last 30 days'),('90d','Last 90 days'),('12m','Last 12 months'),('custom','Custom range')] %}<option value="{{ v }}" {% if preset==v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="rev-from">From</label><input class="input" type="date" id="rev-from" name="from" value="{{ start }}"></div>
+    <div class="field"><label for="rev-to">To</label><input class="input" type="date" id="rev-to" name="to" value="{{ end }}"></div>
+    <div class="field"><label for="rev-group">Group by</label><select class="select" id="rev-group" name="group">
+      {% for v,l in [('daily','Day'),('weekly','Week'),('monthly','Month'),('yearly','Year')] %}<option value="{{ v }}" {% if group==v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary">Apply</button>
+  </form>
+  <div class="summary-grid">
+    <div class="summary-card"><small>Verified collections</small><b>{{ collected|peso }}</b></div>
+    <div class="summary-card warn"><small>Refunds</small><b>{{ refunded|peso }}</b></div>
+    <div class="summary-card"><small>Net collected</small><b>{{ net|peso }}</b></div>
+    <div class="summary-card"><small>Verified payments</small><b>{{ payments_count }}</b></div>
+    <div class="summary-card"><small>Active booking balances</small><b>{{ outstanding|peso }}</b></div>
+    <div class="summary-card"><small>Partially paid bookings</small><b>{{ partial }}</b></div>
+  </div>
+  <p class="muted small">“Collections” uses each payment’s payment date. “Balances” uses each reservation’s check-in date. Refunds reduce collected revenue when their refund date is in range. This is cash collected, not profit.</p>
+  <div class="card-inner"><h4>Collection trend</h4>
+    <div class="trend-row" style="border-bottom:1px solid var(--line)"><b>Period</b><span class="muted small">Net collected</span><span class="trend-num muted small">Amount</span></div>
+    {% for t in trends %}<div class="trend-row">
+      <b>{{ t.label }}</b>
+      <div class="trend-bar"><i style="width:{{ (t.net/max_value*100)|round(1) }}%"></i></div>
+      <div class="trend-num">{{ t.net|peso }}{% if t.refunds %}<small class="muted"> less {{ t.refunds|peso }} refunded</small>{% endif %}</div>
+    </div>
+    {% else %}<div class="empty">No payment or refund activity in this period.</div>{% endfor %}
+  </div>
+</section>

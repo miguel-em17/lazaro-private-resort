@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Login activity #{{ row.id }}{% endblock %}{% block crumb %}Login activity detail{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Security record</p><h1>Activity detail</h1><p>Record #{{ row.id }} — read only.</p></div><a class="btn btn-ghost" href="{{ url_for('enh.login_activity') }}">Back to summary</a></div>
+<section class="card">
+  <div class="receipt-meta">
+    <div><small class="muted">Account</small><div><b>{{ row.actor_name or 'Unknown account' }}</b></div></div>
+    <div><small class="muted">Role</small><div><b>{{ row.role }}</b></div></div>
+    <div><small class="muted">Activity</small><div><b>{{ row.event }}</b></div></div>
+    <div><small class="muted">Date &amp; time</small><div><b>{{ row.created_at|pdt }}</b></div></div>
+    <div><small class="muted">Submitted email</small><div><b>{{ row.email or '—' }}</b></div></div>
+    <div><small class="muted">IP address</small><div><b>{{ row.ip or '—' }}</b></div></div>
+  </div>
+  <p class="muted small">Only the account reference, role, event, time and connection address are stored. No password or authentication secret is recorded.</p>
+</section>
+{% endblock %}

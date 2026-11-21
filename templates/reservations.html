@@ -12,7 +12,7 @@
   </div>
   <form class="filters" method="get" action="{{ url_for('reservations') }}" id="resFilters">
     <div class="field wide"><label for="q">Search</label><div class="search-box">{{ icon('search') }}<input class="input" id="q" name="q" value="{{ f.q }}" placeholder="Guest name or booking reference{% if can('guests') %}, phone, email{% endif %}" autocomplete="off"></div></div>
-    <div class="field"><label for="fstatus">Status</label><select class="select" id="fstatus" name="status" data-autosubmit><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="fstatus">Status</label><select class="select" id="fstatus" name="status" data-autosubmit><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.status==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>
     <div class="field"><label for="facc">Accommodation</label><select class="select" id="facc" name="acc" data-autosubmit><option value="">All accommodations</option>{% for a in accs %}<option value="{{ a.id }}" {% if f.acc==a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="ffrom">Check-in from</label><input class="input" type="date" id="ffrom" name="from" value="{{ f['from'] }}"></div>
     <div class="field"><label for="fto">Check-in to</label><input class="input" type="date" id="fto" name="to" value="{{ f.to }}"></div>
@@ -28,7 +28,7 @@
         <td data-label="Reference"><b>{{ r.reference }}</b><small>Requested {{ r.created_at|pdate }}</small></td>
         <td class="nowrap" data-label="Stay">{{ r.checkin|pdate }}<small>{% if r.checkout %}to {{ r.checkout|pdate }}{% else %}Day-use{% endif %}</small></td>
         <td data-label="Accommodation">{{ r.accommodation }}<small>{{ r.guests_count }} guest{{ '' if r.guests_count==1 else 's' }} · {{ r.amount|peso }}</small></td>
-        <td data-label="Status">{{ badge(r.status) }}{% if conflicts.get(r.id) %}<span class="conflict">Date conflict: {{ conflicts[r.id]|join(', ') }}</span>{% endif %}</td>
+        <td data-label="Status"><span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span>{% if conflicts.get(r.id) %}<span class="conflict">Date conflict: {{ conflicts[r.id]|join(', ') }}</span>{% endif %}</td>
         <td data-label="Actions">{{ res_actions(r, nxt) }}</td>
       </tr>
       {% else %}<tr><td colspan="6"><div class="empty">No reservations match. Guest booking requests will appear here.</div></td></tr>{% endfor %}

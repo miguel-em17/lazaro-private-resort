@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Receipts{% endblock %}{% block crumb %}Receipts{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Automatic documentation</p><h1>Receipts</h1><p>One immutable receipt is generated for every verified payment.</p></div></div>
+{% include '_payments_receipts.html' %}
+{% endblock %}

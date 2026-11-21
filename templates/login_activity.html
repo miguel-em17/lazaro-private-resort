@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% block title %}Login Activity{% endblock %}{% block crumb %}Login Activity{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Security accountability</p><h1>Login activity</h1><p>Successful logins, failed attempts and logouts. Passwords and secrets are never stored here.</p></div></div>
+
+<div class="summary-grid">
+  <div class="summary-card"><small>Total events</small><b>{{ summary.total }}</b></div>
+  <div class="summary-card"><small>Today</small><b>{{ summary.today }}</b></div>
+  <div class="summary-card"><small>Successful logins</small><b>{{ summary.success }}</b></div>
+  <div class="summary-card danger"><small>Failed attempts</small><b>{{ summary.failed }}</b></div>
+  <div class="summary-card"><small>Logouts</small><b>{{ summary.logout }}</b></div>
+</div>
+
+<div class="reveal-bar">
+  <a class="btn btn-primary" href="{{ url_for('enh.login_activity', show=1) }}">Show Activity Logs</a>
+  {% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.login_activity') }}">Hide logs</a>{% endif %}
+</div>
+
+{% if show %}
+<section class="card">
+  <form class="filters" method="get">
+    <input type="hidden" name="show" value="1">
+    <div class="field wide"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.get('q','') }}" placeholder="Name, email or IP"></div>
+    <div class="field"><label for="role">Role</label><select class="select" id="role" name="role"><option value="">All roles</option>{% for r in roles %}<option value="{{ r }}" {% if f.get('role')==r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="event">Activity</label><select class="select" id="event" name="event"><option value="">All activities</option>{% for e in events %}<option value="{{ e }}" {% if f.get('event')==e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
+    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
+    <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.login_activity', show=1) }}">Reset</a>
+  </form>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Date &amp; time</th><th>Account</th><th>Role</th><th>Activity</th><th>Contact / IP</th><th></th></tr></thead><tbody>
+  {% for r in rows %}
+    <tr><td class="nowrap">{{ r.created_at|pdt }}</td><td>{{ r.actor_name or 'Unknown account' }}</td><td>{{ r.role }}</td>
+      <td><span class="badge-event {{ 'success' if r.event=='Login success' else ('failed' if r.event=='Login failed' else 'logout') }}">{{ r.event }}</span></td>
+      <td>{{ r.email or '—' }}{% if r.ip %}<small>{{ r.ip }}</small>{% endif %}</td>
+      <td><a class="btn btn-sm btn-ghost" href="{{ url_for('enh.login_activity_detail', lid=r.id) }}">Details</a></td></tr>
+  {% else %}<tr><td colspan="6"><div class="empty">No login activity matches these filters.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {{ pager(page) }}
+</section>
+{% endif %}
+{% endblock %}

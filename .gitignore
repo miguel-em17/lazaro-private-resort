@@ -1,0 +1,26 @@
+# Secrets and local configuration
+.env
+instance/secret_key
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local backups and generated archives
+backups/
+*.zip
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Duplicate upload from the original workspace
+lazaro-private-resort/

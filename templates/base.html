@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='enhancements.css') }}">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
 </head>
 <body class="admin">
@@ -27,16 +28,16 @@
     <a class="nav-item {% if ep in ('reservations','reservation_detail') %}active{% endif %}" href="{{ url_for('reservations') }}">{{ icon('bed') }}<span>Reservations</span></a>
     <a class="nav-item {% if ep=='analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">{{ icon('chart') }}<span>Analytics</span></a>
     {% if can('maintenance') %}<a class="nav-item {% if ep in ('maintenance','maintenance_update') %}active{% endif %}" href="{{ url_for('maintenance') }}">{{ icon('wrench') }}<span>Maintenance</span></a>{% endif %}
+    <a class="nav-item {% if ep=='enh.booking_history' %}active{% endif %}" href="{{ url_for('enh.booking_history') }}">{{ icon('calendar') }}<span>Booking History</span></a>
 
     {% if user.role=='Owner' or can('payments') %}<div class="side-label">Management</div>{% endif %}
     {% if user.role=='Owner' %}
     <a class="nav-item {% if ep=='accommodations' %}active{% endif %}" href="{{ url_for('accommodations') }}">{{ icon('home') }}<span>Rooms &amp; Cottages</span></a>
     {% endif %}
-    {% if can('payments') %}<a class="nav-item {% if ep=='payments' %}active{% endif %}" href="{{ url_for('payments') }}">{{ icon('wallet') }}<span>Payment Records</span></a>{% endif %}
+    {% if can('payments') %}<a class="nav-item {% if ep in ('payments','enh.payment_history','enh.revenue') %}active{% endif %}" href="{{ url_for('payments') }}">{{ icon('wallet') }}<span>Payments</span></a>{% endif %}
     {% if user.role=='Owner' %}
     <a class="nav-item {% if ep=='staff' %}active{% endif %}" href="{{ url_for('staff') }}">{{ icon('users') }}<span>Staff Management</span></a>
     <a class="nav-item {% if ep=='reports' %}active{% endif %}" href="{{ url_for('reports') }}">{{ icon('file') }}<span>Reports &amp; Exports</span></a>
-    <a class="nav-item {% if ep=='activity' %}active{% endif %}" href="{{ url_for('activity') }}">{{ icon('clock') }}<span>Activity Logs</span></a>
     {% endif %}
 
   </nav>

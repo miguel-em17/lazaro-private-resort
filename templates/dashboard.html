@@ -34,7 +34,7 @@
         <button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}{% if day['items'] %} has{% endif %}" data-date="{{ day.date }}" aria-pressed="false"
           aria-label="{{ day.date|pdate }}: {{ day.count }} reservation{{ '' if day.count==1 else 's' }}">
           <span class="d">{{ day.day }}</span>
-          {% for r in day['items'][:2] %}<span class="chip chip-{{ r.status|slug }}" title="{{ r.guest_name }} · {{ r.status }}"><i></i><span class="chip-name">{{ r.accommodation }}</span></span>{% endfor %}
+          {% for r in day['items'][:2] %}<span class="chip chip-{{ r.status|slug }}" title="{{ r.guest_name }} · {{ status_label(r.status) }} ({{ r.status }})"><i></i><span class="chip-name">{{ r.accommodation }}</span></span>{% endfor %}
           {% if day['items']|length > 2 %}<span class="more">+{{ day['items']|length - 2 }} more</span>{% endif %}
         </button>
         {% endfor %}{% endfor %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Data Integrity Check{% endblock %}{% block crumb %}Data Integrity Check{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Owner-only diagnostics</p><h1>Data integrity check</h1><p>Read-only checks across bookings, payments, refunds, inventory and relationships. Nothing here changes your data.</p></div></div>
+<div class="summary-grid">
+  <div class="summary-card"><small>Checks run</small><b>{{ checks|length }}</b></div>
+  <div class="summary-card danger"><small>Issue groups flagged</small><b>{{ problems|length }}</b></div>
+  <div class="summary-card"><small>Clean checks</small><b>{{ checks|length - problems|length }}</b></div>
+</div>
+<section class="card"><h3>Results</h3>
+  <div class="issue-list">
+  {% for c in checks %}<div class="issue {{ '' if c.problem else 'ok' }} {{ 'critical' if c.problem and c.severity=='Critical' }}">
+    <b>{{ '⚠' if c.problem else '✓' }} {{ c.name }} — {{ c.count }}</b>
+    <small>{% if c.problem %}{{ c.severity }} · {{ c.suggestion }}{% else %}No issues found.{% endif %}</small>
+  </div>{% endfor %}
+  </div>
+</section>
+<p class="muted small">This page is diagnostic only. It never repairs records automatically. Always review the full record and keep a backup before making any correction.</p>
+{% endblock %}

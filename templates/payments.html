@@ -1,29 +1,113 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
-{% block title %}Payment Records{% endblock %}{% block crumb %}Payment Records{% endblock %}
+{% block title %}Payments{% endblock %}{% block crumb %}Payments{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Financial monitoring</p><h1>Payment records</h1><p>Only verified payments count as recorded collections. Collections are not profit.</p></div></div>
-<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start">
-  <section class="card">
-    <h3>Record verified payment</h3>
-    <form method="post" action="{{ url_for('payments') }}">{{ csrf_input() }}
-      <div class="field"><label for="pres">Reservation *</label>
-        <select class="select" id="pres" name="reservation_id" required><option value="">Select booking</option>
-        {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
-        {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
-      <div class="form-grid">
-        <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0.01" step="0.01" required></div>
-        <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
-        <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
+<style>
+  .pay-tabbar{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 1rem;padding:.35rem;border:1px solid var(--line);border-radius:14px;background:var(--glass)}
+  .pay-tab{border:0;border-radius:10px;padding:.55rem .9rem;font:inherit;font-weight:650;color:var(--muted);background:transparent;cursor:pointer}
+  .pay-tab:hover{color:var(--text);background:rgba(127,127,127,.12)}
+  .pay-tab.active{color:#fff;background:var(--gold,#b8860b);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .pay-panel{display:none}
+  .pay-panel.active{display:block}
+  .pay-panel>.card+.card{margin-top:1rem}
+</style>
+<div class="page-head"><div><p class="eyebrow">Financial monitoring</p><h1>Payments</h1><p>Record collections, issue receipts, review revenue, record refunds and inspect payment history in one place. Collections are not profit.</p></div></div>
+
+<div class="pay-tabbar" role="tablist" aria-label="Payments sections" data-pay-dashboard>
+  <button class="pay-tab active" type="button" role="tab" aria-selected="true" data-pay-tab="record">Record payment</button>
+  {% if show_receipts %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="receipts">Receipts</button>{% endif %}
+  {% if show_revenue %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="revenue">Revenue dashboard</button>{% endif %}
+  {% if show_refunds %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="refunds">Refunds</button>{% endif %}
+  <button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="history">Payment history</button>
+</div>
+
+<div data-pay-dashboard>
+  <section class="pay-panel active" data-pay-panel="record">
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start">
+      <div class="card" id="record-payment">
+        <h3>Record verified payment</h3>
+        <form method="post" action="{{ url_for('payments') }}">{{ csrf_input() }}<input type="hidden" name="payment_nonce" value="{{ payment_nonce }}">
+          <div class="field"><label for="pres">Reservation *</label>
+            <select class="select" id="pres" name="reservation_id" required><option value="">Select booking</option>
+            {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
+            {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
+          <div class="form-grid">
+            <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0.01" step="0.01" required></div>
+            <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
+            <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
+          </div>
+          <button class="btn btn-primary">Record payment</button>
+        </form>
       </div>
-      <button class="btn btn-primary">Record payment</button>
-    </form>
+      <div class="card" id="payments-guide">
+        <h3>How this dashboard works</h3>
+        <p class="muted small">Only verified payments count as recorded collections. Each payment generates an immutable receipt, and refunds reduce net collected amounts.</p>
+        <ul class="muted small">
+          <li><b>Record payment</b> adds a verified payment for an active booking with an outstanding balance.</li>
+          <li><b>Receipts</b> lists printable, immutable receipts generated from verified payments.</li>
+          {% if show_revenue %}<li><b>Revenue dashboard</b> summarises cash collected and refunds for the selected period.</li>{% endif %}
+          {% if show_refunds %}<li><b>Refunds</b> records adjustments against original payments.</li>{% endif %}
+          <li><b>Payment history</b> opens the full filterable ledger with receipts and recorded-by details.</li>
+        </ul>
+        <p class="muted small">Use the tabs above to switch sections without scrolling.</p>
+      </div>
+    </div>
   </section>
-  <section class="card">
-    <h3>Transaction history</h3>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Booking / Guest</th><th>Date</th><th>Method</th><th>Amount</th><th>Verified by</th></tr></thead><tbody>
-    {% for p in rows %}<tr><td><a href="{{ url_for('reservation_detail', rid=p.rid) }}"><b>{{ p.reference }}</b></a><small>{{ p.guest_name }}</small></td><td>{{ p.payment_date|pdate }}</td><td>{{ p.method }}{% if p.reference_note %}<small>{{ p.reference_note }}</small>{% endif %}</td><td>{{ p.amount|peso }}</td><td>{{ p.verifier or '—' }}</td></tr>
-    {% else %}<tr><td colspan="5"><div class="empty">No verified payments recorded yet.</div></td></tr>{% endfor %}</tbody></table></div>
+
+  {% if show_receipts %}
+  <section class="pay-panel" data-pay-panel="receipts">
+    {% with summary=receipt_summary, rows=receipt_rows, page=receipt_page, f=receipt_f, hub=True %}
+      {% include '_payments_receipts.html' %}
+    {% endwith %}
+  </section>
+  {% endif %}
+
+  {% if show_revenue %}
+  <section class="pay-panel" data-pay-panel="revenue">
+    {% include '_payments_revenue.html' %}
+  </section>
+  {% endif %}
+
+  {% if show_refunds %}
+  <section class="pay-panel" data-pay-panel="refunds">
+    {% with rows=refund_rows, payments=refund_payments, hub=True %}
+      {% include '_payments_refunds.html' %}
+    {% endwith %}
+  </section>
+  {% endif %}
+
+  <section class="pay-panel" data-pay-panel="history">
+    {% include '_payments_history.html' %}
   </section>
 </div>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-pay-dashboard]');
+  if (!root) return;
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-pay-tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-pay-panel]'));
+  function activate(name, updateUrl) {
+    var y = window.scrollY;
+    tabs.forEach(function (b) {
+      var on = b.getAttribute('data-pay-tab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-pay-panel') === name); });
+    if (updateUrl && window.history && window.history.replaceState) {
+      var url = new URL(window.location.href);
+      url.searchParams.set('tab', name);
+      window.history.replaceState(null, '', url.toString());
+    }
+    window.scrollTo(0, y);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () { window.scrollTo(0, y); });
+    }
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { activate(b.getAttribute('data-pay-tab'), true); }); });
+  var initial = new URL(window.location.href).searchParams.get('tab');
+  if (initial && tabs.some(function (b) { return b.getAttribute('data-pay-tab') === initial; })) activate(initial, false);
+})();
+</script>
 {% endblock %}

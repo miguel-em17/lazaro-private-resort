@@ -202,7 +202,9 @@ db_total = conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0]
 check('8. Line graph values come from DB (sum == reservation count)', sum(data['counts']) == db_total, (sum(data['counts']), db_total))
 st = {x['label']: x['value'] for x in data['status']}
 db_st = {r[0]: r[1] for r in conn.execute('SELECT status,COUNT(*) FROM reservations GROUP BY status')}
-check('8. Doughnut status counts match DB for all 6 statuses', all(st[k] == db_st.get(k, 0) for k in st) and len(st) == 6, (st, db_st))
+ui_labels = {'Declined': 'Rejected', 'Checked-out': 'Completed'}
+db_st_ui = {ui_labels.get(k, k): v for k, v in db_st.items()}
+check('8. Doughnut status counts match DB labels for all 6 statuses', all(st[k] == db_st_ui.get(k, 0) for k in st) and len(st) == 6, (st, db_st_ui))
 check('8. Old metric cards replaced; charts come first on Analytics', 'class="metric' not in html and 'statGrid' not in html and 'lineChart' in html and 'occChart' in html)
 check('8. Revenue not labelled profit', 'Profit' not in html.replace('Profit is not shown', '').replace('Neither is profit', '').replace('not profit', ''))
 check('8. Collections equal verified payments', f"{1000:,.2f}" in html)

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% block title %}History Hub{% endblock %}{% block crumb %}Booking History{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Complete record</p><h1>History hub</h1><p>Booking records and the Owner activity log in one place. Switch sections with the buttons below&mdash;the page stays exactly where you are.</p></div></div>
+
+<div class="hist-tabbar" role="tablist" aria-label="History sections" data-history-hub>
+  <button class="hist-tab{% if tab=='history' %} active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if tab=='history' else 'false' }}" data-history-tab="history">Booking History</button>
+  {% if can_activity %}<button class="hist-tab{% if tab=='activity' %} active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if tab=='activity' else 'false' }}" data-history-tab="activity">Activity Log</button>{% endif %}
+</div>
+
+<div data-history-hub>
+  <section class="hist-panel{% if tab!='history' %} hidden{% endif %}" data-history-panel="history" aria-label="Booking history">
+    <div class="page-head compact"><div><p class="eyebrow">Reservations</p><h2>Booking history</h2><p>A compact overview first; full records load only after you choose to view them.</p></div></div>
+    <div class="summary-grid">
+      <div class="summary-card"><small>All bookings</small><b>{{ summary.total }}</b></div>
+      {% for st in statuses %}<div class="summary-card"><small>{{ status_label(st) }}</small><b>{{ summary[st] }}</b></div>{% endfor %}
+    </div>
+    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1, tab='history') }}">View All Bookings</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', tab='history') }}">Hide records</a>{% endif %}</div>
+    {% if show %}
+    <section class="card">
+      <form class="filters" method="get"><input type="hidden" name="show" value="1"><input type="hidden" name="tab" value="history">
+        <div class="field wide"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.get('q','') }}" placeholder="Reference, guest or accommodation"></div>
+        <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.get('status')==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
+        <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
+        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.booking_history', show=1, tab='history') }}">Reset</a>
+      </form>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Guest</th><th>Accommodation</th><th>Check-in</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>
+      {% for r in rows %}<tr><td><b>{{ r.reference }}</b><small>{{ r.created_at|pdate }}</small></td><td>{{ r.guest_name }}</td><td>{{ r.accommodation }}</td><td>{{ r.checkin|pdate }}</td><td>{{ status_label(r.status) }}</td><td>{{ r.amount|peso }}</td><td><a class="btn btn-sm btn-ghost" href="{{ url_for('reservation_detail', rid=r.id) }}">Open</a></td></tr>
+      {% else %}<tr><td colspan="7"><div class="empty">No bookings match these filters.</div></td></tr>{% endfor %}
+      </tbody></table></div>{{ pager(page) }}
+    </section>
+    {% endif %}
+  </section>
+
+  {% if can_activity %}
+  <section class="hist-panel{% if tab!='activity' %} hidden{% endif %}" data-history-panel="activity" aria-label="Activity log">
+    <div class="page-head compact"><div><p class="eyebrow">Accountability</p><h2>Activity log</h2><p>Important Owner and Staff actions. A compact summary is shown first; full records load only on request.</p></div></div>
+    <div class="summary-grid">
+      <div class="summary-card"><small>Total actions</small><b>{{ activity_summary.total }}</b></div>
+      <div class="summary-card"><small>Today</small><b>{{ activity_summary.today }}</b></div>
+      <div class="summary-card"><small>Accounts with activity</small><b>{{ activity_summary.users }}</b></div>
+    </div>
+    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', ashow=1, tab='activity') }}">Show Activity Logs</a>{% if activity_show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', tab='activity') }}">Hide records</a>{% endif %}</div>
+    {% if activity_show %}
+    <section class="card">
+      <form class="filters" method="get"><input type="hidden" name="ashow" value="1"><input type="hidden" name="tab" value="activity">
+        <div class="field"><label for="aUser">User</label><select class="select" id="aUser" name="user"><option value="">Everyone</option>{% for u in activity_users %}<option value="{{ u.id }}" {% if activity_f.get('user')==u.id|string %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></div>
+        <div class="field wide"><label for="aQ">Search action or details</label><input class="input" id="aQ" name="q" value="{{ activity_f.get('q','') }}"></div>
+        <div class="field"><label for="aFrom">From</label><input class="input" type="date" id="aFrom" name="from" value="{{ activity_f.get('from','') }}"></div>
+        <div class="field"><label for="aTo">To</label><input class="input" type="date" id="aTo" name="to" value="{{ activity_f.get('to','') }}"></div>
+        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.booking_history', ashow=1, tab='activity') }}">Reset</a>
+      </form>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>
+      {% for r in activity_rows %}<tr><td class="nowrap">{{ r.created_at|pdt }}</td><td>{{ r.username or 'System' }}</td><td>{{ r.action }}</td><td>{{ r.related_type }} {{ r.related_id or '' }}</td><td>{{ r.details or '—' }}</td></tr>
+      {% else %}<tr><td colspan="5"><div class="empty">No activity matches these filters.</div></td></tr>{% endfor %}
+      </tbody></table></div>{{ pager(activity_page) }}
+    </section>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-history-tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-history-panel]'));
+  if (!tabs.length || !panels.length) return;
+  function activate(name, updateUrl) {
+    var y = window.scrollY;
+    tabs.forEach(function (b) {
+      var on = b.getAttribute('data-history-tab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-history-panel') !== name); });
+    if (updateUrl && window.history && window.history.replaceState) {
+      var url = new URL(window.location.href);
+      url.searchParams.set('tab', name);
+      window.history.replaceState(null, '', url.toString());
+    }
+    window.scrollTo(0, y);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () { window.scrollTo(0, y); });
+    }
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { activate(b.getAttribute('data-history-tab'), true); }); });
+  var initial = new URL(window.location.href).searchParams.get('tab');
+  if (initial && tabs.some(function (b) { return b.getAttribute('data-history-tab') === initial; })) activate(initial, false);
+})();
+</script>
+{% endblock %}

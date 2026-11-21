@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt {{ r.receipt_no }} · {{ r.resort_name or 'Lazaro Private Resort' }}</title>
+<meta name="robots" content="noindex,nofollow">
+<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t!=='light')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='enhancements.css') }}">
+</head>
+<body class="receipt-page"{% if printable %} data-auto-print="1"{% endif %}>
+<div class="reveal-bar no-print" style="max-width:820px;margin:18px auto">
+  <a class="btn btn-ghost" href="javascript:history.back()">Back</a>
+  <button class="btn btn-primary" type="button" onclick="window.print()">Print receipt</button>
+  <a class="btn btn-ghost" href="{{ url_for('enh.receipt_print', rid=r.id) }}">Printable view</a>
+</div>
+<div class="receipt-sheet">
+  <div class="receipt-head">
+    <div><h1>{{ r.resort_name or 'Lazaro Private Resort' }}</h1>
+      <div class="small">{{ r.resort_address or 'Address not on file' }}{% if r.resort_phone %}<br>{{ r.resort_phone }}{% endif %}{% if r.resort_email %}<br>{{ r.resort_email }}{% endif %}</div>
+    </div>
+    <div style="text-align:right"><h2 style="margin:0">OFFICIAL RECEIPT</h2><div class="small"><b>{{ r.receipt_no }}</b></div><div class="small muted">Issued {{ r.issued_at|pdt }}</div></div>
+  </div>
+  <div class="receipt-meta">
+    <div><small class="muted">Guest</small><div><b>{{ r.guest_name }}</b></div></div>
+    <div><small class="muted">Booking reference</small><div><b>{{ r.reference }}</b></div></div>
+    <div><small class="muted">Contact</small><div>{{ r.guest_phone or '—' }}<br>{{ r.guest_email or '—' }}</div></div>
+    <div><small class="muted">Accommodation</small><div>{{ r.accommodation }}</div></div>
+    <div><small class="muted">Check-in</small><div>{{ r.checkin|pdate }}</div></div>
+    <div><small class="muted">Check-out</small><div>{{ r.checkout|pdate }}</div></div>
+    <div><small class="muted">Guests</small><div>{{ r.guests_count }}</div></div>
+    <div><small class="muted">Payment method</small><div>{{ r.payment_method }} · {{ r.payment_date|pdate }}</div></div>
+  </div>
+  <table class="table" style="margin-top:10px"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+    <tr><td>{{ r.booking_type or 'Booking' }} at {{ r.accommodation }} ({{ r.checkin|pdate }} – {{ r.checkout|pdate }})</td><td style="text-align:right">{{ r.total_amount|peso }}</td></tr>
+    <tr><td>Payment received via {{ r.payment_method }}</td><td style="text-align:right">{{ r.amount_paid|peso }}</td></tr>
+    {% for rf in refunds %}<tr><td>Refund recorded {{ rf.refund_date|pdate }}{% if rf.reason %} — {{ rf.reason }}{% endif %}</td><td style="text-align:right">({{ rf.amount|peso }})</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="receipt-totals">
+    <div><span>Total booking amount</span><b>{{ r.total_amount|peso }}</b></div>
+    <div><span>Payment received</span><b>{{ r.amount_paid|peso }}</b></div>
+    <div><span>Refunds to date</span><b>({{ refund_total|peso }})</b></div>
+    <div class="grand"><span>Balance as of this receipt</span><b>{{ current_balance|peso }}</b></div>
+  </div>
+  <p class="mt-2"><b>Status:</b> {{ r.payment_status }}</p>
+  <div class="receipt-foot">This receipt documents a verified payment received by {{ r.resort_name or 'the resort' }}. It is not a tax invoice unless separately stated. Generated automatically from the resort’s booking and payment records.</div>
+</div>
+{% if printable %}<script>window.addEventListener('load',function(){window.print();});</script>{% endif %}
+</body></html>

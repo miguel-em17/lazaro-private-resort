@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Revenue Dashboard{% endblock %}{% block crumb %}Revenue Dashboard{% endblock %}
+{% block content %}
+<div class="page-head compact"><div><p class="eyebrow">Actual money received</p><h1>Revenue <span class="hl">dashboard</span></h1><p class="greeting">Verified collections minus recorded refunds · {{ start|pdate }} to {{ end|pdate }}</p></div></div>
+{% include '_payments_revenue.html' %}
+{% endblock %}

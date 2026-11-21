@@ -1,35 +1,72 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon %}
 {% block title %}Analytics{% endblock %}{% block crumb %}Analytics{% endblock %}
 {% block content %}
-<div class="page-head compact">
+{% set stage_total = insights.requests or 1 %}
+{% set active_pct = (insights.active * 100 / stage_total)|round(1) %}
+{% set pending_pct = (insights.pending * 100 / stage_total)|round(1) %}
+{% set closed_pct = (insights.closed * 100 / stage_total)|round(1) %}
+<div class="analytics-page">
+<div class="page-head compact analytics-head">
   <div><p class="eyebrow">Business overview</p><h1>Resort <span class="hl">analytics</span></h1><p class="greeting">Live from your database · {{ start|pdate }} to {{ end|pdate }}</p></div>
-  <form class="filters no-print range-form" method="get" action="{{ url_for('analytics') }}" id="rangeForm">
-    <div class="field"><label for="rangeSelect">Period</label>
-      <select class="select" id="rangeSelect" name="range">
-        {% for v, l in [('30d','Last 30 days'),('3m','Last 3 months'),('6m','Last 6 months'),('12m','Last 12 months'),('all','All time'),('custom','Custom range')] %}<option value="{{ v }}" {% if rng==v %}selected{% endif %}>{{ l }}</option>{% endfor %}
-      </select></div>
-    <div class="row" id="customDates">
-      <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ start }}"></div>
-      <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ end }}"></div>
-    </div>
-    <button class="btn btn-primary" type="submit">Apply</button>
-  </form>
+  <div class="row wrap end analytics-head-actions no-print">
+    <form class="filters range-form" method="get" action="{{ url_for('analytics') }}" id="rangeForm">
+      <div class="field"><label for="rangeSelect">Period</label>
+        <select class="select" id="rangeSelect" name="range">
+          {% for v, l in [('30d','Last 30 days'),('3m','Last 3 months'),('6m','Last 6 months'),('12m','Last 12 months'),('all','All time'),('custom','Custom range')] %}<option value="{{ v }}" {% if rng==v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select></div>
+      <div class="row" id="customDates">
+        <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ start }}"></div>
+        <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ end }}"></div>
+      </div>
+      <button class="btn btn-primary" type="submit">Apply</button>
+    </form>
+    <button class="btn btn-ghost" type="button" onclick="window.print()" data-tip="Print or save this report as PDF" id="printAnalytics">{{ icon('file','ic-sm') }} Print report</button>
+  </div>
 </div>
 
-<div class="chart-grid">
+<div class="an-kpis analytics-kpis" id="analyticsKpis" aria-label="Key metrics for the selected period">
+  <div class="an-kpi accent"><span>Booking requests</span><strong data-count="{{ metrics.total }}">0</strong><small>Created {{ start|pdate }} – {{ end|pdate }}</small></div>
+  <div class="an-kpi"><span>Active bookings</span><strong data-count="{{ insights.active }}">0</strong><small>Confirmed, in-house or completed</small></div>
+  <div class="an-kpi"><span>Needs attention</span><strong data-count="{{ metrics.pending }}">0</strong><small>Pending review in this period</small></div>
+  <div class="an-kpi"><span>Overnight occupancy</span><strong{% if metrics.occupancy %} data-count="{{ metrics.occupancy['pct'] }}" data-dec="1" data-suffix="%"{% endif %}>{{ metrics.occupancy['pct']|round(1) if metrics.occupancy else '—' }}</strong><small>{% if metrics.occupancy %}{{ metrics.occupancy['nights'] }} of {{ metrics.occupancy['capacity'] }} room-nights{% else %}No overnight stays yet{% endif %}</small></div>
+  <div class="an-kpi"><span>Available now</span><strong data-count="{{ metrics.available }}">0</strong><small>of {{ metrics.accommodations }} active accommodations</small></div>
+  {% if show_money %}
+  <div class="an-kpi"><span>Verified collections</span><strong data-count="{{ '%.2f'|format(metrics.collected) }}" data-prefix="₱" data-dec="2">₱0.00</strong><small>By payment date in this period</small></div>
+  <div class="an-kpi"><span>Outstanding balance</span><strong data-count="{{ '%.2f'|format(metrics.outstanding) }}" data-prefix="₱" data-dec="2">₱0.00</strong><small>Expected minus verified payments</small></div>
+  {% endif %}
+</div>
+
+<section class="card mt-2 analytics-pulse" aria-labelledby="pulseTitle">
+  <div class="card-head"><div><p class="eyebrow">At a glance</p><h3 id="pulseTitle">What the numbers are saying</h3><p>Rolled up from the same database rows as the charts below</p></div></div>
+  <div class="insight-grid">
+    <article class="insight"><span class="insight-ic">{{ icon('chart','ic-sm') }}</span><div><small>Active booking rate</small><b>{{ insights.active_rate }}%</b><p>{{ insights.active }} of {{ insights.requests }} requests are confirmed, in-house or completed</p><div class="insight-meter"><i style="width:{{ insights.active_rate }}%"></i></div></div></article>
+    <article class="insight"><span class="insight-ic">{{ icon('calendar','ic-sm') }}</span><div><small>Busiest month</small><b>{{ insights.busiest_month.label if insights.busiest_month else 'No requests' }}</b><p>{% if insights.busiest_month %}{{ insights.busiest_month.count }} reservation requests created{% else %}The chart fills in as guests book{% endif %}</p></div></article>
+    <article class="insight"><span class="insight-ic">{{ icon('bed','ic-sm') }}</span><div><small>Most reserved</small><b>{{ insights.top_room.name if insights.top_room else 'No bookings' }}</b><p>{% if insights.top_room %}{{ insights.top_room.count }} requests · {{ insights.top_room.pct }}% of all bookings{% else %}Add rooms and cottages to start tracking demand{% endif %}</p></div></article>
+    <article class="insight"><span class="insight-ic warn">{{ icon('clock','ic-sm') }}</span><div><small>Pending review</small><b data-count="{{ insights.pending }}">0</b><p>Requests waiting for a confirm or decline decision</p></div></article>
+    <article class="insight"><span class="insight-ic blue">{{ icon('home','ic-sm') }}</span><div><small>In-house right now</small><b data-count="{{ insights.current }}">0</b><p>Guests currently checked in across the resort</p></div></article>
+  </div>
+</section>
+
+<div class="chart-grid mt-2">
   <section class="card" aria-labelledby="lineTitle">
     <div class="card-head"><div><p class="eyebrow">Booking trend</p><h3 id="lineTitle">Monthly booking trends</h3><p>Reservation requests created each month</p></div><div class="chart-legend"><span><i style="background:var(--blue-soft)"></i>Reservations</span></div></div>
     <div class="chart-box" id="lineChart"></div>
     {% if not metrics.total %}<p class="note mt-1">No reservation requests in this period yet. The graph fills in as guests book.</p>{% endif %}
   </section>
   <section class="card" aria-labelledby="donutTitle">
-    <div class="card-head"><div><p class="eyebrow">Reservation status</p><h3 id="donutTitle">Status distribution</h3><p>Pending, confirmed, declined, cancelled, checked-in and checked-out</p></div></div>
+    <div class="card-head"><div><p class="eyebrow">Reservation status</p><h3 id="donutTitle">Status distribution</h3><p>Pending, confirmed, rejected, cancelled, checked-in and completed</p></div></div>
     <div class="donut-wrap"><div class="chart-box" id="donutChart" style="min-height:200px"></div><div class="legend-list" id="donutLegend"></div></div>
+    <div class="stage-bar" role="img" aria-label="Active {{ insights.active }}, pending {{ insights.pending }}, closed {{ insights.closed }} of {{ insights.requests }} reservations">
+      <i class="s-active" style="width:{{ active_pct }}%"></i><i class="s-pending" style="width:{{ pending_pct }}%"></i><i class="s-closed" style="width:{{ closed_pct }}%"></i>
+    </div>
+    <p class="stage-key"><span><i class="s-active"></i>Active {{ insights.active }}</span><span><i class="s-pending"></i>Pending {{ insights.pending }}</span><span><i class="s-closed"></i>Closed {{ insights.closed }}</span></p>
   </section>
 </div>
 
 <section class="card mt-2" aria-labelledby="occTitle">
-  <div class="card-head"><div><p class="eyebrow">Occupancy</p><h3 id="occTitle">Monthly occupancy rate</h3><p>Share of available room-nights occupied by confirmed, in-house and completed stays</p></div><div class="chart-legend"><span><i style="background:var(--c-checked-in)"></i>Occupancy (%)</span></div></div>
+  <div class="card-head"><div><p class="eyebrow">Occupancy</p><h3 id="occTitle">Monthly occupancy rate</h3><p>Overnight room-nights occupied by confirmed, in-house and completed stays; day-use bookings are excluded</p></div>
+    <div class="occ-badge"><b>{{ metrics.occupancy['pct']|round(1) if metrics.occupancy else '—' }}{% if metrics.occupancy %}%{% endif %}</b><small>{{ metrics.occupancy['nights'] if metrics.occupancy else 0 }} room-nights</small></div>
+  </div>
   <div class="chart-box" id="occChart"></div>
 </section>
 
@@ -46,12 +83,12 @@
 </div>
 {% endif %}
 
-<section class="card mt-2" aria-labelledby="perfTitle">
+<section class="card mt-2 analytics-perf" aria-labelledby="perfTitle">
   <div class="card-head"><div><p class="eyebrow">Accommodation performance</p><h3 id="perfTitle">Most reserved rooms &amp; cottages</h3><p>Reservation requests created in this period, with each accommodation&rsquo;s share of all bookings</p></div></div>
   <div class="perf-list" id="perfList">
     {% for p in perf %}
     <div class="perf-row" style="--i:{{ loop.index0 }}">
-      <div class="perf-name"><b>{{ p.name }}</b><small>{{ p.kind }}</small></div>
+      <div class="perf-name"><span class="rank">#{{ loop.index }}</span><div><b>{{ p.name }}</b><small>{{ p.kind }}</small></div></div>
       <div class="perf-bar" role="img" aria-label="{{ p.name }}: {{ p.count }} reservations, {{ p.pct }}%"><i data-w="{{ p.pct }}"></i></div>
       <div class="perf-num"><b data-count="{{ p.count }}">{{ p.count }}</b><small>{{ p.pct }}% · {{ p.booked }} booked{% if show_money %} · {{ p.value|peso }}{% endif %}</small></div>
     </div>
@@ -59,17 +96,21 @@
   </div>
 </section>
 
-<section class="card mt-2">
-  <div class="card-head"><div><p class="eyebrow">Summaries</p><h3>Daily, weekly and monthly</h3><p>Grouped by the date each request was created{% if show_money %}; collections by payment date{% endif %}</p></div>
-    <div class="pills" style="margin:0"><button type="button" class="pill active" data-period-tab="daily">Daily</button><button type="button" class="pill" data-period-tab="weekly">Weekly</button><button type="button" class="pill" data-period-tab="monthly">Monthly</button></div></div>
+<section class="card mt-2 analytics-summaries" aria-labelledby="sumTitle">
+  <div class="card-head"><div><p class="eyebrow">Summaries</p><h3 id="sumTitle">Daily, weekly and monthly</h3><p>Grouped by the date each request was created{% if show_money %}; collections by payment date{% endif %}</p></div>
+    <div class="row wrap end"><div class="pills" style="margin:0"><button type="button" class="pill active" data-period-tab="daily">Daily</button><button type="button" class="pill" data-period-tab="weekly">Weekly</button><button type="button" class="pill" data-period-tab="monthly">Monthly</button></div>
+    <a class="btn btn-sm btn-ghost" href="{{ url_for('reports', period='monthly') }}">Full report {{ icon('arrow','ic-sm') }}</a></div>
+  </div>
   {% for p in ['daily','weekly','monthly'] %}
   <div data-period-panel="{{ p }}" class="table-wrap {% if p!='daily' %}hidden{% endif %}">
-    <table class="table"><thead><tr><th>{{ p|capitalize }}</th><th>Requests</th><th>Confirmed / active / done</th><th>Cancelled / declined</th>{% if show_money %}<th>Confirmed value</th><th>Collected</th>{% endif %}</tr></thead>
+    <table class="table analytics-table"><thead><tr><th>{{ p|capitalize }}</th><th>Requests</th><th>Confirmed / active / done</th><th>Cancelled / declined</th>{% if show_money %}<th>Confirmed value</th><th>Collected</th>{% endif %}</tr></thead>
     <tbody>{% for r in sums[p] %}<tr><td>{{ r.label }}</td><td>{{ r.requests }}</td><td>{{ r.confirmed }}</td><td>{{ r.cancelled }}</td>{% if show_money %}<td>{{ r.expected|peso }}</td><td>{{ r.collected|peso }}</td>{% endif %}</tr>
-    {% else %}<tr><td colspan="{{ 6 if show_money else 4 }}"><div class="empty">No activity in this period.</div></td></tr>{% endfor %}</tbody></table>
+    {% else %}<tr><td colspan="{{ 6 if show_money else 4 }}"><div class="empty">No activity in this period.</div></td></tr>{% endfor %}</tbody>
+    <tfoot class="total-row"><tr><td>Total</td><td>{{ sums[p]|sum(attribute='requests') }}</td><td>{{ sums[p]|sum(attribute='confirmed') }}</td><td>{{ sums[p]|sum(attribute='cancelled') }}</td>{% if show_money %}<td>{{ sums[p]|sum(attribute='expected')|peso }}</td><td>{{ sums[p]|sum(attribute='collected')|peso }}</td>{% endif %}</tr></tfoot></table>
   </div>{% endfor %}
 </section>
 <script type="application/json" id="chartData">{{ chart|tojson }}</script>
+</div>
 {% endblock %}
 {% block scripts %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='jungle.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='polish.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='refine.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='enhancements.css') }}">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}"></head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -42,19 +43,9 @@
   </div>
   <div class="row end"><button class="btn btn-primary" type="button" data-close-dialog>Close</button></div>
 </dialog>
-<footer class="g-footer"><div class="container row between wrap"><span><span id="lzMark">©</span> {{ site.name }}. Booking requests are subject to resort confirmation.</span>
+<footer class="g-footer"><div class="container row between wrap"><span><span id="lzCopy">©</span> {{ site.name }}. Booking requests are subject to resort confirmation.</span>
   <span>{% if contact.phone %}{{ contact.phone }}{% endif %}{% if contact.phone and contact.email %} · {% endif %}{{ contact.email }}</span></div></footer>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 <script src="{{ url_for('static', filename='fx.js') }}" defer></script>
-<script>
-/* Staff/Owner access is intentionally not linked anywhere on the guest site.
-   Staff open /login directly, press Alt+Shift+L, or tap the © in the footer 5 times. */
-(function(){
-  var go=function(){location.href="{{ url_for('login') }}";};
-  document.addEventListener('keydown',function(e){if(e.altKey&&e.shiftKey&&(e.key==='L'||e.key==='l'))go();});
-  var m=document.getElementById('lzMark'),n=0,t;
-  if(m)m.addEventListener('click',function(){n++;clearTimeout(t);t=setTimeout(function(){n=0;},1800);if(n>=5)go();});
-})();
-</script>
 {% block scripts %}{% endblock %}
 </body></html>
