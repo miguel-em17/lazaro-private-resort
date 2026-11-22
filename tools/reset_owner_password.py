@@ -3,7 +3,7 @@ import getpass, os, sqlite3, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import app as lz  # noqa: E402
-email = input('Owner email [lazaroprivateresort@gmail.com]: ').strip().lower() or 'lazaroprivateresort@gmail.com'
+email = input('Owner email [owner@lazaro.local]: ').strip().lower() or 'owner@lazaro.local'
 pw = getpass.getpass('New password (8+ characters): ')
 if len(pw) < 8:
     sys.exit('Password must be at least 8 characters.')

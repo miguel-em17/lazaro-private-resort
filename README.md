@@ -104,7 +104,7 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 ## Accounts
 - Your existing Owner account in `lazaro_resort.db` was **kept** (same email and password as before).
 - Forgot the password? `python tools/reset_owner_password.py`
-- A brand-new database (created on first run) starts with `lazaroprivateresort@gmail.com` / `Owner123!` — change it in *Account Settings* right away. No credentials are shown on the login page. The live database is git-ignored and is not published.
+- A brand-new database (created on first run) starts with `owner@lazaro.local` / `Owner123!` — change it in *Account Settings* right away. No credentials are shown on the login page. The live database is git-ignored and is not published.
 - Create Staff accounts in *Staff Management* (Owner only).
 
 ## What was done (mapped to your requirements PDF)

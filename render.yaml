@@ -21,7 +21,7 @@ services:
       - key: RESEND_API_KEY
         sync: false            # you paste this in the Render dashboard
       - key: RESEND_FROM
-        sync: false            # verified Resend sender; resort copies go to lazaroprivateresort@gmail.com
+        sync: false            # verified Resend sender; resort copies go to lazaroprivresort@gmail.com
       - key: MAIL_FROM_NAME
         value: Lazaro Private Resort
 

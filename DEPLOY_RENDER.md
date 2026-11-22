@@ -59,7 +59,7 @@ The Blueprint asks for:
 | `RESEND_API_KEY` | the `re_...` key from Step 1 |
 | `RESEND_FROM` | `Lazaro Private Resort <bookings@yourdomain.com>` (must be a sender/domain verified in Resend) |
 
-Everything else is already set (`EMAIL_PROVIDER=resend`, generated `SECRET_KEY`, Singapore region, `/healthz`). Booking, status-update, report and maintenance emails are delivered to the resort inbox (**lazaroprivateresort@gmail.com**) as well as active Owner/bookings Staff addresses.
+Everything else is already set (`EMAIL_PROVIDER=resend`, generated `SECRET_KEY`, Singapore region, `/healthz`). Booking, status-update, report and maintenance emails are delivered to the resort inbox (**lazaroprivresort@gmail.com**) as well as active Owner/bookings Staff addresses.
 
 ### Step 5 — Wait for the first deploy
 The build installs `Flask`, `Werkzeug` and `gunicorn`. First deploys typically take 2–5 minutes. Watch **Logs** if it fails.
@@ -67,7 +67,7 @@ The build installs `Flask`, `Werkzeug` and `gunicorn`. First deploys typically t
 ### Step 6 — Verify it works
 1. Open the `onrender.com` URL — guest home should load.
 2. Visit `/healthz` — you should see `{"ok":true}`.
-3. Open `/admin-access` — log in with the Owner account in your database (`lazaroprivateresort@gmail.com` / `Owner123!` on a fresh install). The database is no longer committed; change the password immediately in Account Settings.
+3. Open `/admin-access` — log in with the Owner account in your database (`owner@lazaro.local` / `Owner123!` on a fresh install). The database is no longer committed; change the password immediately in Account Settings.
 4. Submit a **test booking** with your own email → you should receive the guest confirmation and the Owner alert. If not, check **Logs** for `Resend rejected email` (usually an unverified From domain).
 5. Optional local check before deploying:
 
