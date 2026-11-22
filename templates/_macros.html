@@ -65,3 +65,16 @@
 {%- endmacro %}
 
 {% macro cat_icon(category) -%}{% if category=='Maintenance' %}{{ icon('wrench') }}{% elif category=='Payments' %}{{ icon('wallet') }}{% elif category=='Arrivals' %}{{ icon('clock') }}{% else %}{{ icon('calendar') }}{% endif %}{%- endmacro %}
+
+{# Quick-pick amounts for money fields; typing directly is still allowed. #}
+{% macro amount_presets(target) -%}
+<div class="amt-presets" data-amt-target="{{ target }}" aria-label="Suggested amounts">
+  <span class="amt-presets-label">Quick pick:</span>
+  <button type="button" data-amt="100">₱100</button>
+  <button type="button" data-amt="500">₱500</button>
+  <button type="button" data-amt="1000">₱1,000</button>
+  <button type="button" data-amt="2000">₱2,000</button>
+  <button type="button" data-amt="5000">₱5,000</button>
+  <button type="button" data-amt="10000">₱10,000</button>
+</div>
+{%- endmacro %}

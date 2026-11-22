@@ -40,6 +40,7 @@
     {% if user.role=='Owner' %}
     <a class="nav-item {% if ep=='staff' %}active{% endif %}" href="{{ url_for('staff') }}">{{ icon('users') }}<span>Staff Management</span></a>
     <a class="nav-item {% if ep=='reports' %}active{% endif %}" href="{{ url_for('reports') }}">{{ icon('file') }}<span>Reports &amp; Exports</span></a>
+    <a class="nav-item {% if ep=='activity' %}active{% endif %}" href="{{ url_for('activity') }}">{{ icon('clock') }}<span>Activity Logs</span></a>
     {% endif %}
 
   </nav>

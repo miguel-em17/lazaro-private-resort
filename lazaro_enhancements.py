@@ -287,6 +287,12 @@ def notify_status_email(reservation_id, to_status):
         if row['reason'] and to_status in ('Declined', 'Cancelled'):
             lines += ['Reason: {}'.format(row['reason'])]
         lines += ['', 'You can track your booking on our website with your reference and contact detail.', '', '- ' + resort_name]
+        # Keep the resort inbox informed of every status change (updates).
+        lz.notify_resort_by_email(
+            subject,
+            'Booking status updated.\n\nReference: {}\nGuest: {}\nNew status: {}\n\n'
+            'Open the dashboard for details.'.format(
+                r['reference'], r['guest_name'], status_label(to_status)))
         ok = lz.send_email(r['email'], subject, '\n'.join(lines))
         if ok:
             conn.execute('UPDATE booking_status_history SET email_sent=1 WHERE id=?', (row['id'],))

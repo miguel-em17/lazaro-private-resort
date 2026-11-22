@@ -215,3 +215,21 @@
       });
   }, true);
 })();
+
+// Quick-pick amount chips: fill the linked money field, still allow direct typing.
+(function () {
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-amt]');
+    if (!chip) return;
+    var wrap = chip.closest('[data-amt-target]');
+    if (!wrap) return;
+    var input = document.getElementById(wrap.getAttribute('data-amt-target'));
+    if (!input) return;
+    input.value = chip.getAttribute('data-amt');
+    wrap.querySelectorAll('[data-amt]').forEach(function (b) { b.classList.toggle('on', b === chip); });
+    ['input', 'change'].forEach(function (type) {
+      if (typeof Event === 'function') input.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+    input.focus();
+  });
+})();

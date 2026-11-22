@@ -1,4 +1,4 @@
-{% extends 'guest_base.html' %}{% from '_macros.html' import icon %}{% from '_guest.html' import stay_card, gcal with context %}
+{% extends 'guest_base.html' %}{% from '_guest.html' import gcal with context %}
 {% block title %}Welcome{% endblock %}
 {% block body %}
 {% set name_parts = site.name.split(' ', 1) %}
@@ -25,13 +25,6 @@
     <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date to see the available rooms, cottages and villas.</p></div>
   </section>
 
-  <section class="card home-space" id="accommodations" aria-labelledby="spaceTitle">
-    <div class="card-head">
-      <div><p class="eyebrow">Find your space</p><h2 id="spaceTitle">Rooms, cottages &amp; villas</h2></div>
-      <a class="btn btn-sm" href="{{ url_for('guest_accommodations') }}">View all {{ icon('arrow','ic-sm') }}</a>
-    </div>
-    <div class="space-grid">{% for a in accommodations[:6] %}{{ stay_card(a) }}{% else %}<div class="empty" style="grid-column:1/-1">Accommodations will be listed here soon. Please contact the resort.</div>{% endfor %}</div>
-  </section>
 </main>
 
 <div class="container">

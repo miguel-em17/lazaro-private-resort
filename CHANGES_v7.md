@@ -37,3 +37,8 @@
 - Emails never block a booking; SMTP errors are logged, bookings still succeed. Placeholder .env = emails silently skipped.
 - tools/test_email.py sends a test message from the same .env settings.
 - Tests: python tests/run_checks.py -> 109/109.
+
+## Real resort contact + Activity Logs restored
+- Activity Logs is back in the Owner sidebar; the focused `/activity` view still works alongside the Booking History hub.
+- Real guest-facing contact details: `lazaroprivateresort@gmail.com`, 09228141255, https://www.facebook.com/share/1Ci8Sp4JdK/ (also saved in the resort record; still overridable in Profile -> Resort information).
+- Automatic emails now always include the resort Gmail: new bookings, booking status updates, exported reports and maintenance reports/updates.

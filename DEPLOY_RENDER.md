@@ -57,9 +57,9 @@ The Blueprint asks for:
 | Variable | Value |
 |---|---|
 | `RESEND_API_KEY` | the `re_...` key from Step 1 |
-| `RESEND_FROM` | `Lazaro Private Resort <bookings@yourdomain.com>` |
+| `RESEND_FROM` | `Lazaro Private Resort <bookings@yourdomain.com>` (must be a sender/domain verified in Resend) |
 
-Everything else is already set (`EMAIL_PROVIDER=resend`, generated `SECRET_KEY`, Singapore region, `/healthz`).
+Everything else is already set (`EMAIL_PROVIDER=resend`, generated `SECRET_KEY`, Singapore region, `/healthz`). Booking, status-update, report and maintenance emails are delivered to the resort inbox (**lazaroprivateresort@gmail.com**) as well as active Owner/bookings Staff addresses.
 
 ### Step 5 — Wait for the first deploy
 The build installs `Flask`, `Werkzeug` and `gunicorn`. First deploys typically take 2–5 minutes. Watch **Logs** if it fails.

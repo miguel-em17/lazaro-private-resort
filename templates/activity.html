@@ -1,11 +1,12 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% set summary = summary|default({}) %}
 {% block title %}Activity Logs{% endblock %}{% block crumb %}Activity Logs{% endblock %}
 {% block content %}
 <div class="page-head"><div><p class="eyebrow">Accountability</p><h1>Activity logs</h1><p>Important Owner and Staff actions. A compact summary is shown first; full records load only on request.</p></div></div>
 <div class="summary-grid">
-  <div class="summary-card"><small>Total actions</small><b>{{ summary.total }}</b></div>
-  <div class="summary-card"><small>Today</small><b>{{ summary.today }}</b></div>
-  <div class="summary-card"><small>Accounts with activity</small><b>{{ summary.users }}</b></div>
+  <div class="summary-card"><small>Total actions</small><b>{{ summary.total|default(0) }}</b></div>
+  <div class="summary-card"><small>Today</small><b>{{ summary.today|default(0) }}</b></div>
+  <div class="summary-card"><small>Accounts with activity</small><b>{{ summary.users|default(0) }}</b></div>
 </div>
 <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('activity', show=1) }}">Show Activity Logs</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('activity') }}">Hide records</a>{% endif %}</div>
 {% if show %}

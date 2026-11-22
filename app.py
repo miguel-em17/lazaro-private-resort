@@ -35,6 +35,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # --------------------------------------------------------------------------
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
+# Real resort contact details. These are the guest-facing fallbacks when the
+# Profile -> Resort information fields are blank, and the destination for
+# automatic booking / update / report emails.
+RESORT_EMAIL = 'lazaroprivateresort@gmail.com'
+RESORT_PHONE = '09228141255'
+RESORT_FACEBOOK = 'https://www.facebook.com/share/1Ci8Sp4JdK/'
+
 
 def _load_env_file(path):
     """Populate os.environ from a KEY=VALUE .env file. Existing variables win."""
@@ -451,6 +458,30 @@ def resort_row():
     return db().execute('SELECT * FROM resort WHERE id=1').fetchone()
 
 
+def resort_inbox():
+    """Addresses that receive automatic resort emails (Gmail + active staff)."""
+    addrs = [RESORT_EMAIL]
+    site = resort_row()
+    if site and (site['email'] or '').strip():
+        addrs.append(site['email'].strip())
+    for u in db().execute(
+            "SELECT email FROM users WHERE active=1 AND (role='Owner' OR can_bookings=1)").fetchall():
+        if u['email']:
+            addrs.append(u['email'].strip())
+    seen, out = set(), []
+    for addr in addrs:
+        key = addr.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(addr)
+    return out
+
+
+def notify_resort_by_email(subject, body):
+    """Email the resort inbox about a booking, update, or report."""
+    return send_email(resort_inbox(), subject, body)
+
+
 @app.template_global()
 def initials(name):
     parts = [p for p in re.split(r'\s+', (name or '').strip()) if p]
@@ -463,10 +494,10 @@ def initials(name):
 def inject_globals():
     u = current_user()
     site = resort_row()
-    # example contact details shown to guests until the owner fills in Profile -> Resort information
-    contact = {'phone': (site['phone'] or '').strip() or '0917 123 4567',
-               'facebook': (site['facebook'] or '').strip() or 'https://facebook.com/LazaroPrivateResort',
-               'email': (site['email'] or '').strip() or 'hello@lazaroresort.example',
+    # real resort contact details (overridable in Profile -> Resort information)
+    contact = {'phone': (site['phone'] or '').strip() or RESORT_PHONE,
+               'facebook': (site['facebook'] or '').strip() or RESORT_FACEBOOK,
+               'email': (site['email'] or '').strip() or RESORT_EMAIL,
                'address': (site['address'] or '').strip() or 'Lazaro Private Resort'}
     ctx = {'user': u, 'today': today().isoformat(), 'site': site, 'contact': contact,
            'unread_count': 0, 'recent_notifications': []}
@@ -741,9 +772,8 @@ def send_booking_emails(ref):
     if (r['message'] or '').strip():
         staff_lines += ['', f'Special requests: {r["message"].strip()}']
     staff_lines += ['', 'Log in to the Lazaro dashboard to confirm or decline this request.']
-    staff = db().execute("SELECT email FROM users WHERE active=1 AND (role='Owner' OR can_bookings=1)").fetchall()
-    staff_emails = [u['email'] for u in staff if u['email']]
-    send_email(staff_emails, f'New booking request {r["reference"]} - {r["guest_name"]}', '\n'.join(staff_lines))
+    # The resort Gmail is always in the loop, together with the Owner/bookings Staff.
+    send_email(resort_inbox(), f'New booking request {r["reference"]} - {r["guest_name"]}', '\n'.join(staff_lines))
 
 
 # --------------------------------------------------------------------------
@@ -1601,6 +1631,11 @@ def reports_csv():
     for r in summary_rows(db(), period, start, end):
         w.writerow([r['label'], r['requests'], r['confirmed'], r['cancelled'], f"{r['expected']:.2f}", f"{r['collected']:.2f}"])
     log('Exported report', 'report', 0, f'{period} {start} to {end}')
+    site = resort_row()
+    resort_name = (site['name'] if site else '') or 'Lazaro Private Resort'
+    notify_resort_by_email(
+        f'{resort_name} - {period} report ({start} to {end})',
+        'A report was exported from the dashboard.\n\n' + out.getvalue())
     return Response(out.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename=lazaro_{period}_report.csv'})
 
 
@@ -1660,6 +1695,10 @@ def maintenance():
             notify('Maintenance', 'New maintenance report',
                    f'{ref}: {facility} ({priority} priority)', 'maintenance', mid,
                    'maintenance', skip_ids={assigned} if assigned else None)
+        notify_resort_by_email(
+            'Lazaro Private Resort - new maintenance report ' + ref,
+            f'A new maintenance report was created.\n\nReference: {ref}\nFacility: {facility}\n'
+            f'Category: {category}\nPriority: {priority}\n\nOpen the dashboard to view details.')
         flash(f'Maintenance report {ref} created.' + (' The accommodation is now marked unavailable.' if block else ''), 'success')
         return redirect(url_for('maintenance'))
     a = request.args
@@ -1743,6 +1782,10 @@ def maintenance_update(mid):
         notify('Maintenance', 'Maintenance update',
                f"{m['reference']} ({m['facility']}) is now {status}.", 'maintenance', mid,
                'maintenance', skip_ids={assigned} if newly_assigned else None)
+    notify_resort_by_email(
+        'Lazaro Private Resort - maintenance update ' + m['reference'],
+        f"Maintenance report {m['reference']} ({m['facility']}) is now {status}.\n\n"
+        'Open the dashboard to view details.')
     flash(f"{m['reference']} updated to {status}.", 'success')
     return redirect(url_for('maintenance'))
 

@@ -80,7 +80,7 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 
 ## What's new in this version (HUD theme v3)
 - **New theme** (`static/theme.css`, loaded after `style.css`): neon-cyan HUD frames in dark mode, sky-blue + tropical leaves in light mode; Montserrat headings; subtle page/frame/button animations (disabled when the OS asks for reduced motion).
-- **Guest home**: removed "How booking works", the promo feature cards and the old Check-in/Check-out/Guests filter bar. Only the hero, the large Availability Calendar and "Find your space" remain (plus Gallery/Contact). *Check Availability* jumps straight to the calendar, followed by the rooms.
+- **Guest home**: removed "How booking works", the promo feature cards and the old Check-in/Check-out/Guests filter bar. Only the hero and the large Availability Calendar remain (plus Gallery/Contact). The old "Find your space" room grid was removed too — rooms open from **Explore Rooms** in the hero or the **Rooms** link in the top nav. *Check Availability* jumps straight to the calendar.
 - **Owner & Staff**: sidebar is always visible on desktop (no "Hide sidebar" text; icon-only menu button on phones). Logout stays at the bottom of the sidebar. Removed the summary counters on Calendar & Bookings and the stat cards on Analytics. Revenue/collection columns in Analytics summaries are now Owner-only.
 
 ## What's new in this version (glass v2)

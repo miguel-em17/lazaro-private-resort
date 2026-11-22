@@ -1,15 +1,16 @@
 {% from '_pager.html' import pager %}
+{% set summary = summary|default({}) %}
 <section class="card" id="payment-history">
   <div class="section-head no-print">
     <div><p class="eyebrow">Financial accountability</p><h3>Payment history</h3>
       <p class="muted small">Collections, refunds and receipts in one place. Collections are not profit.</p></div>
   </div>
   <div class="summary-grid">
-    <div class="summary-card"><small>Verified payments</small><b>{{ summary.payments }}</b></div>
-    <div class="summary-card"><small>Collected</small><b>{{ summary.paid|peso }}</b></div>
-    <div class="summary-card warn"><small>Refunded</small><b>{{ summary.refunds|peso }}</b></div>
-    <div class="summary-card"><small>Net collected</small><b>{{ summary.net|peso }}</b></div>
-    <div class="summary-card"><small>Receipts issued</small><b>{{ summary.receipts }}</b></div>
+    <div class="summary-card"><small>Verified payments</small><b>{{ summary.payments|default(0) }}</b></div>
+    <div class="summary-card"><small>Collected</small><b>{{ summary.paid|default(0)|peso }}</b></div>
+    <div class="summary-card warn"><small>Refunded</small><b>{{ summary.refunds|default(0)|peso }}</b></div>
+    <div class="summary-card"><small>Net collected</small><b>{{ summary.net|default(0)|peso }}</b></div>
+    <div class="summary-card"><small>Receipts issued</small><b>{{ summary.receipts|default(0) }}</b></div>
   </div>
   {% if not hub %}
   <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.payment_history', show=1) }}">View Payment History</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.payment_history') }}">Hide records</a>{% endif %}</div>

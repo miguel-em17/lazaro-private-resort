@@ -1,3 +1,4 @@
+{% from '_macros.html' import amount_presets %}
 <section class="card" id="refunds-panel">
   <div class="section-head no-print">
     <div><p class="eyebrow">Owner-only adjustment</p><h3>Refunds</h3>
@@ -6,7 +7,7 @@
   <form method="post" action="{{ url_for('enh.refunds') }}">{{ csrf_input() }}{% if hub %}<input type="hidden" name="hub" value="1">{% endif %}
     <div class="row wrap">
       <div class="field"><label for="rf-payment">Verified payment *</label><select class="select" id="rf-payment" name="payment_id" required><option value="">Select payment</option>{% for p in payments %}<option value="{{ p.id }}">{{ p.reference }} · {{ p.guest_name }} · {{ p.amount|peso }}{% if p.refunded %} ({{ p.refunded|peso }} already refunded){% endif %}</option>{% endfor %}</select></div>
-      <div class="field"><label for="rf-amount">Amount to refund *</label><input class="input" type="number" step="0.01" min="0.01" id="rf-amount" name="amount" required></div>
+      <div class="field"><label for="rf-amount">Amount to refund *</label><input class="input" type="number" step="100" min="0" placeholder="e.g. 1,000" id="rf-amount" name="amount" required>{{ amount_presets('rf-amount') }}</div>
       <div class="field"><label for="rf-date">Refund date</label><input class="input" type="date" id="rf-date" name="refund_date"></div>
       <div class="field wide"><label for="rf-reason">Reason</label><input class="input" id="rf-reason" name="reason" maxlength="300" placeholder="e.g. Guest cancellation"></div>
       <button class="btn btn-primary">Record refund</button>

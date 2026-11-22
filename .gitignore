@@ -16,6 +16,9 @@ __pycache__/
 backups/
 *.zip
 
+# Live application database (contains guest data and password hashes)
+*.db
+
 # Editor / OS files
 .DS_Store
 Thumbs.db

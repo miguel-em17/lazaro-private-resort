@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge, amount_presets %}
 {% block title %}Payments{% endblock %}{% block crumb %}Payments{% endblock %}
 {% block content %}
 <style>
@@ -22,7 +22,7 @@
 
 <div data-pay-dashboard>
   <section class="pay-panel active" data-pay-panel="record">
-    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start">
+    <div class="grid" style="grid-template-columns:minmax(0,1fr);align-items:start">
       <div class="card" id="record-payment">
         <h3>Record verified payment</h3>
         <form method="post" action="{{ url_for('payments') }}">{{ csrf_input() }}<input type="hidden" name="payment_nonce" value="{{ payment_nonce }}">
@@ -31,25 +31,13 @@
             {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
             {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
           <div class="form-grid">
-            <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0.01" step="0.01" required></div>
+            <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0" step="100" placeholder="e.g. 1,000" required>{{ amount_presets('pamt') }}</div>
             <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
             <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
             <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
           </div>
           <button class="btn btn-primary">Record payment</button>
         </form>
-      </div>
-      <div class="card" id="payments-guide">
-        <h3>How this dashboard works</h3>
-        <p class="muted small">Only verified payments count as recorded collections. Each payment generates an immutable receipt, and refunds reduce net collected amounts.</p>
-        <ul class="muted small">
-          <li><b>Record payment</b> adds a verified payment for an active booking with an outstanding balance.</li>
-          <li><b>Receipts</b> lists printable, immutable receipts generated from verified payments.</li>
-          {% if show_revenue %}<li><b>Revenue dashboard</b> summarises cash collected and refunds for the selected period.</li>{% endif %}
-          {% if show_refunds %}<li><b>Refunds</b> records adjustments against original payments.</li>{% endif %}
-          <li><b>Payment history</b> opens the full filterable ledger with receipts and recorded-by details.</li>
-        </ul>
-        <p class="muted small">Use the tabs above to switch sections without scrolling.</p>
       </div>
     </div>
   </section>

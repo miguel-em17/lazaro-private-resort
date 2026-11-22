@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge, amount_presets %}
 {% block title %}Rooms & Cottages{% endblock %}{% block crumb %}Rooms &amp; Cottages{% endblock %}
 {% block content %}
 <div class="page-head"><div><p class="eyebrow">Resort inventory</p><h1>Rooms &amp; cottages</h1><p>Manage accommodations, rates, capacity, packages and availability shown to guests.</p></div></div>
@@ -10,7 +10,7 @@
       <div class="form-grid cols-4">
         <div class="field"><label for="akind">Type</label><select class="select" id="akind" name="kind">{% for k in kinds %}<option {% if edit and edit.kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
         <div class="field"><label for="acap">Max guests *</label><input class="input" id="acap" type="number" min="1" name="capacity" required value="{{ edit.capacity if edit else 1 }}"></div>
-        <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="0.01" name="price" required value="{{ edit.price if edit else 0 }}"></div>
+        <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="100" placeholder="e.g. 2,500" name="price" required value="{{ edit.price if edit else 0 }}">{{ amount_presets('aprice') }}</div>
         <div class="field"><label for="aunit">Charge the rate…</label><select class="select" id="aunit" name="price_unit">{% set cur = edit.price_unit if edit else 'per booking' %}{% set why = {'per booking':'one flat price for the whole stay','per night':'× number of nights','per person':'× number of guests','per person per night':'× guests × nights'} %}{% for u in PRICE_UNITS %}<option value="{{ u }}" {% if cur==u %}selected{% endif %}>{{ u|capitalize }} — {{ why[u] }}</option>{% endfor %}{% if cur not in PRICE_UNITS %}<option selected>{{ cur }}</option>{% endif %}</select></div>
         <div class="field"><label for="astat">Availability</label><select class="select" id="astat" name="status">{% for s in ['Available','Unavailable','Maintenance'] %}<option {% if edit and edit.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
         <div class="field"><label for="aimg">Main photo (JPG/PNG/WEBP)</label><input class="input" id="aimg" type="file" name="image" accept="image/png,image/jpeg,image/webp"></div>

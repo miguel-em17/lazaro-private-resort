@@ -296,6 +296,15 @@ check('10. Login and error pages default to light mode',
       "getItem('lazaro-theme')==='dark'" in read_tpl('error.html'))
 error_tpl = read_tpl('error.html')
 check('10. Error page uses the leaves logo, not an emoji', 'lazaro-logo.png' in error_tpl and '🌴' not in error_tpl)
+# A missing `summary` context must never 500 on the activity / payments history panels.
+with lz.app.test_request_context('/'):
+    for tpl in ('activity.html', '_payments_history.html'):
+        try:
+            lz.render_template(tpl)
+            ok = True
+        except Exception:
+            ok = False
+        check(f'10. {tpl} renders without a summary context', ok)
 login_html = guest.get('/login').get_data(as_text=True)
 check('10. Login: no demo credentials, show/hide password', 'Owner123' not in login_html and 'data-toggle-password' in login_html and 'Staff / Owner' not in login_html)
 check('10. Settings page: password change works', post(owner, '/settings', {'action': 'password', 'current_password': 'Owner123!', 'new_password': 'NewOwner123', 'confirm_password': 'NewOwner123'}).status_code == 302 and lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'NewOwner123'))
