@@ -121,7 +121,14 @@ check('Availability picker contains no scroll-into-view calls',
 
 check('Availability still fetches and renders rooms in place',
       'fetch(api' in js and 'function render(' in js and 'startCheck();' in js and
-      "window.history.replaceState(null, '', '#availability')" in js)
+      "window.history.replaceState(null, '', location.pathname + location.search)" in js)
+
+check('Date clicks explicitly prevent default navigation',
+      'if (e && e.cancelable) e.preventDefault();' in js)
+
+check('No #availability links remain to trigger a scroll',
+      '#availability' not in home and
+      'scroll-behavior:auto!important' in (ROOT / 'templates' / 'guest_base.html').read_text(encoding='utf-8'))
 
 check('Available rooms are listed first in a compact grid',
       'available-only' in js and 'data-day-toggle' in js and

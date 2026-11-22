@@ -257,12 +257,14 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 | UI/button suite | `python tests/run_ui_button_checks.py` | **PASSED — 18/18** |
 | Analytics suite | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
 | History hub suite | `python tests/run_history_hub_checks.py` | **PASSED — 13/13** |
-| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 12/12** |
+| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 14/14** |
 | Month scoping | throwaway DB fixtures in two months + Owner render | **PASSED** — default shows current month only, `?month=` swaps to the older month, dropdown carries counts |
 | Focused `/activity` parity | Owner render | **PASSED** — same month selector and scope note |
 | Role gating | Staff vs Owner render | **PASSED** — Staff sees no month selector or activity records |
 | No-scroll availability | JS assertions + Chromium click | **PASSED** — no `scrollIntoView`/`scrollTo`, `scrollCalls = []`, `scrollY = 0` on both date clicks |
 | Compact results | Chromium + DOM | **PASSED** — 8 available rooms render in a compact grid with no page jump |
+| Sidebar cleanup | DOM scan of Owner render | **PASSED** — no Activity Logs, Receipts or Refunds links; `/activity` still returns 200 |
+| No-hash guest links | DOM scan of guest home and room detail | **PASSED** — zero `a[href*="#availability"]`, no smooth scroll on guest pages |
 | Fresh-venv import without `tzdata` | `.venv\Scripts\python.exe -c "import app"` | **PASSED** — `APP_TZ = UTC+08:00`, no `ZoneInfoNotFoundError` |
 | Live DB | read-only integrity + hash | **PASSED** — unchanged |
 

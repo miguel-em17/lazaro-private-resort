@@ -167,3 +167,11 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - Added `tests/run_compact_views_checks.py` (12 checks on a throwaway DB copy): month selector/default/switching, focused-view parity, Staff gating, page cap, no-scroll JS, in-place fetch/render and compact grid.
 - Verification: syntax PASSED, 12/12 compact views, 130/130 original, 63/63 enhancement, 18/18 UI/button, 15/15 analytics, 13/13 history hub and 118/118 full-system; Chromium confirmed `scrollCalls = []`, `scrollY = 0` after both Check Availability and a second date click, 8 available rooms rendered in place, and zero console errors.
 
+### v17 sidebar and hash cleanup (2026-11-22)
+
+- Removed **Activity Logs** from the Owner sidebar in `templates/base.html`. The Activity Log now lives only inside the Booking History hub; `/activity` stays as a working focused/legacy route.
+- Guest home no longer emits `#availability` anywhere: *Check Availability* is a real `<button>`, the accommodation filter form and the calendar month links use plain URLs, and room-detail month links do the same. Guest pages also disable `scroll-behavior: smooth`, and stale `#availability` hashes are stripped without navigation.
+- Calendar-day clicks now explicitly `preventDefault()` before the in-place fetch, so no browser focus/native scroll can move the page.
+- Extended `tests/run_compact_views_checks.py` to 14 checks and flipped the history-hub sidebar assertion to require all three links (Activity Logs, Receipts, Refunds) to be hidden.
+- Verification: 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement, 18/18 UI/button, 15/15 analytics and 118/118 full-system; Chromium confirmed `scrollY = 0`, no scroll calls, no hash in the URL, 8 available rooms and zero console errors after both Check Availability and a date click.
+

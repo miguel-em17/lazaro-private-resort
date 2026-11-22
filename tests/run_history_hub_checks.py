@@ -123,9 +123,9 @@ check('Staff sees booking history only',
       FIXTURE not in staff_hub and
       '<section class="hist-panel" data-history-panel="history"' in staff_activity)
 
-check('Sidebar links Activity Logs again (Receipts/Refunds stay hidden)',
-      'href="/activity"' in hub and '>Activity Logs<' in hub and
-      all(x not in hub for x in ('href="/receipts"', 'href="/refunds"', '>Receipts<', '>Refunds<')) and
+check('Sidebar hides Activity Logs, Receipts and Refunds',
+      all(x not in hub for x in ('href="/activity"', 'href="/receipts"', 'href="/refunds"',
+                                 '>Activity Logs<', '>Receipts<', '>Refunds<')) and
       'class="nav-item active" href="/booking-history"' in hub)
 
 check('Focused legacy routes still work',

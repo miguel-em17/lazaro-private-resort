@@ -45,7 +45,7 @@
 
       <section class="card hud" id="availability" aria-labelledby="rdCalTitle">
         <div class="card-head"><div><p class="eyebrow">Availability</p><h2 id="rdCalTitle">Pick your dates</h2><p>Click a date to set check-in, then another for check-out.</p></div></div>
-        {{ gcal(calendar_data, url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.prev_month) ~ '#availability', url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.next_month) ~ '#availability', a.id) }}
+        {{ gcal(calendar_data, url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.prev_month), url_for('guest_accommodation_detail', aid=a.id, month=calendar_data.next_month), a.id) }}
       </section>
     </div>
 

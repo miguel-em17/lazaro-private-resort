@@ -10,7 +10,7 @@
     <div class="hero-inner"><div class="hero-card anim">
       <h1><span class="hl-1">{{ name_parts[0] }}</span>{% if name_parts|length > 1 %}<span class="hl-2">{{ name_parts[1] }}</span>{% endif %}</h1>
       <p class="hero-tag">Your Private Getaway</p>
-      <div class="row wrap mt-2"><a class="btn btn-primary btn-lg" href="#availability" data-check-availability>Check Availability</a><a class="btn btn-ghost btn-lg" href="{{ url_for('guest_accommodations') }}">Explore Rooms</a></div>
+      <div class="row wrap mt-2"><button class="btn btn-primary btn-lg" type="button" data-check-availability>Check Availability</button><a class="btn btn-ghost btn-lg" href="{{ url_for('guest_accommodations') }}">Explore Rooms</a></div>
     </div></div>
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
   </header>
@@ -18,10 +18,10 @@
   <section class="card home-cal" id="availability" aria-labelledby="availTitle">
     <div class="card-head">
       <div><p class="eyebrow">Plan ahead</p><h2 id="availTitle">Availability calendar</h2><p>Select a date to see available rooms, cottages and villas.</p></div>
-      <form method="get" action="{{ url_for('index') }}#availability" class="row"><input type="hidden" name="month" value="{{ calendar_data.month_value }}"><label class="sr-only" for="gacc">Accommodation</label>
+      <form method="get" action="{{ url_for('index') }}" class="row"><input type="hidden" name="month" value="{{ calendar_data.month_value }}"><label class="sr-only" for="gacc">Accommodation</label>
         <select class="select" id="gacc" name="acc" onchange="this.form.submit()"><option value="">All accommodations</option>{% for a in all_accs %}<option value="{{ a.id }}" {% if acc_filter==a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></form>
     </div>
-    {{ gcal(calendar_data, url_for('index', month=calendar_data.prev_month, acc=acc_filter) ~ '#availability', url_for('index', month=calendar_data.next_month, acc=acc_filter) ~ '#availability', acc_filter) }}
+    {{ gcal(calendar_data, url_for('index', month=calendar_data.prev_month, acc=acc_filter), url_for('index', month=calendar_data.next_month, acc=acc_filter), acc_filter) }}
     <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date to see the available rooms, cottages and villas.</p></div>
   </section>
 

@@ -66,7 +66,12 @@
       .catch(function () { if (me === seq) box.innerHTML = '<p class="muted small">Could not check availability right now. Please try again.</p>'; });
   }
 
-  cells.forEach(function (c) { c.addEventListener('click', function () { pick(c); }); });
+  cells.forEach(function (c) {
+    c.addEventListener('click', function (e) {
+      if (e && e.cancelable) e.preventDefault();
+      pick(c);
+    });
+  });
 
   function startCheck() {
     var first = section.querySelector('button.cal-day.today') || cells[0];
@@ -78,10 +83,15 @@
     a.addEventListener('click', function (e) {
       if (a.pathname === location.pathname || a.hasAttribute('data-check-availability')) {
         e.preventDefault();
-        if (window.history && window.history.replaceState) window.history.replaceState(null, '', '#availability');
+        if (window.history && window.history.replaceState) window.history.replaceState(null, '', location.pathname + location.search);
         startCheck();
       }
     });
   });
-  if (location.hash === '#availability') setTimeout(startCheck, 250);
+  if (location.hash === '#availability') {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', location.pathname + location.search);
+    }
+    setTimeout(startCheck, 250);
+  }
 })();
