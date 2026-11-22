@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS resort_photos (
 
 
 -- Data
-INSERT INTO users (`id`,`name`,`email`,`password_hash`,`role`,`active`,`can_bookings`,`can_payments`,`can_maintenance`,`can_guests`,`created_at`,`phone`,`last_login`) VALUES (1, 'Resort Owner', 'owner@lazaro.local', 'pbkdf2:sha256:600000$3841cfbc1540f91a$a3L7JD8lokKu2uAXY7RQCAERnb5sD3nezcdmX2OH4Qs=', 'Owner', 1, 1, 1, 1, 1, '2026-10-15 00:00:00', '', '');
+INSERT INTO users (`id`,`name`,`email`,`password_hash`,`role`,`active`,`can_bookings`,`can_payments`,`can_maintenance`,`can_guests`,`created_at`,`phone`,`last_login`) VALUES (1, 'Resort Owner', 'lazaroprivateresort@gmail.com', 'pbkdf2:sha256:600000$3841cfbc1540f91a$a3L7JD8lokKu2uAXY7RQCAERnb5sD3nezcdmX2OH4Qs=', 'Owner', 1, 1, 1, 1, 1, '2026-10-15 00:00:00', '', '');
 INSERT INTO resort (`id`,`name`,`description`,`phone`,`email`,`address`,`facebook`,`hours`,`policies`,`cover_image`,`logo`,`payment_instructions`) VALUES (1, 'Lazaro Private Resort', 'Update with verified resort details.', '', '', '', '', '', '', '', '', '');
 INSERT INTO accommodations (`id`,`name`,`kind`,`description`,`price`,`price_unit`,`capacity`,`amenities`,`image`,`active`,`status`,`created_at`) VALUES (1, 'Demo Family Cottage', 'Cottage', 'DEMO RECORD — replace with actual resort details and rate.', 0.0, 'per booking', 8, 'Owner to configure', '', 1, 'Available', '2026-10-15 00:00:00');
 

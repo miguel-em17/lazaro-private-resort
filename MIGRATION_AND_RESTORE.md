@@ -12,7 +12,7 @@ Python 3.10+ (tested with 3.11), Flask 3, SQLite 3. No XAMPP/MySQL and no fronte
 4. Copy `.env.example` to `.env` and fill in mail settings only if you want email notifications. Keep `.env` private. The local Git index no longer tracks `.env`, `instance/secret_key` or `venv/`; historical commits still do, so rotate those secrets if the repository was shared.
 5. Start with `python app.py` (or the supplied `run_windows.bat` / `run_mac_linux.sh`).
 6. Public guest site: `http://127.0.0.1:5000/`. Private Staff/Owner login: `http://127.0.0.1:5000/admin-access`. Existing `/login` bookmarks still work.
-7. On first start the app creates missing tables and sets `user_version = 4`. A new database gets the original default Owner account (`owner@lazaro.local` / `Owner123!`) — change the password immediately.
+7. On first start the app creates missing tables and sets `user_version = 4`. A new database gets the default Owner account (`lazaroprivateresort@gmail.com` / `Owner123!`) — change the password immediately.
 
 ## What the v4 migration does
 

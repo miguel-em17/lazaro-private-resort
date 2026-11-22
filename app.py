@@ -214,7 +214,7 @@ def init_db():
         if not conn.execute('SELECT id FROM users LIMIT 1').fetchone():
             conn.execute(
                 'INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,created_at) VALUES(?,?,?,?,1,1,1,1,1,?)',
-                ('Resort Owner', 'owner@lazaro.local', generate_password_hash('Owner123!'), 'Owner', now()))
+                ('Resort Owner', 'lazaroprivateresort@gmail.com', generate_password_hash('Owner123!'), 'Owner', now()))
         if not conn.execute('SELECT id FROM resort WHERE id=1').fetchone():
             conn.execute('INSERT INTO resort(id,name,description) VALUES(1,?,?)', (
                 'Lazaro Private Resort',

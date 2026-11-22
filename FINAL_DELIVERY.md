@@ -141,7 +141,7 @@ No Owner/Staff login link is exposed on the public guest site.
 ### Accounts
 
 - The delivered database keeps the existing Owner account and password.
-- A brand-new database creates `owner@lazaro.local` / `Owner123!`; change this immediately in Account Settings.
+- A brand-new database creates `lazaroprivateresort@gmail.com` / `Owner123!`; change this immediately in Account Settings.
 - Create Staff accounts from Staff Management (Owner only).
 - Password reset helper: `python tools/reset_owner_password.py`.
 
