@@ -18,10 +18,10 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from functools import wraps
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import lazaro_enhancements as enhance
 
@@ -101,7 +101,12 @@ app.config.update(
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
 SCHEMA_VERSION = 4
-APP_TZ = ZoneInfo('Asia/Manila')
+try:
+    APP_TZ = ZoneInfo('Asia/Manila')
+except ZoneInfoNotFoundError:
+    # Windows has no system tz database; tzdata is optional in requirements.
+    # Asia/Manila is a fixed UTC+8 zone, so this is an exact equivalent.
+    APP_TZ = timezone(timedelta(hours=8))
 STATUSES = ['Pending', 'Confirmed', 'Declined', 'Cancelled', 'Checked-in', 'Checked-out']
 BLOCKING = ('Confirmed', 'Checked-in')               # block the calendar
 LIVE = ('Pending', 'Confirmed', 'Checked-in')         # still active requests / stays

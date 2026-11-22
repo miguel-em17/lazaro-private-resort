@@ -263,5 +263,6 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 | Role gating | Staff vs Owner render | **PASSED** — Staff sees no month selector or activity records |
 | No-scroll availability | JS assertions + Chromium click | **PASSED** — no `scrollIntoView`/`scrollTo`, `scrollCalls = []`, `scrollY = 0` on both date clicks |
 | Compact results | Chromium + DOM | **PASSED** — 8 available rooms render in a compact grid with no page jump |
+| Fresh-venv import without `tzdata` | `.venv\Scripts\python.exe -c "import app"` | **PASSED** — `APP_TZ = UTC+08:00`, no `ZoneInfoNotFoundError` |
 | Live DB | read-only integrity + hash | **PASSED** — unchanged |
 
