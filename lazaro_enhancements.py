@@ -547,6 +547,8 @@ def activity_context(args, show_key='show'):
 
     ``show_key`` lets the combined history hub keep the activity reveal separate
     from the booking-history reveal while reusing exactly the same query logic.
+    Records are scoped to one month at a time so the list never becomes a very
+    long scroll.
     """
     conn = _conn()
     where, params = ['1=1'], []
@@ -562,6 +564,36 @@ def activity_context(args, show_key='show'):
         where.append('substr(l.created_at,1,10)>=?'); params.append(dfrom)
     if re.fullmatch(r'\d{4}-\d{2}-\d{2}', dto):
         where.append('substr(l.created_at,1,10)<=?'); params.append(dto)
+
+    # Month selector: default to a date filter's month, this month when it has
+    # activity, otherwise the newest month that has records.
+    month_values = [r[0] for r in conn.execute(
+        "SELECT DISTINCT substr(created_at,1,7) m FROM activity_logs "
+        "WHERE created_at IS NOT NULL AND created_at<>'' ORDER BY m DESC")]
+    month_counts = {r['m']: r['n'] for r in conn.execute(
+        "SELECT substr(created_at,1,7) m, COUNT(*) n FROM activity_logs "
+        "WHERE created_at IS NOT NULL AND created_at<>'' GROUP BY m")}
+    requested = args.get('month', '')
+    if re.fullmatch(r'\d{4}-\d{2}', requested or ''):
+        month = requested
+    elif re.fullmatch(r'\d{4}-\d{2}-\d{2}', dfrom):
+        month = dfrom[:7]
+    elif re.fullmatch(r'\d{4}-\d{2}-\d{2}', dto):
+        month = dto[:7]
+    else:
+        current = lz.today().strftime('%Y-%m')
+        month = current if current in month_values else (month_values[0] if month_values else current)
+    where.append('substr(l.created_at,1,7)=?'); params.append(month)
+
+    def month_label(value):
+        try:
+            return datetime.strptime(value, '%Y-%m').strftime('%B %Y')
+        except (TypeError, ValueError):
+            return value or 'Unknown month'
+
+    months = [{'value': v, 'label': month_label(v), 'count': month_counts.get(v, 0)}
+              for v in sorted(set(month_values + [month]), reverse=True)]
+
     summary = {
         'total': conn.execute('SELECT COUNT(*) FROM activity_logs').fetchone()[0],
         'today': conn.execute('SELECT COUNT(*) FROM activity_logs WHERE substr(created_at,1,10)=?',
@@ -573,14 +605,15 @@ def activity_context(args, show_key='show'):
     if show:
         clause = ' AND '.join(where)
         total = conn.execute('SELECT COUNT(*) FROM activity_logs l WHERE ' + clause, params).fetchone()[0]
-        pg, pages, offset, limit = _page_args(total, 40)
+        pg, pages, offset, limit = _page_args(total, 25)
         rows = conn.execute(
             'SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id '
             'WHERE ' + clause + ' ORDER BY l.id DESC LIMIT ? OFFSET ?',
             [*params, limit, offset]).fetchall()
         page = {'page': pg, 'pages': pages, 'total': total, 'per_page': limit}
     return {'summary': summary, 'rows': rows, 'page': page, 'show': show,
-            'users': conn.execute('SELECT id,name FROM users ORDER BY name').fetchall(), 'f': args}
+            'users': conn.execute('SELECT id,name FROM users ORDER BY name').fetchall(), 'f': args,
+            'month': month, 'month_label': month_label(month), 'months': months}
 
 
 # ---------------------------------------------------------------------------
@@ -626,7 +659,9 @@ def booking_history():
         act = activity_context(request.args, show_key='ashow')
         ctx.update({'activity_summary': act['summary'], 'activity_rows': act['rows'],
                     'activity_page': act['page'], 'activity_show': act['show'],
-                    'activity_users': act['users'], 'activity_f': act['f']})
+                    'activity_users': act['users'], 'activity_f': act['f'],
+                    'activity_month': act['month'], 'activity_month_label': act['month_label'],
+                    'activity_months': act['months']})
     return render_template('booking_history.html', **ctx)
 
 

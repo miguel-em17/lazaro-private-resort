@@ -243,3 +243,25 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 - **FAILED** — none.
 - **BLOCKED / NOT TESTED** — unchanged from above; no real SMTP, Safari/Firefox, physical mobile, restricted-network CDN, high-load or production deployment testing.
 
+### v17 classification
+- **PASSED** — month-scoped activity list in both views, no-scroll availability picker, compact open-room grid, all six suites on the updated `ab2f7e1` baseline, Chromium no-scroll check and unchanged live DB.
+- **FAILED** — none.
+- **BLOCKED / NOT TESTED** — unchanged from above.
+
+| Check | Method | Result |
+|---|---|---|
+| Python syntax | `python -m py_compile app.py lazaro_enhancements.py tests/run_compact_views_checks.py` | **PASSED** |
+| Original features | `python tests/run_checks.py` | **PASSED — 130/130** |
+| Approved enhancements | `python tests/run_enhancement_checks.py` | **PASSED — 63/63** |
+| Full-system harness | full-system integration harness | **PASSED — 118/118** |
+| UI/button suite | `python tests/run_ui_button_checks.py` | **PASSED — 18/18** |
+| Analytics suite | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
+| History hub suite | `python tests/run_history_hub_checks.py` | **PASSED — 13/13** |
+| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 12/12** |
+| Month scoping | throwaway DB fixtures in two months + Owner render | **PASSED** — default shows current month only, `?month=` swaps to the older month, dropdown carries counts |
+| Focused `/activity` parity | Owner render | **PASSED** — same month selector and scope note |
+| Role gating | Staff vs Owner render | **PASSED** — Staff sees no month selector or activity records |
+| No-scroll availability | JS assertions + Chromium click | **PASSED** — no `scrollIntoView`/`scrollTo`, `scrollCalls = []`, `scrollY = 0` on both date clicks |
+| Compact results | Chromium + DOM | **PASSED** — 8 available rooms render in a compact grid with no page jump |
+| Live DB | read-only integrity + hash | **PASSED** — unchanged |
+

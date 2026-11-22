@@ -125,3 +125,18 @@ html dialog.day-modal .day-item .btn{flex:0 0 auto}
 }
 .chip-btn:hover{border-color:var(--primary);color:var(--primary)}
 .chip-btn[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:#fff}
+
+/* ---- v17 compact month-scoped activity + no-scroll availability ---- */
+.act-month-note{margin:0 0 10px;font-size:.8rem;color:var(--muted)}
+.act-month-note b{color:var(--text)}
+.day-results .day-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.day-results .day-head h4{margin:0}
+.day-results .day-head p{margin:0}
+.day-list.available-only{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.day-list.available-only .day-opt{padding:8px 10px;gap:9px;border-radius:12px}
+.day-list.available-only .day-opt .thumb{width:42px;height:42px;font-size:19px}
+.day-list.available-only .day-opt .info small{font-size:.72rem;line-height:1.3}
+.day-toggle{margin-top:10px}
+@media(max-width:640px){
+  .day-list.available-only{grid-template-columns:1fr}
+}

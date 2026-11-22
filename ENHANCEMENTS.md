@@ -158,3 +158,11 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - Added `tests/run_history_hub_checks.py` (13 checks: both tabs/panels, compact reveals, server-side tab state, record rendering, role gating, invalid-tab fallback, sidebar cleanup, focused routes, scroll restoration, form tab carry-through and dead-control scan), all on a throwaway DB copy.
 - Verification: syntax PASSED, 13/13 history hub, 109/109 original, 63/63 enhancement, 118/118 full-system, 18/18 UI/button and 16/16 analytics; Chromium confirmed both tabs switch in place with `scrollY = 0`, the sidebar has no Receipts/Refunds/Activity Logs links, `?tab=activity` opens the correct panel, and zero console errors.
 
+## v17 compact month-scoped activity and no-scroll availability (2026-11-22)
+
+- Activity Log (both the History Hub tab and the focused `/activity` view) is now scoped to **one month at a time** with a month dropdown that includes record counts, plus a 25-row page cap. The default is the current month when it has records, otherwise the newest month that does; `?month=YYYY-MM` deep-links any month. Date filters still work and resolve to the matching month.
+- Guest home availability is now completely **in place**: *Check Availability* and calendar-day clicks no longer call `scrollIntoView`/`scrollTo`, so `scrollY` never changes. Results render as a compact grid that lists only open/pending rooms first, with an optional *Show all N accommodations* toggle instead of one very long list.
+- No database writes, schema changes or route removals. Owner-only activity gating and every focused legacy route remain unchanged.
+- Added `tests/run_compact_views_checks.py` (12 checks on a throwaway DB copy): month selector/default/switching, focused-view parity, Staff gating, page cap, no-scroll JS, in-place fetch/render and compact grid.
+- Verification: syntax PASSED, 12/12 compact views, 130/130 original, 63/63 enhancement, 18/18 UI/button, 15/15 analytics, 13/13 history hub and 118/118 full-system; Chromium confirmed `scrollCalls = []`, `scrollY = 0` after both Check Availability and a second date click, 8 available rooms rendered in place, and zero console errors.
+
