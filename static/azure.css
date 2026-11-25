@@ -545,6 +545,8 @@ html .contact-modal .contact-row:hover { background: rgba(24, 119, 173, .09); bo
 html .contact-modal .ic-badge { color: var(--primary); background: var(--grad-soft); }
 html .day-opt, html .rd-facts > div, html .summary-box { border-radius: 14px; border-color: var(--line); background: var(--surface-2); }
 html .rd-stage { border-radius: 16px; background: var(--surface-2); }
+html .rd-gallery .rd-stage { aspect-ratio: 4 / 3; }
+html .rd-img { object-fit: cover; } /* normalized photos are all the same 4:3 size */
 html .rd-thumb.on { border-color: var(--primary); }
 html .booking-card, html .guest-card { border-radius: 18px; }
 html .track-search { border-radius: 16px; }

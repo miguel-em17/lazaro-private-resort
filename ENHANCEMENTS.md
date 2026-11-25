@@ -181,8 +181,9 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - **Whole Resort** is the whole house with **no guest limit**. `capacity = 0` is now a first-class value: booking validation, availability checks, `api_availability`, `api_day`, guest cards, booking form, room detail, admin capacity column and reservation detail all show **No guest limit** instead of rejecting large groups.
 - Full amenity lists from the owner are stored verbatim and surfaced in the admin **Rooms & Cottages** table plus guest room detail pages. Admin amenity shortcut chips were expanded to cover every requested amenity, and the textarea now accepts up to 1,000 characters.
 - Added `lazaro_rooms.py` as the single source of truth for the catalog, `tools/update_rooms_20261125.py` for a safe idempotent live update, and updated fresh-database seeding so a new clone starts with the real options instead of the old demo cottage.
-- Data safety: timestamped backup made before every write; the one reservation attached to the removed *Barkada Room* was re-pointed to *Ground floor* with an internal note and its original amount preserved. Existing Day Tour, Overnight, accounts, passwords and legacy routes were untouched.
-- Verification: syntax PASSED, 27/27 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Live DB integrity `ok`, foreign-key check empty.
+- Data safety: timestamped backup made before every write; the one reservation attached to the removed *Barkada Room* was re-pointed to *Ground floor* with an internal note and its original amount preserved. Accounts, passwords and legacy routes were untouched.
+- Follow-up cleanup: the older `Demo Family Cottage`, `Day Tour` and `Overnight` accommodation rows had survived because the first script only targeted the six sample names. `tools/remove_legacy_rooms_20261125.py` removes them, keeps their three reservations by re-pointing to *Ground floor* / *2nd floor* with notes and unchanged amounts, and preserves the append-only audit log. Fresh databases already seed only the three real options.
+- Verification: syntax PASSED, 38/38 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Live DB integrity `ok`, foreign-key check empty.
 
 ## v18 guest room-detail redesign + blue theme (2026-11-25)
 
@@ -192,5 +193,20 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - Amenities are now sorted alphabetically through `lazaro_rooms.amenity_list()` on guest cards, room detail, the admin **Rooms & Cottages** table and its shortcut chips.
 - **Track your booking** opens from a Contact-style modal with booking reference + email/number; `/track` remains a working full-page fallback and no longer uses the *Find my reservation* heading.
 - Guest menu, welcome banner overlay and guest page background are blue in light and dark themes (`azure.css`, section 14). Guest home availability still renders in place with no scrolling.
-- Verification: syntax PASSED, 36/36 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Chromium DOM checks confirmed equal 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and an open track modal with fields `ref` + `contact`.
+- Verification: syntax PASSED, 38/38 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Chromium DOM checks confirmed equal 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and an open track modal with fields `ref` + `contact`.
+
+## Windows auto-start for the public Tailscale URL (2026-11-25)
+
+- `scripts/start_lazaro_tailscale.ps1` starts Flask only when port 5000 is free, waits for Tailscale, and re-applies `tailscale funnel --bg 5000` if the public proxy is missing. It also restarts Flask when `.env` is newer than the running process, so new email credentials take effect.
+- A shortcut named **Lazaro Tailscale Funnel** was installed in the Windows Startup folder, so the public URL is restored at every logon. `scripts/start_lazaro_tailscale.bat` runs the same helper manually.
+- Logs: `logs/tailscale_funnel_startup.log`, `logs/flask.out.log`, `logs/flask.err.log` (ignored by Git). Verified externally: `https://lazaroprivateresort.tailf0af98.ts.net/healthz` → `{"ok":true}`.
+- Email fix: created `.env` with Gmail SMTP; direct `smtp.gmail.com:587` login + send passed, and `app.send_email()` returned `True`. The original failure was a Flask process started before `.env` existed, not Tailscale.
+
+## Whole Resort photo gallery (2026-11-25)
+
+- Added the eight supplied photos to `accommodation_photos` for **Whole Resort**. Each was normalized to a padded **1200×900** JPEG (`whole-resort-01.jpg` … `whole-resort-08.jpg`), preserving the entire image without stretching.
+- Normalized the bundled house view to `whole-resort-house.jpg` (also 1200×900) and stored it as the accommodation's main image, so the slider always opens with the house. `app.py` keeps this main image first even when extra photos exist.
+- `azure.css` forces `html .rd-gallery .rd-stage { aspect-ratio: 4 / 3 }` and `html .rd-img { object-fit: cover }`; all nine slides render at the same 1200×900 size with no crop distortion.
+- Backups: `backups/lazaro_resort_before_whole_resort_photos_20261125_20261125_223026.db` and `backups/lazaro_resort_before_whole_resort_house_20261125_20261125_223349.db`. Integrity `ok`.
+- Verification: public `/rooms/10` shows 9 slides in order (house → 8 photos), all image URLs return 200, Chromium reports one unique natural size `1200x900`, computed `object-fit: cover`, stage `4 / 3`, and all 38/38 UI checks pass.
 

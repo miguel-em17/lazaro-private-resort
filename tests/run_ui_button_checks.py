@@ -68,8 +68,9 @@ SAMPLES = {
     'Ground floor': '₱10,000.00',
     '2nd floor': '₱12,000.00',
 }
-OLD_SAMPLES = ('Garden Suite', 'Family Room', 'Poolside Villa',
-               'Barkada Room', 'Honeymoon Suite', 'Executive Cottage')
+REMOVED_ROOMS = ('Garden Suite', 'Family Room', 'Poolside Villa',
+               'Barkada Room', 'Honeymoon Suite', 'Executive Cottage',
+                'Demo Family Cottage', 'Day Tour', 'Overnight')
 AMENITY_SNIPPETS = ('Parking', 'Swimming pool', 'Billiard Table', 'Barbeque Griller',
                     '2 family rooms - 18 to 20pax AC', 'Dirty Kitchen',
                     '2 family rooms - 20pax AC', 'Formal kitchen - induction stove')
@@ -88,8 +89,18 @@ check('Full amenity lists are stored',
       all(s in CATALOG.get('Whole Resort', {}).get('amenities', '') for s in ('Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Clean Bathroom')) and
       all(s in CATALOG.get('Ground floor', {}).get('amenities', '') for s in ('Kubo - no aircon', 'Veranda - with table & chairs', 'Dirty Kitchen')) and
       all(s in CATALOG.get('2nd floor', {}).get('amenities', '') for s in ('2 family rooms - 20pax AC', 'Towel not included', 'Formal kitchen - induction stove')))
-check('Sample rooms are absent from the stored catalog',
-      all(name not in CATALOG for name in OLD_SAMPLES))
+check('Removed rooms are absent from the stored catalog',
+      all(name not in CATALOG for name in REMOVED_ROOMS))
+
+active_names = [r['name'] for r in conn.execute('SELECT name FROM accommodations WHERE active=1')]
+check('Only the three real rooms remain active', set(active_names) == set(SAMPLES))
+
+kept_refs = ('LZR-261024-56PB', 'LZR-261120-TCUM', 'LZR-261117-VZQL')
+kept = conn.execute(
+    'SELECT COUNT(*) FROM reservations WHERE reference IN (%s) '
+    "AND internal_note LIKE '%%removed legacy room%%'" % ','.join('?' * len(kept_refs)),
+    kept_refs).fetchone()[0]
+check('Legacy reservations were kept and re-pointed', kept == len(kept_refs))
 conn.close()
 
 
@@ -160,8 +171,8 @@ check('All three real room options have detail links',
 check('Each real room detail page renders',
       all(v and anon.get('/rooms/%d' % v).status_code == 200 for v in ROOM_IDS.values()))
 
-check('Old sample rooms are no longer offered',
-      all(name not in rooms for name in OLD_SAMPLES))
+check('Removed rooms are no longer offered',
+      all(name not in rooms for name in REMOVED_ROOMS))
 
 whole_detail = html(anon, '/rooms/%d' % ROOM_IDS['Whole Resort']) if ROOM_IDS.get('Whole Resort') else ''
 check('Whole resort has no guest limit',
@@ -200,7 +211,10 @@ check('Photo and info columns are equal halves',
 check('Gallery advances only with left/right arrows',
       'data-dir="-1"' in whole_detail and 'data-dir="1"' in whole_detail and
       'rd-thumb' not in whole_detail and 'data-cur' not in whole_detail and
-      'rd-zoom' not in whole_detail and 'setInterval' not in room_js)
+      'rd-zoom' not in whole_detail and 'setInterval' not in room_js and
+      all('whole-resort-%02d.jpg' % i in whole_detail for i in range(1, 9)) and
+      'whole-resort-house.jpg' in whole_detail and
+      whole_detail.index('whole-resort-house.jpg') < whole_detail.index('whole-resort-01.jpg'))
 
 check('Room info keeps About this floor and drops removed blocks',
       'About this floor' in ground_detail and

@@ -2,7 +2,7 @@
 
 ## Current inventory (v18 — real rooms replace the samples)
 
-The six old sample accommodations were removed. The live guest inventory now has three real options plus the existing Day Tour and Overnight packages:
+The old sample accommodations and the legacy *Demo Family Cottage*, *Day Tour* and *Overnight* rooms were removed. The live guest inventory now has exactly three real options:
 
 | Option | Rate | Capacity | Highlights |
 |---|---:|---|---|
@@ -13,12 +13,27 @@ The six old sample accommodations were removed. The live guest inventory now has
 - **No guest limit:** the Whole Resort option stores `capacity = 0`. Validation, availability, booking forms, room cards and admin list all display **No guest limit** instead of a number.
 - **Full amenities:** the exact amenity lists are stored on each accommodation and rendered alphabetically on guest pages and in the admin **Rooms & Cottages** table. Admin amenity shortcuts are sorted too.
 - **Room detail redesign:** the photo slider and room information are equal 50/50 columns, with an expanded booking table underneath. The slider shows the house first, then amenity photos, and advances only with the left/right arrows — no thumbnails, captions, auto-slide, availability calendar, *Questions about this floor?* or *Good to know* block.
+- **Whole Resort gallery:** the house opens the slider, followed by the eight supplied amenity photos. All nine are normalized to **1200×900** and shown in a **4:3** frame so every picture has the same size and fits without distortion.
 - **Stay type:** the old *Day-use visit (no overnight stay)* checkbox is replaced by an **Overnight / Day-use** select in the booking table; Day-use hides the check-out date and shows `—` in the table.
 - **Track your booking:** the menu link opens a Contact-style pop-up with booking reference + email or number. `/track` stays available as a full-page fallback, and the heading is now **Track your booking** everywhere.
 - **Blue guest theme:** the guest menu, welcome banner overlay and page background are blue in both light and dark mode.
-- **Data safety:** a timestamped backup was created first at `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db`. The one pending request that pointed at *Barkada Room* was kept and re-pointed to *Ground floor*; its original amount was not rewritten.
-- **Verification:** `python tests/run_ui_button_checks.py` → 36/36; compact views 14/14, history hub 13/13, original 130/130, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
+- **Data safety:** backups were taken before each write: `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` and `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db`. Requests tied to removed rooms were kept and re-pointed to real rooms with internal notes; amounts were not rewritten.
+- **Verification:** `python tests/run_ui_button_checks.py` → 38/38; compact views 14/14, history hub 13/13, original 130/130, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
 - **To apply to another machine:** `python tools/update_rooms_20261125.py`. Fresh databases are seeded from `lazaro_rooms.py` automatically.
+
+## Auto-start the public Tailscale URL
+
+`scripts/start_lazaro_tailscale.ps1` starts Flask if port `5000` is free, waits for Tailscale, then re-applies `tailscale funnel --bg 5000`. A shortcut named **Lazaro Tailscale Funnel** was added to the Windows Startup folder, so this runs at every logon. Public URL:
+
+```text
+https://lazaroprivateresort.tailf0af98.ts.net
+```
+
+Run it manually with `scripts/start_lazaro_tailscale.bat`. Logs go to `logs/tailscale_funnel_startup.log`, `logs/flask.out.log` and `logs/flask.err.log`. To switch back to private-only access: `tailscale funnel --https=443 off`.
+
+## Email on the Tailscale deployment
+
+The app reads email settings from `.env` when Flask starts. A Gmail SMTP template is already at `.env`; replace `MAIL_PASSWORD=your-google-app-password` with the 16-character **Gmail App Password** for `lazaroprivresort@gmail.com`, then run `scripts/start_lazaro_tailscale.bat` — it auto-restarts Flask when `.env` is newer than the running process. Check with `python -c "import app; print(app.mail_configured())"` → must print `True`. Tailscale only provides the URL; email still leaves this PC over the internet.
 
 ## What's new in v16 (history hub + cleaner sidebar)
 - **Booking History + Activity Log combined:** open **Booking History** from the sidebar, then switch between the **Booking History** and **Activity Log** buttons inside the page.

@@ -1103,11 +1103,13 @@ def guest_accommodation_detail(aid):
     if not acc:
         abort(404)
     extra = conn.execute('SELECT * FROM accommodation_photos WHERE accommodation_id=? ORDER BY id', (aid,)).fetchall()
-    # Main photo first (the house), then uploaded amenity photos.  Until the
-    # resort uploads its own set, use two bundled views so the slider is usable.
-    gallery = (['uploads/' + acc['image']] if acc['image'] else []) + ['uploads/' + p['filename'] for p in extra]
-    if not gallery:
+    # Main photo first (the house), then uploaded amenity photos.  When no main
+    # photo is set, the bundled house image still opens every room slider.
+    extras = ['uploads/' + p['filename'] for p in extra]
+    if not acc['image'] and not extras:
         gallery = ['resort-hero.jpg', 'lazaro-bg.jpg']
+    else:
+        gallery = (['uploads/' + acc['image']] if acc['image'] else ['resort-hero.jpg']) + extras
     related = [x for x in active_accommodations(conn) if x['id'] != aid and x['kind'] != 'Package'][:3]
     return render_template('guest_room_detail.html', a=acc, calendar_data=build_calendar(request.args.get('month'), aid),
                            amenities=split_amenities([acc]), gallery=gallery, related=related,

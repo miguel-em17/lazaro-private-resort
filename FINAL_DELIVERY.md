@@ -98,12 +98,12 @@ A navigation-only pass after v15; the delivered database was not touched:
 
 Final data/content pass after v17:
 
-- **Inventory:** the six v14 sample rooms were deleted. The active guest options are now **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, each a flat `per booking` rate. Existing Day Tour and Overnight records remain.
+- **Inventory:** the six v14 sample rooms and the older *Demo Family Cottage*, *Day Tour* and *Overnight* rows were deleted. The active guest options are now exactly **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, each a flat `per booking` rate.
 - **Whole resort:** the description states it contains the whole house, and `capacity = 0` means **No guest limit** everywhere — guest cards, detail page, booking dropdown, API quote, validation and admin list.
 - **Amenities:** the exact requested lists are stored in `lazaro_rooms.py` and displayed in full in admin **Rooms & Cottages** and on each guest room detail page. Admin amenity chips now include every requested item.
-- **Data safety:** backup `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` was taken before the first write. The only reservation tied to a removed sample room (*Barkada Room*) was preserved and re-pointed to *Ground floor*, with an internal audit note and no amount rewrite. Integrity `ok`; foreign-key violations `0`.
-- **Reproducibility:** run `python tools/update_rooms_20261125.py` on an existing database; a fresh clone seeds the same three options automatically from `lazaro_rooms.py`.
-- **Verification:** syntax PASSED, 36/36 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics checks.
+- **Data safety:** backups were taken before each write: `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` and `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db`. Reservations tied to removed rooms were preserved and re-pointed to real rooms with internal notes and no amount rewrite. Integrity `ok`; foreign-key violations `0`.
+- **Reproducibility:** run `python tools/update_rooms_20261125.py` then `python tools/remove_legacy_rooms_20261125.py` on an existing database; a fresh clone seeds the same three options automatically from `lazaro_rooms.py`.
+- **Verification:** syntax PASSED, 38/38 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics checks.
 
 ## 1g. Guest room-detail redesign and blue theme (v18 UI)
 
@@ -113,7 +113,20 @@ Final data/content pass after v17:
 - **Amenities:** alphabetical on all guest pages and in Owner **Rooms & Cottages** (including the shortcut chips).
 - **Tracking:** the menu is now **Track your booking** and opens a Contact-style modal with booking reference + email/number; `/track` still works as a fallback page.
 - **Palette:** blue menu, blue welcome banner overlay and blue guest background in both light and dark mode.
-- **Verification:** Chromium DOM checks confirmed 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and the modal open with `ref` + `contact` fields. All suites still pass: 36/36 UI/button, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics.
+- **Verification:** Chromium DOM checks confirmed 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and the modal open with `ref` + `contact` fields. All suites still pass: 38/38 UI/button, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics.
+
+## 1h. Windows auto-start for the public Tailscale URL
+
+- `scripts/start_lazaro_tailscale.ps1` starts Flask when port 5000 is free, waits for Tailscale, re-applies `tailscale funnel --bg 5000` when needed, and restarts Flask when `.env` is newer than the running process.
+- Shortcut **Lazaro Tailscale Funnel** is installed in the Windows Startup folder; `scripts/start_lazaro_tailscale.bat` runs it manually.
+- Public URL: `https://lazaroprivateresort.tailf0af98.ts.net`. External `/healthz` check returned `{"ok":true}`. Logs are under `logs/` and ignored by Git.
+- Email: `.env` now carries Gmail SMTP credentials; SMTP login/send and `app.send_email()` both passed after restarting the stale Flask process.
+
+## 1i. Whole Resort photo gallery
+
+- Eight supplied photos added as **Whole Resort** gallery extras; the house image is the accommodation's main photo, so the slider order is house first, then amenities.
+- Every slide is a padded **1200×900** JPEG shown in a **4:3** stage, so all pictures have the same size and fit without distortion or stretching.
+- Backups were taken before both writes; integrity `ok`. Public `/rooms/10` shows 9 working slides; Chromium confirmed one natural size (`1200x900`) and `object-fit: cover`.
 
 ---
 

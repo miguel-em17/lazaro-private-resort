@@ -272,20 +272,20 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 
 | Check | Method | Result |
 |---|---|---|
-| Python syntax | `python -m py_compile app.py lazaro_rooms.py tools/update_rooms_20261125.py tools/seed_demo.py tests/run_ui_button_checks.py` | **PASSED** |
+| Python syntax | `python -m py_compile app.py lazaro_rooms.py tools/update_rooms_20261125.py tools/remove_legacy_rooms_20261125.py tools/seed_demo.py tests/run_ui_button_checks.py` | **PASSED** |
 | Original features | `python tests/run_checks.py` | **PASSED — 130/130** |
 | Approved enhancements | `python tests/run_enhancement_checks.py` | **PASSED — 63/63** |
 | Compact views | `python tests/run_compact_views_checks.py` | **PASSED — 14/14** |
 | History hub | `python tests/run_history_hub_checks.py` | **PASSED — 13/13** |
 | Analytics | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
-| UI/button + room catalog | `python tests/run_ui_button_checks.py` | **PASSED — 36/36** (rates, capacity, amenities, removed samples, 60-guest quote, and the new room-detail/modal/blue-theme checks) |
+| UI/button + room catalog | `python tests/run_ui_button_checks.py` | **PASSED — 38/38** (rates, capacity, amenities, removed rooms, preserved reservations, 60-guest quote, and the new room-detail/modal/blue-theme checks) |
 | Exact rates | throwaway DB copy + `/rooms` render | **PASSED** — Whole Resort ₱20,000, Ground floor ₱10,000, 2nd floor ₱12,000, all `per booking` |
 | No guest limit | `/rooms/10`, `/api/availability` with 60 guests, admin list | **PASSED** — `capacity = 0` renders **No guest limit** and is not rejected |
 | Full amenities | admin `/admin/accommodations` + guest room detail | **PASSED** — all owner-provided items appear in the stored catalog and pages |
-| Sample removal | throwaway DB copy + `/rooms` render | **PASSED** — none of the six old sample names remain |
-| Existing reservation | read-only DB query | **PASSED** — `LZR-261121-WJ52` preserved and re-pointed to Ground floor; amount unchanged |
-| Backup | `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` | **PASSED** — taken before the first write |
-| Live DB | `PRAGMA integrity_check` + `PRAGMA foreign_key_check` + SHA-256 | **PASSED** — `ok`, `[]`, `755F6E9D9C8AAF9BC09E06FFC3F5EF90FF660D17768B544A79763A6C48564DD9` |
+| Room removal | throwaway DB copy + `/rooms` render | **PASSED** — none of the six samples or the three legacy `Demo Family Cottage` / `Day Tour` / `Overnight` names remain; exactly three active rooms |
+| Preserved reservations | read-only DB query | **PASSED** — `LZR-261121-WJ52` and the three legacy-room bookings were kept with notes; amounts unchanged |
+| Backup | `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db`, `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db` | **PASSED** — taken before each write |
+| Live DB | `PRAGMA integrity_check` + `PRAGMA foreign_key_check` + SHA-256 | **PASSED** — `ok`, `[]`, `E344FB380EA3AE024900036CFB1D7C05EA5720700C042A93F4D9221C560B23B0` |
 
 ## v18 UI — room-detail redesign, alphabetical amenities and blue guest theme (2026-11-25)
 
@@ -298,10 +298,25 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 | Alphabetical amenities | Parsed `<ul class="rd-amen">` and admin `.acc-am` cell | **PASSED** — both match `amenity_list()` order |
 | Track booking modal | Chromium click on menu link | **PASSED** — `trackDialog` opened with `ref` + `contact` fields posting to `/track`; standalone `/track` heading renamed |
 | Blue menu + welcome page | Chromium computed styles on `/` | **PASSED** — nav `#0b5a86 → #073c60`, hero overlay blue, background `rgb(230,244,251) → rgb(215,235,247)` |
-| Regression suites | all six test scripts on throwaway DB copies | **PASSED** — 36/36 UI, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics |
+| Regression suites | all six test scripts on throwaway DB copies | **PASSED** — 38/38 UI, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics |
+| Public URL auto-start | `scripts/start_lazaro_tailscale.ps1` + Startup shortcut | **PASSED** — Flask already listening detected, Tailscale ready, Funnel already on; external `/healthz` → `{"ok":true}` |
+| Email on Tailscale | `.env` + `smtp.gmail.com:587` + `app.send_email()` | **PASSED** — `mail_configured()` → `True`, SMTP login/send succeeded, app send returned `True`; stale Flask process was restarted |
+
+## v18 gallery — eight Whole Resort photos (2026-11-25)
+
+| Check | Method | Result |
+|---|---|---|
+| Python syntax | `python -m py_compile app.py tests/run_ui_button_checks.py` | **PASSED** |
+| All regression suites | six test scripts on throwaway DB copies | **PASSED** — 38/38 UI, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics |
+| Image normalization | Pillow (temporary install outside the project) | **PASSED** — house + 8 supplied photos padded to nine identical **1200×900** JPEGs, no stretching |
+| Slide order | public `/rooms/10` HTTP + Chromium | **PASSED** — 9 slides: `whole-resort-house.jpg` first, then `whole-resort-01.jpg` … `whole-resort-08.jpg`; Next moves slide 0 → 1 |
+| Same size / fit | Chromium `naturalWidth`/`naturalHeight`, computed style, stage box | **PASSED** — one unique natural size `1200x900`, `object-fit: cover`, stage `4 / 3` (`626×470` at desktop width) |
+| Image URLs | HEAD request for all nine public slide URLs | **PASSED** — all returned `200` |
+| Backup | `backups/lazaro_resort_before_whole_resort_photos_20261125_20261125_223026.db`, `backups/lazaro_resort_before_whole_resort_house_20261125_20261125_223349.db` | **PASSED** — taken before each live DB write |
+| Live DB | `PRAGMA integrity_check` + `PRAGMA foreign_key_check` + SHA-256 | **PASSED** — `ok`, `[]`, `E344FB380EA3AE024900036CFB1D7C05EA5720700C042A93F4D9221C560B23B0` |
 
 ### v18 classification
-- **PASSED** — real inventory, exact amenities, no-guest-limit behavior, preserved legacy routes, all suites and live DB integrity. This is the first intentional live room-data change since v14; all test writes used throwaway copies.
+- **PASSED** — real inventory, exact amenities, no-guest-limit behavior, preserved legacy routes, identical-size Whole Resort gallery, all suites and live DB integrity. This is the first intentional live room-data change since v14; all test writes used throwaway copies.
 - **FAILED** — none.
 - **BLOCKED / NOT TESTED** — unchanged from above; no real SMTP, Safari/Firefox, physical mobile, restricted-network CDN, high-load or production deployment testing.
 
