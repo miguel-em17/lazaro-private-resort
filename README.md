@@ -1,5 +1,25 @@
 # Lazaro Private Resort — Management, Booking & Business Analytics System
 
+## Current inventory (v18 — real rooms replace the samples)
+
+The six old sample accommodations were removed. The live guest inventory now has three real options plus the existing Day Tour and Overnight packages:
+
+| Option | Rate | Capacity | Highlights |
+|---|---:|---|---|
+| **Whole Resort** | ₱20,000 per booking | **No guest limit** (`capacity = 0`) | The entire house: parking, pool, gazebo, videoke, billiards, table tennis, Wi-Fi, kubo, tables & chairs, grill, 1-gallon water dispenser, clean bathroom |
+| **Ground floor** | ₱10,000 per booking | 20 guests | 2 aircon family rooms (18–20 pax), kubo without aircon, 2 CR with shampoo/conditioner/body wash, towels not included, veranda, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
+| **2nd floor** | ₱12,000 per booking | 20 guests | 2 aircon family rooms (20 pax), 2 CR with shampoo/conditioner/body wash, towels not included, table & chairs, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
+
+- **No guest limit:** the Whole Resort option stores `capacity = 0`. Validation, availability, booking forms, room cards and admin list all display **No guest limit** instead of a number.
+- **Full amenities:** the exact amenity lists are stored on each accommodation and rendered alphabetically on guest pages and in the admin **Rooms & Cottages** table. Admin amenity shortcuts are sorted too.
+- **Room detail redesign:** the photo slider and room information are equal 50/50 columns, with an expanded booking table underneath. The slider shows the house first, then amenity photos, and advances only with the left/right arrows — no thumbnails, captions, auto-slide, availability calendar, *Questions about this floor?* or *Good to know* block.
+- **Stay type:** the old *Day-use visit (no overnight stay)* checkbox is replaced by an **Overnight / Day-use** select in the booking table; Day-use hides the check-out date and shows `—` in the table.
+- **Track your booking:** the menu link opens a Contact-style pop-up with booking reference + email or number. `/track` stays available as a full-page fallback, and the heading is now **Track your booking** everywhere.
+- **Blue guest theme:** the guest menu, welcome banner overlay and page background are blue in both light and dark mode.
+- **Data safety:** a timestamped backup was created first at `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db`. The one pending request that pointed at *Barkada Room* was kept and re-pointed to *Ground floor*; its original amount was not rewritten.
+- **Verification:** `python tests/run_ui_button_checks.py` → 36/36; compact views 14/14, history hub 13/13, original 130/130, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
+- **To apply to another machine:** `python tools/update_rooms_20261125.py`. Fresh databases are seeded from `lazaro_rooms.py` automatically.
+
 ## What's new in v16 (history hub + cleaner sidebar)
 - **Booking History + Activity Log combined:** open **Booking History** from the sidebar, then switch between the **Booking History** and **Activity Log** buttons inside the page.
 - **No scrolling between sections:** both buttons are in-place tabs; clicking them swaps panels without a page jump or `#anchor` scroll, and the URL keeps `?tab=history` / `?tab=activity`.
@@ -15,7 +35,7 @@
 - **Verification:** `python tests/run_analytics_checks.py` → 16/16; `python tests/run_ui_button_checks.py` → 18/18; original 109/109, enhancement 63/63 and full-system 118/118 all still pass.
 
 ## What's new in v14 (sample rooms, working print, simpler guest nav)
-- **Six sample available rooms added:** Garden Suite ₱3,200, Family Room ₱4,500, Poolside Villa ₱6,500, Barkada Room ₱2,800, Honeymoon Suite ₱7,200 and Executive Cottage ₱5,500, all `Available` with capacities and amenities. A verified pre-change DB backup was saved in `backups/`.
+- **Six sample available rooms were added in v14** — Garden Suite ₱3,200, Family Room ₱4,500, Poolside Villa ₱6,500, Barkada Room ₱2,800, Honeymoon Suite ₱7,200 and Executive Cottage ₱5,500. **Superseded in v18:** they were removed and replaced with the three real options above.
 - **Working print button:** the receipt page's *Print receipt* button now calls `window.print()` directly; the *Printable view* link auto-opens the print dialog. Every Receipt action in Payments and Payment history now includes a Print button.
 - **Guest navigation simplified:** *My Bookings* was removed from the public nav bar. The focused `/my-bookings` route still works for existing links and tests.
 - **Payment history fixed in the hub:** the Payments dashboard now loads ledger rows even without `?show=1`; tab clicks preserve scroll position exactly.
@@ -57,7 +77,7 @@
 ## What's new in v6 (Premium Dark Tropical Glass)
 - **One design system**: `static/lazaro.css` (tokens + all components) replaces `premium.css`; the old HUD frames, dashed/animated turquoise strips, corner brackets, particles and the big cursor glow were removed. Cursor glow is now small and subtle.
 - **Fixed brand logo** (`static/lazaro-logo.png`, background cleaned) used in sidebar, login, guest nav, hero and opening animation. It no longer depends on an uploaded image (the logo upload field was removed from Profile).
-- **Guest view**: jungle opening animation (logo plaque, progress bar, RELAX · UNWIND · RECONNECT), dark theme by default, "Availability" nav link removed, **Contact** opens a pop-up with the resort's phone, Facebook page, email and address (fill them in under Profile → Resort information), bottom "Contact & location" card removed, restyled Track Booking page.
+- **Guest view**: jungle opening animation (logo plaque, progress bar, RELAX · UNWIND · RECONNECT), dark theme by default, "Availability" nav link removed, **Contact** opens a pop-up with the resort's phone, Facebook page, email and address (fill them in under Profile → Resort information), bottom "Contact & location" card removed, **Track your booking** opens as a pop-up (full-page `/track` fallback kept).
 - **Themed date picker** replaces the plain browser calendar everywhere (guest Rooms search, Reservations, Maintenance, Reports, Analytics). Real `<input type="date">` values are kept.
 - **Owner / Staff**: Reservations is its own page (search, status/accommodation dropdowns, date range; no status link counters); Analytics shows the animated charts first (monthly trends, status doughnut, payment trends, payment methods, accommodation performance, count-up numbers) with live period filter; Maintenance status counters removed (status is now a filter dropdown); Rooms & Cottages uses a landscape form with the list below; Reports & Exports redesigned with summary cards. Log out is available at the bottom of the admin sidebar; the single logout control is intentional.
 - Tests: `python tests/run_checks.py` → 109/109.

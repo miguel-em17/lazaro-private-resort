@@ -33,7 +33,7 @@
       list.forEach(function (i, k) {
         var ok = isOpen(i);
         html += '<div class="day-opt' + (ok ? '' : ' off') + '" style="--k:' + k + '"><span class="thumb">' + (i.image ? '<img src="' + esc(i.image) + '" alt="">' : '🏴') + '</span>' +
-          '<span class="info"><b>' + esc(i.name) + '</b><small>' + esc(i.kind) + ' · ' + esc(i.rate) + ' ' + esc(i.unit) + ' · up to ' + esc(i.capacity) + ' guests' + (i.state === 'pending' ? ' · pending request' : '') + (!ok && i.note ? ' · ' + esc(i.note) : '') + '</small></span>' +
+          '<span class="info"><b>' + esc(i.name) + '</b><small>' + esc(i.kind) + ' · ' + esc(i.rate) + ' ' + esc(i.unit) + ' · ' + esc(i.capacity_label || ('up to ' + i.capacity + ' guests')) + (i.state === 'pending' ? ' · pending request' : '') + (!ok && i.note ? ' · ' + esc(i.note) : '') + '</small></span>' +
           '<a class="btn ' + (ok ? 'btn-primary ' : '') + 'btn-sm" href="' + esc(i.detail_url) + '?checkin=' + encodeURIComponent(d) + '">View Room</a></div>';
       });
       html += '</div>';

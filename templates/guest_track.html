@@ -1,5 +1,5 @@
 {% extends 'guest_base.html' %}{% from '_macros.html' import icon %}
-{% block title %}Track Booking{% endblock %}
+{% block title %}Track your booking{% endblock %}
 {% block body %}
 <div class="container section track-wrap">
   <div class="track-side anim">
@@ -13,7 +13,7 @@
     </ul>
   </div>
   <div class="card track-card anim">
-    <div class="head-ic"><span class="ic-badge">{{ icon('search') }}</span><div><h3>Find my reservation</h3><p class="muted small">Enter the details below.</p></div></div>
+    <div class="head-ic"><span class="ic-badge">{{ icon('search') }}</span><div><h3>Track your booking</h3><p class="muted small">Enter the details below.</p></div></div>
     <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
       <div class="field"><label for="ref">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="ref" name="ref" value="{{ ref }}" required placeholder="LZR-261015-AB12" autocomplete="off" style="text-transform:uppercase"></div></div>
       <div class="field"><label for="contact">Contact number or email</label><div class="search-box">{{ icon('user') }}<input class="input" id="contact" name="contact" required autocomplete="off" placeholder="09XX XXX XXXX or you@email.com"></div></div>

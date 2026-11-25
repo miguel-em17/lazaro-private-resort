@@ -178,7 +178,7 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 | UI/button suite | `python tests/run_ui_button_checks.py` | **PASSED — 17/17** |
 | Pre-change safety backup | byte-for-byte DB copy before INSERT | **PASSED** — `backups/lazaro_resort_before_sample_rooms_20261121_155723.db`, old hash `507254312d7188de1a564f1cac3a96eecb69050c076e39e8f15aa4f5d13d26c6` |
 | Six sample rooms | read-only SQLite query + `/rooms` render | **PASSED** — Garden Suite ₱3,200, Family Room ₱4,500, Poolside Villa ₱6,500, Barkada Room ₱2,800, Honeymoon Suite ₱7,200, Executive Cottage ₱5,500; all active and Available |
-| Guest navigation | Chromium DOM inspection | **PASSED** — nav shows Home, Rooms, Track Booking, Contact; no My Bookings text or `/my-bookings` link |
+| Guest navigation | Chromium DOM inspection | **PASSED** — nav shows Home, Rooms, Track your booking, Contact; no My Bookings text or `/my-bookings` link |
 | Guest buttons | Chromium clicks | **PASSED** — theme toggle changed theme, Contact dialog opened and closed, room detail navigation succeeded, search/reset and View Room controls present |
 | Receipt print button | Chromium click with stubbed `window.print()` | **PASSED** — `printCalled = true`; printable view link present; `/receipt/<id>/print` auto-print hook present |
 | Payments hub no scroll | Chromium tab clicks at `scrollY = 300` | **PASSED** — scroll stayed exactly `300` through all five tabs after explicit restore fix |
@@ -267,4 +267,41 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 | No-hash guest links | DOM scan of guest home and room detail | **PASSED** — zero `a[href*="#availability"]`, no smooth scroll on guest pages |
 | Fresh-venv import without `tzdata` | `.venv\Scripts\python.exe -c "import app"` | **PASSED** — `APP_TZ = UTC+08:00`, no `ZoneInfoNotFoundError` |
 | Live DB | read-only integrity + hash | **PASSED** — unchanged |
+
+## v18 — real room catalog and full amenity lists (2026-11-25)
+
+| Check | Method | Result |
+|---|---|---|
+| Python syntax | `python -m py_compile app.py lazaro_rooms.py tools/update_rooms_20261125.py tools/seed_demo.py tests/run_ui_button_checks.py` | **PASSED** |
+| Original features | `python tests/run_checks.py` | **PASSED — 130/130** |
+| Approved enhancements | `python tests/run_enhancement_checks.py` | **PASSED — 63/63** |
+| Compact views | `python tests/run_compact_views_checks.py` | **PASSED — 14/14** |
+| History hub | `python tests/run_history_hub_checks.py` | **PASSED — 13/13** |
+| Analytics | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
+| UI/button + room catalog | `python tests/run_ui_button_checks.py` | **PASSED — 36/36** (rates, capacity, amenities, removed samples, 60-guest quote, and the new room-detail/modal/blue-theme checks) |
+| Exact rates | throwaway DB copy + `/rooms` render | **PASSED** — Whole Resort ₱20,000, Ground floor ₱10,000, 2nd floor ₱12,000, all `per booking` |
+| No guest limit | `/rooms/10`, `/api/availability` with 60 guests, admin list | **PASSED** — `capacity = 0` renders **No guest limit** and is not rejected |
+| Full amenities | admin `/admin/accommodations` + guest room detail | **PASSED** — all owner-provided items appear in the stored catalog and pages |
+| Sample removal | throwaway DB copy + `/rooms` render | **PASSED** — none of the six old sample names remain |
+| Existing reservation | read-only DB query | **PASSED** — `LZR-261121-WJ52` preserved and re-pointed to Ground floor; amount unchanged |
+| Backup | `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` | **PASSED** — taken before the first write |
+| Live DB | `PRAGMA integrity_check` + `PRAGMA foreign_key_check` + SHA-256 | **PASSED** — `ok`, `[]`, `755F6E9D9C8AAF9BC09E06FFC3F5EF90FF660D17768B544A79763A6C48564DD9` |
+
+## v18 UI — room-detail redesign, alphabetical amenities and blue guest theme (2026-11-25)
+
+| Check | Method | Result |
+|---|---|---|
+| Equal columns | Chromium `getComputedStyle` on `/rooms/11` | **PASSED** — `469px 469px` for the gallery and info columns |
+| Gallery navigation | Chromium click on **Next photo** | **PASSED** — only two arrows are present, zero thumbnails/counters, `on` class moved to slide 2 |
+| Removed blocks | DOM scan of three real room details | **PASSED** — no `#availability`, `Questions about` or `Good to know`; **About this floor** retained |
+| Expanded booking table + stay type | DOM + Chromium select | **PASSED** — table with six columns; `Day-use` hides check-out, shows `—`, and no `rdDay` checkbox remains |
+| Alphabetical amenities | Parsed `<ul class="rd-amen">` and admin `.acc-am` cell | **PASSED** — both match `amenity_list()` order |
+| Track booking modal | Chromium click on menu link | **PASSED** — `trackDialog` opened with `ref` + `contact` fields posting to `/track`; standalone `/track` heading renamed |
+| Blue menu + welcome page | Chromium computed styles on `/` | **PASSED** — nav `#0b5a86 → #073c60`, hero overlay blue, background `rgb(230,244,251) → rgb(215,235,247)` |
+| Regression suites | all six test scripts on throwaway DB copies | **PASSED** — 36/36 UI, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics |
+
+### v18 classification
+- **PASSED** — real inventory, exact amenities, no-guest-limit behavior, preserved legacy routes, all suites and live DB integrity. This is the first intentional live room-data change since v14; all test writes used throwaway copies.
+- **FAILED** — none.
+- **BLOCKED / NOT TESTED** — unchanged from above; no real SMTP, Safari/Firefox, physical mobile, restricted-network CDN, high-load or production deployment testing.
 

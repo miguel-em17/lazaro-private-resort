@@ -615,3 +615,25 @@ html .brand-mark { color: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
   html *, html *::before, html *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* --------------------------------------------------------------------------
+   14. Guest blue palette — blue menu and blue welcome page in both themes
+   -------------------------------------------------------------------------- */
+html body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav {
+  background: linear-gradient(100deg, #0b5a86 0%, #073c60 100%) !important;
+  border-bottom: 1px solid rgba(125, 211, 252, .35) !important;
+}
+html body.guest .g-nav .g-links a:not(.btn):hover,
+html body.guest .g-nav .g-links a.active {
+  color: #bfe8fb !important; background: rgba(125, 211, 252, .16) !important;
+}
+html body.guest { background: linear-gradient(135deg, #e6f4fb 0%, #d7ebf7 100%) !important; }
+html[data-theme="dark"] body.guest { background: linear-gradient(135deg, #06182a 0%, #082f49 100%) !important; }
+html body.guest .hero.hud::before,
+html[data-theme="dark"] body.guest .hero.hud::before {
+  background: linear-gradient(90deg, rgba(4, 32, 56, .92) 0%, rgba(6, 60, 96, .62) 58%, rgba(8, 70, 110, .22) 100%) !important;
+}
+html body.guest .home-stage .card, html body.guest .home-stage .section .card {
+  border-color: rgba(14, 134, 196, .22) !important;
+}

@@ -175,3 +175,22 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - Extended `tests/run_compact_views_checks.py` to 14 checks and flipped the history-hub sidebar assertion to require all three links (Activity Logs, Receipts, Refunds) to be hidden.
 - Verification: 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement, 18/18 UI/button, 15/15 analytics and 118/118 full-system; Chromium confirmed `scrollY = 0`, no scroll calls, no hash in the URL, 8 available rooms and zero console errors after both Check Availability and a date click.
 
+## v18 real room catalog (2026-11-25)
+
+- Removed the six v14 sample accommodations (Garden Suite, Family Room, Poolside Villa, Barkada Room, Honeymoon Suite, Executive Cottage) and installed the three real guest options: **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, all flat `per booking` rates.
+- **Whole Resort** is the whole house with **no guest limit**. `capacity = 0` is now a first-class value: booking validation, availability checks, `api_availability`, `api_day`, guest cards, booking form, room detail, admin capacity column and reservation detail all show **No guest limit** instead of rejecting large groups.
+- Full amenity lists from the owner are stored verbatim and surfaced in the admin **Rooms & Cottages** table plus guest room detail pages. Admin amenity shortcut chips were expanded to cover every requested amenity, and the textarea now accepts up to 1,000 characters.
+- Added `lazaro_rooms.py` as the single source of truth for the catalog, `tools/update_rooms_20261125.py` for a safe idempotent live update, and updated fresh-database seeding so a new clone starts with the real options instead of the old demo cottage.
+- Data safety: timestamped backup made before every write; the one reservation attached to the removed *Barkada Room* was re-pointed to *Ground floor* with an internal note and its original amount preserved. Existing Day Tour, Overnight, accounts, passwords and legacy routes were untouched.
+- Verification: syntax PASSED, 27/27 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Live DB integrity `ok`, foreign-key check empty.
+
+## v18 guest room-detail redesign + blue theme (2026-11-25)
+
+- The room detail page is now a strict 50/50 grid: gallery on the left, room facts, **About this floor**, description and amenities on the right. The booking form moved below both columns as an expanded table with Rate, Stay type, Check-in, Check-out, Guests and a live Estimated total.
+- Gallery slides are ordered house first, then amenities. Only the left/right arrows change slides; thumbnails, counter/caption labels, auto-advance and the lightbox were removed. The availability calendar, *Questions about this floor?* and *Good to know* blocks are gone from the detail page.
+- The *Day-use visit (no overnight stay)* checkbox was replaced by an **Overnight / Day-use** select. Day-use clears and hides check-out, and the booking table shows `—` for it.
+- Amenities are now sorted alphabetically through `lazaro_rooms.amenity_list()` on guest cards, room detail, the admin **Rooms & Cottages** table and its shortcut chips.
+- **Track your booking** opens from a Contact-style modal with booking reference + email/number; `/track` remains a working full-page fallback and no longer uses the *Find my reservation* heading.
+- Guest menu, welcome banner overlay and guest page background are blue in light and dark themes (`azure.css`, section 14). Guest home availability still renders in place with no scrolling.
+- Verification: syntax PASSED, 36/36 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics. Chromium DOM checks confirmed equal 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and an open track modal with fields `ref` + `contact`.
+

@@ -1,4 +1,4 @@
-"""UI/button verification for the v14 sample-room, receipt-print and nav changes.
+"""UI/button verification for the v18 real room catalog, receipt-print and nav changes.
 
 Uses a throwaway copy of the live DB. Never writes to lazaro_resort.db.
 Run: python tests/run_ui_button_checks.py
@@ -64,17 +64,32 @@ conn.execute('''INSERT INTO receipts
 RECEIPT_ID = conn.execute('SELECT last_insert_rowid()').fetchone()[0]
 conn.commit()
 SAMPLES = {
-    'Garden Suite': '₱3,200.00',
-    'Family Room': '₱4,500.00',
-    'Poolside Villa': '₱6,500.00',
-    'Barkada Room': '₱2,800.00',
-    'Honeymoon Suite': '₱7,200.00',
-    'Executive Cottage': '₱5,500.00',
+    'Whole Resort': '₱20,000.00',
+    'Ground floor': '₱10,000.00',
+    '2nd floor': '₱12,000.00',
 }
+OLD_SAMPLES = ('Garden Suite', 'Family Room', 'Poolside Villa',
+               'Barkada Room', 'Honeymoon Suite', 'Executive Cottage')
+AMENITY_SNIPPETS = ('Parking', 'Swimming pool', 'Billiard Table', 'Barbeque Griller',
+                    '2 family rooms - 18 to 20pax AC', 'Dirty Kitchen',
+                    '2 family rooms - 20pax AC', 'Formal kitchen - induction stove')
 ROOM_IDS = {}
 for name in SAMPLES:
     row = conn.execute('SELECT id FROM accommodations WHERE name=?', (name,)).fetchone()
     ROOM_IDS[name] = row['id'] if row else None
+CATALOG = {r['name']: dict(r) for r in conn.execute(
+    'SELECT name,price,price_unit,capacity,amenities FROM accommodations')}
+check('Stored rates and capacity are exact',
+      CATALOG.get('Whole Resort', {}).get('price') == 20000.0 and
+      CATALOG.get('Whole Resort', {}).get('capacity') == 0 and
+      CATALOG.get('Ground floor', {}).get('price') == 10000.0 and
+      CATALOG.get('2nd floor', {}).get('price') == 12000.0)
+check('Full amenity lists are stored',
+      all(s in CATALOG.get('Whole Resort', {}).get('amenities', '') for s in ('Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Clean Bathroom')) and
+      all(s in CATALOG.get('Ground floor', {}).get('amenities', '') for s in ('Kubo - no aircon', 'Veranda - with table & chairs', 'Dirty Kitchen')) and
+      all(s in CATALOG.get('2nd floor', {}).get('amenities', '') for s in ('2 family rooms - 20pax AC', 'Towel not included', 'Formal kitchen - induction stove')))
+check('Sample rooms are absent from the stored catalog',
+      all(name not in CATALOG for name in OLD_SAMPLES))
 conn.close()
 
 
@@ -116,6 +131,8 @@ guest = client(guest_id=GUEST_ID)
 
 home = html(anon, '/')
 rooms = html(anon, '/rooms')
+book_page = html(anon, '/book')
+admin_rooms = html(owner, '/admin/accommodations')
 hub = html(owner, '/payments')
 analytics = html(owner, '/analytics')
 receipt = html(owner, '/receipt/%d' % RECEIPT_ID)
@@ -134,18 +151,93 @@ check('Guest Home action buttons have JS hooks',
       {x: (x in home) for x in ('data-check-availability', 'data-date=',
                                'id="contactDialog"', 'data-close-dialog')})
 
-check('Sample rooms appear with prices on /rooms',
+check('Real room options appear with prices on /rooms',
       all(name in rooms and price in rooms for name, price in SAMPLES.items()))
 
-check('All six sample rooms have detail links',
+check('All three real room options have detail links',
       all(v and '/rooms/%d' % v in rooms for v in ROOM_IDS.values()))
 
-check('Each sample room detail page renders',
+check('Each real room detail page renders',
       all(v and anon.get('/rooms/%d' % v).status_code == 200 for v in ROOM_IDS.values()))
+
+check('Old sample rooms are no longer offered',
+      all(name not in rooms for name in OLD_SAMPLES))
+
+whole_detail = html(anon, '/rooms/%d' % ROOM_IDS['Whole Resort']) if ROOM_IDS.get('Whole Resort') else ''
+check('Whole resort has no guest limit',
+      'No guest limit' in rooms and 'No guest limit' in whole_detail and
+      'max=' not in whole_detail.split('id="rdGuests"')[1].split('>')[0] if 'id="rdGuests"' in whole_detail else False)
+
+quote = anon.get('/api/availability?accommodation_id=%d&booking_type=Overnight'
+                 '&checkin=2027-02-10&checkout=2027-02-11&guests=60' % ROOM_IDS['Whole Resort']).get_json()
+check('Whole resort accepts groups above 20 guests',
+      quote.get('ok') and quote.get('state') == 'open' and quote.get('capacity_label') == 'No guest limit', quote)
+
+check('Booking dropdown offers the whole resort with no guest limit',
+      'Whole Resort · ₱20,000.00 per booking · No guest limit' in book_page and
+      'Ground floor · ₱10,000.00 per booking · Up to 20 guests' in book_page and
+      '2nd floor · ₱12,000.00 per booking · Up to 20 guests' in book_page)
+
+check('Full amenity list is visible in Rooms & Cottages',
+      all(a in admin_rooms for a in AMENITY_SNIPPETS))
+
+check('Amenities are exposed on guest room pages',
+      all(a in rooms or a in whole_detail for a in ('Parking', 'Swimming pool', 'Billiard Table')))
 
 check('Room filter and reset buttons are wired',
       '<button class="btn btn-primary">Search</button>' in rooms and
       'href="/rooms">Reset</a>' in rooms)
+
+# --- v18 room-detail redesign, blue guest theme and booking modal ----------
+css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')
+azure = (ROOT / 'static' / 'azure.css').read_text(encoding='utf-8')
+room_js = (ROOT / 'static' / 'room.js').read_text(encoding='utf-8')
+ground_detail = html(anon, '/rooms/%d' % ROOM_IDS['Ground floor']) if ROOM_IDS.get('Ground floor') else ''
+
+check('Photo and info columns are equal halves',
+      '.rd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)' in css)
+
+check('Gallery advances only with left/right arrows',
+      'data-dir="-1"' in whole_detail and 'data-dir="1"' in whole_detail and
+      'rd-thumb' not in whole_detail and 'data-cur' not in whole_detail and
+      'rd-zoom' not in whole_detail and 'setInterval' not in room_js)
+
+check('Room info keeps About this floor and drops removed blocks',
+      'About this floor' in ground_detail and
+      'Questions about' not in whole_detail and 'Good to know' not in whole_detail)
+
+check('Availability calendar no longer sits below the room detail',
+      'id="availability"' not in whole_detail and 'class="gcal"' not in whole_detail)
+
+check('Expanded booking table has a stay-type select, not a checkbox',
+      'rd-booking-table' in whole_detail and 'id="rdType"' in whole_detail and
+      'value="Day-use"' in whole_detail and 'value="Overnight"' in whole_detail and
+      'id="rdDay"' not in whole_detail and 'Day-use visit (no overnight stay)' not in whole_detail)
+
+amen_block = whole_detail.split('<ul class="rd-amen">', 1)[1].split('</ul>', 1)[0] if '<ul class="rd-amen">' in whole_detail else ''
+shown_amenities = [re.sub(r'<[^>]+>', '', part).replace('&amp;', '&').strip()
+                   for part in amen_block.split('</li>') if '<li>' in part]
+expected_amenities = lz.rooms.amenity_list(CATALOG['Whole Resort']['amenities'])
+check('Guest amenities are sorted alphabetically',
+      bool(expected_amenities) and shown_amenities == expected_amenities,
+      {'shown': shown_amenities[:4], 'expected': expected_amenities[:4]})
+
+owner_cells = [re.sub(r'<[^>]+>', '', cell).replace('&amp;', '&').strip()
+               for cell in re.findall(r'<td class="acc-am">(.*?)</td>', admin_rooms, flags=re.S)]
+check('Owner Rooms & Cottages amenities are sorted alphabetically',
+      ', '.join(expected_amenities) in owner_cells,
+      {'cells': owner_cells[:1], 'expected': ', '.join(expected_amenities)[:120]})
+
+track_page = html(anon, '/track')
+check('Track your booking opens from a Contact-style modal',
+      'Track your booking' in home and 'data-open-dialog="trackDialog"' in home and
+      'id="trackDialog"' in home and 'id="tkRef"' in home and 'id="tkContact"' in home and
+      'Find my reservation' not in home and 'Track your booking' in track_page and
+      'Find my reservation' not in track_page)
+
+check('Guest menu and welcome page use a blue palette',
+      'Guest blue palette' in azure and 'html body.guest .g-nav' in azure and
+      'html body.guest .hero.hud::before' in azure and '#0b5a86' in azure)
 
 check('/my-bookings remains available as a focused route',
       guest.get('/my-bookings').status_code == 200)

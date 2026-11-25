@@ -94,6 +94,29 @@ A navigation-only pass after v15; the delivered database was not touched:
 
 ---
 
+## 1f. Real room catalog (v18)
+
+Final data/content pass after v17:
+
+- **Inventory:** the six v14 sample rooms were deleted. The active guest options are now **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, each a flat `per booking` rate. Existing Day Tour and Overnight records remain.
+- **Whole resort:** the description states it contains the whole house, and `capacity = 0` means **No guest limit** everywhere — guest cards, detail page, booking dropdown, API quote, validation and admin list.
+- **Amenities:** the exact requested lists are stored in `lazaro_rooms.py` and displayed in full in admin **Rooms & Cottages** and on each guest room detail page. Admin amenity chips now include every requested item.
+- **Data safety:** backup `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` was taken before the first write. The only reservation tied to a removed sample room (*Barkada Room*) was preserved and re-pointed to *Ground floor*, with an internal audit note and no amount rewrite. Integrity `ok`; foreign-key violations `0`.
+- **Reproducibility:** run `python tools/update_rooms_20261125.py` on an existing database; a fresh clone seeds the same three options automatically from `lazaro_rooms.py`.
+- **Verification:** syntax PASSED, 36/36 UI/button, 14/14 compact views, 13/13 history hub, 130/130 original, 63/63 enhancement and 15/15 analytics checks.
+
+## 1g. Guest room-detail redesign and blue theme (v18 UI)
+
+- **Layout:** gallery and room information are equal 50/50 columns; the expanded booking table sits below them. The gallery shows the house first, then amenities, and only the left/right arrows change slides.
+- **Removed:** availability calendar on the detail page, *Questions about this floor?*, *Good to know*, photo thumbnails, photo labels and the day-use checkbox.
+- **Stay type:** the booking table now offers **Overnight / Day-use**; Day-use hides check-out and reports `—` in the table.
+- **Amenities:** alphabetical on all guest pages and in Owner **Rooms & Cottages** (including the shortcut chips).
+- **Tracking:** the menu is now **Track your booking** and opens a Contact-style modal with booking reference + email/number; `/track` still works as a fallback page.
+- **Palette:** blue menu, blue welcome banner overlay and blue guest background in both light and dark mode.
+- **Verification:** Chromium DOM checks confirmed 469px/469px columns, two arrows, zero thumbnails, no calendar, working Day-use select and the modal open with `ref` + `contact` fields. All suites still pass: 36/36 UI/button, 14/14 compact, 13/13 history hub, 130/130 original, 63/63 enhancement, 15/15 analytics.
+
+---
+
 ## 2. Installation and run instructions
 
 ### Requirements

@@ -9,7 +9,7 @@
       <div class="field name-field"><label for="aname">Name *</label><input class="input" id="aname" name="name" required maxlength="100" value="{{ edit.name if edit else '' }}"></div>
       <div class="form-grid cols-4">
         <div class="field"><label for="akind">Type</label><select class="select" id="akind" name="kind">{% for k in kinds %}<option {% if edit and edit.kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="acap">Max guests *</label><input class="input" id="acap" type="number" min="1" name="capacity" required value="{{ edit.capacity if edit else 1 }}"></div>
+        <div class="field"><label for="acap">Max guests (0 = no limit) *</label><input class="input" id="acap" type="number" min="0" name="capacity" required value="{{ edit.capacity if edit else 1 }}"><span class="hint">Use 0 for the whole resort — guests will see “No guest limit”.</span></div>
         <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="100" placeholder="e.g. 2,500" name="price" required value="{{ edit.price if edit else 0 }}">{{ amount_presets('aprice') }}</div>
         <div class="field"><label for="aunit">Charge the rate…</label><select class="select" id="aunit" name="price_unit">{% set cur = edit.price_unit if edit else 'per booking' %}{% set why = {'per booking':'one flat price for the whole stay','per night':'× number of nights','per person':'× number of guests','per person per night':'× guests × nights'} %}{% for u in PRICE_UNITS %}<option value="{{ u }}" {% if cur==u %}selected{% endif %}>{{ u|capitalize }} — {{ why[u] }}</option>{% endfor %}{% if cur not in PRICE_UNITS %}<option selected>{{ cur }}</option>{% endif %}</select></div>
         <div class="field"><label for="astat">Availability</label><select class="select" id="astat" name="status">{% for s in ['Available','Unavailable','Maintenance'] %}<option {% if edit and edit.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
@@ -34,16 +34,12 @@
         </div>
         <p class="hint">Starters are optional. Add one, then edit the text freely.</p>
       </div>
-      <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="2" maxlength="500">{{ edit.amenities if edit else '' }}</textarea>
+      <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="4" maxlength="1000">{{ edit.amenities if edit else '' }}</textarea>
         <div class="chips" aria-label="Common resort amenities">
-          <button class="chip-btn" type="button" data-amenity="Cottage">Cottage</button>
-          <button class="chip-btn" type="button" data-amenity="WiFi">WiFi</button>
-          <button class="chip-btn" type="button" data-amenity="Billiards">Billiards</button>
-          <button class="chip-btn" type="button" data-amenity="Videoke">Videoke</button>
-          <button class="chip-btn" type="button" data-amenity="Chairs">Chairs</button>
-          <button class="chip-btn" type="button" data-amenity="Grill">Grill</button>
+          {% set chip_labels = ['Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Karaoke', 'Billiard Table', 'Table Tennis', 'Free Wi-Fi', 'Kubo', 'Tables & Chairs', 'Barbeque Griller', 'Water Dispenser - 1 Gallon', 'Clean Bathroom', '2 family rooms - 20pax AC', 'Kubo - no aircon', '2 CR', 'Towel not included', 'Veranda - with table & chairs', 'Living room', 'Dining Area', 'Refrigerator', 'Microwave', 'Rice cooker', 'Cookwares', 'Formal kitchen - induction stove', 'Dirty Kitchen'] %}
+          {% for value in chip_labels|sort %}<button class="chip-btn" type="button" data-amenity="{{ value }}">{{ value }}</button>{% endfor %}
         </div>
-        <p class="hint">Click to add or remove a tag. Custom comma-separated amenities are kept.</p>
+        <p class="hint">Click to add or remove a tag. The full comma-separated list is saved and shown to guests.</p>
       </div>
       <label class="check"><input type="checkbox" name="active" {% if not edit or edit.active %}checked{% endif %}> Active and shown on the guest website</label>
       <p class="hint">Example: a ₱2,500 rate set to <b>per night</b> and booked for 2 nights = ₱5,000. Choose <b>per booking</b> for a flat price (day-use, events), <b>per person</b> for entrance-style rates.</p>
@@ -57,10 +53,10 @@
       {% endfor %}{% if not edit.image and not extra_photos %}<div class="empty" style="grid-column:1/-1">No photos yet. Add some above and save.</div>{% endif %}</div></div>{% endif %}
   </section>
   <section class="card"><h3>Accommodation list</h3>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Rate</th><th>Capacity</th><th>Availability</th><th></th></tr></thead><tbody>
-    {% for a in rows %}<tr><td><b>{{ a.name }}</b><small>{{ a.kind }}{% if not a.active %} · Hidden from guests{% endif %}</small></td><td>{{ a.price|peso }}<small>{{ a.price_unit }}</small></td><td>{{ a.capacity }}</td><td>{{ badge(a.status) }}</td><td><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form">Edit</a></td></tr>
-    {% else %}<tr><td colspan="5"><div class="empty">No accommodations yet.</div></td></tr>{% endfor %}</tbody></table></div>
-    <p class="hint">The first-run sample record is marked DEMO. Replace it with the resort's real rooms and rates.</p>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Rate</th><th>Capacity</th><th>Amenities</th><th>Availability</th><th></th></tr></thead><tbody>
+    {% for a in rows %}<tr><td><b>{{ a.name }}</b><small>{{ a.kind }}{% if not a.active %} · Hidden from guests{% endif %}</small></td><td>{{ a.price|peso }}<small>{{ a.price_unit }}</small></td><td>{{ capacity_label(a.capacity) }}</td><td class="acc-am">{{ amenity_list(a.amenities)|join(', ') or '—' }}</td><td>{{ badge(a.status) }}</td><td><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form">Edit</a></td></tr>
+    {% else %}<tr><td colspan="6"><div class="empty">No accommodations yet.</div></td></tr>{% endfor %}</tbody></table></div>
+    <p class="hint">Capacity 0 means no guest limit. Amenities shown here are the exact list guests see on the room page.</p>
   </section>
 </div>
 <script>

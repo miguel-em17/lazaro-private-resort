@@ -8,8 +8,8 @@
   <div class="stay-body">
     <h3>{{ a.name }}</h3>
     <p>{{ a.description or 'Contact the resort for details.' }}</p>
-    <div class="row between wrap"><span class="price">{{ a.price|peso }} <small>{{ a.price_unit }}</small></span><span class="small muted">{{ icon('person','ic-sm') }} Up to {{ a.capacity }} guests</span></div>
-    {% if a.amenities and a.amenities != 'Owner to configure' %}<div class="tags">{% for t in a.amenities.split(',')[:3] %}{% if t.strip() %}<span class="tag">{{ t.strip() }}</span>{% endif %}{% endfor %}</div>{% endif %}
+    <div class="row between wrap"><span class="price">{{ a.price|peso }} <small>{{ a.price_unit }}</small></span><span class="small muted">{{ icon('person','ic-sm') }} {{ capacity_label(a.capacity) }}</span></div>
+    {% if a.amenities and a.amenities != 'Owner to configure' %}<div class="tags">{% for t in amenity_list(a.amenities)[:3] %}<span class="tag">{{ t }}</span>{% endfor %}</div>{% endif %}
     <div class="stay-actions"><a class="btn btn-primary btn-block" href="{{ url_for('guest_accommodation_detail', aid=a.id, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">View Room {{ icon('arrow','ic-sm') }}</a></div>
   </div>
 </article>

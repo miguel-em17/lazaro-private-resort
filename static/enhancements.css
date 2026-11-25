@@ -140,3 +140,31 @@ html dialog.day-modal .day-item .btn{flex:0 0 auto}
 @media(max-width:640px){
   .day-list.available-only{grid-template-columns:1fr}
 }
+
+/* ---- v18 full room catalog ---- */
+.table .acc-am{max-width:360px;font-size:.82rem;line-height:1.35;color:var(--muted);white-space:normal}
+
+/* ---- v18 room detail: 50/50 photo + info, booking table underneath ---- */
+.rd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.rd-gallery,.rd-info{min-width:0}
+.rd-gallery{display:flex;align-items:center}
+.rd-gallery .rd-stage{width:100%;aspect-ratio:4/3}
+.rd-info h3{margin:18px 0 8px}
+.rd-book{margin-top:20px}
+.rd-book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.rd-booking-wrap{margin-top:14px;border:1px solid var(--line);border-radius:14px}
+.rd-booking-table{margin:0;font-size:.9rem}
+.rd-booking-table th{white-space:nowrap}
+.rd-booking-table td[data-book-out]{min-width:110px}
+.rd-booking-table b{color:var(--primary)}
+.rd-book .avail-msg{margin-top:12px}
+@media(max-width:960px){
+  .rd-grid{grid-template-columns:minmax(0,1fr)}
+  .rd-gallery .rd-stage{aspect-ratio:16/10}
+}
+
+/* ---- v18 Track your booking dialog (same pattern as Contact) ---- */
+.track-modal .search-box{display:flex;align-items:center;gap:8px}
+.track-modal .search-box .ic{color:var(--primary);flex:0 0 auto}
+.track-modal .search-box .input{flex:1;min-width:0}
+.track-modal .btn-block{justify-content:center}

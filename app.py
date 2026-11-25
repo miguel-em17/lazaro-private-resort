@@ -24,6 +24,7 @@ from functools import wraps
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import lazaro_enhancements as enhance
+import lazaro_rooms as rooms
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template, request, session, url_for)
@@ -115,7 +116,7 @@ PRICE_UNITS = ['per booking', 'per night', 'per person', 'per person per night']
 MAINT_STATUSES = ['Pending', 'In Progress', 'Completed']
 PRIORITIES = ['Low', 'Normal', 'High', 'Urgent']
 MAINT_CATEGORIES = ['Room/Cottage', 'Facility', 'Pool', 'Equipment', 'Electrical', 'Plumbing', 'Other']
-ACC_KINDS = ['Room', 'Cottage', 'Villa', 'Package', 'Other']
+ACC_KINDS = ['Whole Resort', 'Floor', 'Room', 'Cottage', 'Villa', 'Package', 'Other']
 PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Pools', 'Facilities', 'Homepage Banner']
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
@@ -224,11 +225,7 @@ def init_db():
             conn.execute('INSERT INTO resort(id,name,description) VALUES(1,?,?)', (
                 'Lazaro Private Resort',
                 'Welcome to Lazaro Private Resort. Update this description from Account and Resort Profile.'))
-        if not conn.execute('SELECT id FROM accommodations LIMIT 1').fetchone():
-            conn.execute(
-                'INSERT INTO accommodations(name,kind,description,price,price_unit,capacity,amenities,active,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                ('Demo Family Cottage', 'Cottage', 'DEMO RECORD - replace with actual accommodation details.', 0,
-                 'per booking', 8, 'Owner to configure', 1, 'Available', now()))
+        rooms.seed_empty(conn, now())
         conn.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
         conn.commit()
     finally:
@@ -453,7 +450,8 @@ def static_v(filename):
 
 app.jinja_env.globals.update(
     can=can, show_phone=show_phone, show_email=show_email, status_label=status_label,
-    static_v=static_v,
+    capacity_label=rooms.capacity_label, unlimited_capacity=rooms.is_unlimited,
+    amenity_list=rooms.amenity_list, static_v=static_v,
     STATUSES=STATUSES, PRICE_UNITS=PRICE_UNITS,
     csrf_input=lambda: Markup(f'<input type="hidden" name="_csrf" value="{csrf_token()}">'),
     csrf_token=csrf_token)
@@ -880,7 +878,7 @@ def validate_booking(form):
     d['guests'] = n
     if n < 1:
         e['guests'] = 'Number of guests must be at least 1.'
-    elif acc and n > acc['capacity']:
+    elif acc and not rooms.is_unlimited(acc['capacity']) and n > acc['capacity']:
         e['guests'] = f"{acc['name']} can host up to {acc['capacity']} guests. Choose a larger accommodation or reduce the number of guests."
 
     ci = co = None
@@ -1000,14 +998,14 @@ def active_accommodations(conn, only_available=False):
 
 
 def split_amenities(rows):
+    """Amenities from one or more accommodations, sorted alphabetically."""
     seen, out = set(), []
     for r in rows:
-        for a in re.split(r'[,\n;]', r['amenities'] or ''):
-            a = a.strip()
-            if a and a.lower() not in seen and a.lower() != 'owner to configure':
+        for a in rooms.amenity_list(r['amenities']):
+            if a.lower() not in seen:
                 seen.add(a.lower())
                 out.append(a)
-    return out
+    return sorted(out, key=str.lower)
 
 
 @app.route('/healthz')
@@ -1041,7 +1039,7 @@ def availability_for(conn, accs, checkin, checkout, guests):
         info = {'acc': a, 'state': 'open', 'note': ''}
         if a['status'] != 'Available':
             info.update(state='unavailable', note='Under maintenance' if a['status'] == 'Maintenance' else 'Currently unavailable')
-        elif guests and guests > a['capacity']:
+        elif guests and not rooms.is_unlimited(a['capacity']) and guests > a['capacity']:
             info.update(state='toosmall', note=f"Fits up to {a['capacity']} guests")
         elif ci and ci >= today():
             end = (co if co and co > ci else ci + timedelta(days=1)).isoformat()
@@ -1073,6 +1071,7 @@ def api_day():
     for info in availability_for(conn, accs, d.isoformat(), '', None):
         a = info['acc']
         items.append(dict(id=a['id'], name=a['name'], kind=a['kind'], rate=peso(a['price']), unit=a['price_unit'], capacity=a['capacity'],
+                          capacity_label=rooms.capacity_label(a['capacity']),
                           state=info['state'], note=info['note'],
                           image=url_for('static', filename='uploads/' + a['image']) if a['image'] else '',
                           book_url=url_for('book', accommodation_id=a['id'], checkin=d.isoformat()),
@@ -1104,7 +1103,11 @@ def guest_accommodation_detail(aid):
     if not acc:
         abort(404)
     extra = conn.execute('SELECT * FROM accommodation_photos WHERE accommodation_id=? ORDER BY id', (aid,)).fetchall()
-    gallery = ([acc['image']] if acc['image'] else []) + [p['filename'] for p in extra]
+    # Main photo first (the house), then uploaded amenity photos.  Until the
+    # resort uploads its own set, use two bundled views so the slider is usable.
+    gallery = (['uploads/' + acc['image']] if acc['image'] else []) + ['uploads/' + p['filename'] for p in extra]
+    if not gallery:
+        gallery = ['resort-hero.jpg', 'lazaro-bg.jpg']
     related = [x for x in active_accommodations(conn) if x['id'] != aid and x['kind'] != 'Package'][:3]
     return render_template('guest_room_detail.html', a=acc, calendar_data=build_calendar(request.args.get('month'), aid),
                            amenities=split_amenities([acc]), gallery=gallery, related=related,
@@ -1125,7 +1128,8 @@ def api_availability():
     btype = request.args.get('booking_type', 'Overnight')
     checkin, checkout = request.args.get('checkin', ''), request.args.get('checkout', '') if btype == 'Overnight' else ''
     guests = request.args.get('guests', type=int) or 1
-    res = {'ok': True, 'name': acc['name'], 'rate': peso(acc['price']), 'unit': acc['price_unit'], 'capacity': acc['capacity']}
+    res = {'ok': True, 'name': acc['name'], 'rate': peso(acc['price']), 'unit': acc['price_unit'],
+           'capacity': acc['capacity'], 'capacity_label': rooms.capacity_label(acc['capacity'])}
     if acc['status'] != 'Available':
         return jsonify(**res, available=False, state='unavailable',
                        message=f"{acc['name']} is {'under maintenance' if acc['status'] == 'Maintenance' else 'currently unavailable'}.")
@@ -1144,7 +1148,7 @@ def api_availability():
     quote = compute_amount(acc, guests, checkin, checkout, btype)
     end = stay_end(checkin, checkout)
     res.update(nights=quote['nights'], total=peso(quote['amount']), breakdown=quote['breakdown'])
-    if guests > acc['capacity']:
+    if not rooms.is_unlimited(acc['capacity']) and guests > acc['capacity']:
         return jsonify(**res, available=False, state='capacity', message=f"This accommodation fits up to {acc['capacity']} guests.")
     if find_conflicts(conn, acc['id'], checkin, end, BLOCKING):
         return jsonify(**res, available=False, state='booked', message='Already booked for these dates. Please choose other dates or another accommodation.')
@@ -1415,7 +1419,7 @@ def reservation_action(rid, action):
             if r['acc_status'] != 'Available':
                 flash(f"Cannot confirm: {r['acc_name']} is currently {r['acc_status'].lower()}.", 'danger')
                 return redirect(back)
-            if r['guests_count'] > r['capacity']:
+            if not rooms.is_unlimited(r['capacity']) and r['guests_count'] > r['capacity']:
                 flash('Cannot confirm: guest count exceeds the accommodation capacity.', 'danger')
                 return redirect(back)
             clash = find_conflicts(c, r['accommodation_id'], r['checkin'], r['stay_end'], BLOCKING, rid)
@@ -1936,8 +1940,8 @@ def accommodations():
         except (TypeError, ValueError):
             flash('Price and capacity must be valid numbers.', 'danger')
             return redirect(url_for('accommodations', edit=aid) if aid else url_for('accommodations'))
-        if not name or price < 0 or capacity < 1:
-            flash('Enter a name, a non-negative price, and a capacity of at least 1.', 'danger')
+        if not name or price < 0 or capacity < 0:
+            flash('Enter a name, a non-negative price, and a capacity of 0 or more (0 means no guest limit).', 'danger')
             return redirect(url_for('accommodations', edit=aid) if aid else url_for('accommodations'))
         image = ''
         up = request.files.get('image')
@@ -1946,7 +1950,7 @@ def accommodations():
             if not image:
                 flash('Use JPG, PNG, or WEBP images only.', 'danger')
                 return redirect(url_for('accommodations'))
-        vals = (name, kind, f.get('description', '').strip()[:1000], price, unit, capacity, f.get('amenities', '').strip()[:500], status, 1 if f.get('active') else 0)
+        vals = (name, kind, f.get('description', '').strip()[:1000], price, unit, capacity, f.get('amenities', '').strip()[:1000], status, 1 if f.get('active') else 0)
         if aid:
             old = conn.execute('SELECT image FROM accommodations WHERE id=?', (aid,)).fetchone()
             if not old:

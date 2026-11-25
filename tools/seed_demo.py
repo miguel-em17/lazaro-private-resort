@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('LAZARO_DB', os.path.join(ROOT, 'lazaro_resort.db'))
 sys.path.insert(0, ROOT)
 import app as lz  # noqa: E402  (creates / upgrades the DB if needed)
+import lazaro_rooms as rooms  # noqa: E402
 
 conn = sqlite3.connect(lz.DB_PATH); conn.row_factory = sqlite3.Row; conn.execute('PRAGMA foreign_keys=ON')
 DEMO_MAIL = '@demo.lazaro.test'
@@ -54,7 +55,8 @@ for i in range(46):
     ci, co = stay.isoformat(), ('' if day else (stay + timedelta(days=nights)).isoformat())
     clash = lz.find_conflicts(conn, acc['id'], ci, lz.stay_end(ci, co), lz.BLOCKING + ('Pending',))
     if clash: continue
-    guests = random.randint(2, min(acc['capacity'], 12))
+    cap = 40 if rooms.is_unlimited(acc['capacity']) else min(acc['capacity'], 40)
+    guests = random.randint(2, max(2, cap))
     amount = lz.compute_amount(acc, guests, ci, co, 'Day-use' if day else 'Overnight')['amount']
     status = random.choices(['Pending', 'Confirmed', 'Declined', 'Cancelled', 'Checked-in', 'Checked-out'], [2, 3, 1, 1, 0 if stay > today else 1, 5 if stay < today else 0])[0]
     if stay < today and status in ('Pending', 'Confirmed'): status = 'Checked-out'

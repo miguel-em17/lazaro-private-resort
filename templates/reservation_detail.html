@@ -20,7 +20,7 @@
         <div><small>Booking type</small><b>{{ r.booking_type }}</b></div>
         <div><small>Check-in / visit</small><b>{{ r.checkin|pdate }}</b></div>
         <div><small>Check-out</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use' }}</b></div>
-        <div><small>Guests</small><b>{{ r.guests_count }} of {{ r.capacity }} max</b></div>
+        <div><small>Guests</small><b>{% if unlimited_capacity(r.capacity) %}{{ r.guests_count }} (no guest limit){% else %}{{ r.guests_count }} of {{ r.capacity }} max{% endif %}</b></div>
         <div><small>Booking amount</small><b>{{ r.amount|peso }}</b></div>
       </div>
       <hr>
