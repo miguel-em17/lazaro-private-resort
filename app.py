@@ -21,6 +21,7 @@ import urllib.request
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from functools import wraps
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -496,6 +497,20 @@ def payment_options_text(site=None):
     return '\n'.join(lines)
 
 
+def deliverable_email(value):
+    """Return a usable address or '' (skips local-only / placeholder addresses)."""
+    addr = str(value or '').strip()
+    if not addr or '@' not in addr:
+        return ''
+    local, _, domain = addr.partition('@')
+    domain = domain.strip().lower().rstrip('.')
+    if not local or not domain or '.' not in domain:
+        return ''
+    if domain.endswith(('.local', '.test', '.invalid', '.example', '.localhost')):
+        return ''
+    return addr
+
+
 def resort_inbox():
     """Addresses that receive automatic resort emails (Gmail + active staff)."""
     addrs = [RESORT_EMAIL]
@@ -508,6 +523,9 @@ def resort_inbox():
             addrs.append(u['email'].strip())
     seen, out = set(), []
     for addr in addrs:
+        addr = deliverable_email(addr)
+        if not addr:
+            continue
         key = addr.lower()
         if key not in seen:
             seen.add(key)
@@ -689,18 +707,28 @@ def _send_resend(cfg, recipients, subject, body):
 
 
 def send_email(to_addrs, subject, body):
-    """Send a plain-text email over SMTP or the Resend HTTPS API. Never raises."""
+    """Send a plain-text email over SMTP or the Resend HTTPS API. Never raises.
+
+    Each address is delivered separately: one invalid or refused recipient can
+    no longer stop the guest or the resort from receiving their copy.
+    """
     cfg = mail_config()
-    recipients = [a for a in ([to_addrs] if isinstance(to_addrs, str) else to_addrs) if a]
+    recipients = []
+    for addr in ([to_addrs] if isinstance(to_addrs, str) else to_addrs):
+        addr = deliverable_email(addr)
+        if addr and addr.lower() not in [r.lower() for r in recipients]:
+            recipients.append(addr)
     if not recipients:
+        app.logger.warning('Email skipped: no deliverable recipient for %s', subject)
         return False
     if cfg['provider'] == 'resend':
         if not mail_configured():
-            app.logger.info('Email skipped (EMAIL_PROVIDER=resend needs RESEND_API_KEY and RESEND_FROM): %s', subject)
+            app.logger.warning('Email skipped (EMAIL_PROVIDER=resend needs RESEND_API_KEY and RESEND_FROM): %s', subject)
             return False
-        return _send_resend(cfg, recipients, subject, body)
+        results = [_send_resend(cfg, [addr], subject, body) for addr in recipients]
+        return all(results)
     if not mail_configured():
-        app.logger.info('Email skipped (MAIL_* not configured in .env): %s', subject)
+        app.logger.warning('Email skipped (MAIL_* not configured in .env): %s', subject)
         return False
     if cfg['port'] != 465 and not cfg['use_tls']:
         app.logger.warning('Email skipped: SMTP login would be unencrypted (MAIL_USE_TLS=false on port %s): %s',
@@ -708,26 +736,34 @@ def send_email(to_addrs, subject, body):
         return False
     site = resort_row()
     from_name = cfg['from_name'] or ((site['name'] if site else '') or 'Lazaro Private Resort')
-    msg = EmailMessage()
-    msg['From'] = f'{from_name} <{cfg["username"]}>'
-    msg['To'] = ', '.join(recipients)
-    msg['Subject'] = subject
-    msg.set_content(body)
-    try:
-        if cfg['port'] == 465:
-            with smtplib.SMTP_SSL(cfg['server'], cfg['port'], timeout=20) as s:
-                s.login(cfg['username'], cfg['password'])
-                s.send_message(msg)
-        else:
-            with smtplib.SMTP(cfg['server'], cfg['port'], timeout=20) as s:
-                if cfg['use_tls']:
-                    s.starttls()
-                s.login(cfg['username'], cfg['password'])
-                s.send_message(msg)
-        return True
-    except Exception:
-        app.logger.exception('Could not send email: %s', subject)
-        return False
+
+    def deliver(recipient):
+        msg = EmailMessage()
+        msg['From'] = f'{from_name} <{cfg["username"]}>'
+        msg['To'] = recipient
+        msg['Subject'] = subject
+        msg['Date'] = formatdate(localtime=True)
+        msg['Message-ID'] = make_msgid()
+        msg.set_content(body)
+        try:
+            if cfg['port'] == 465:
+                with smtplib.SMTP_SSL(cfg['server'], cfg['port'], timeout=20) as s:
+                    s.login(cfg['username'], cfg['password'])
+                    s.send_message(msg)
+            else:
+                with smtplib.SMTP(cfg['server'], cfg['port'], timeout=20) as s:
+                    if cfg['use_tls']:
+                        s.starttls()
+                    s.login(cfg['username'], cfg['password'])
+                    s.send_message(msg)
+            app.logger.info('Email delivered to %s: %s', recipient, subject)
+            return True
+        except Exception:
+            app.logger.exception('Could not send email to %s: %s', recipient, subject)
+            return False
+
+    results = [deliver(addr) for addr in recipients]
+    return all(results)
 
 
 def _booking_email_details(r):
@@ -1627,6 +1663,23 @@ def reservation_action(rid, action):
         notify('Bookings', f'Reservation {new_status.lower()}', f"{r['guest_name']} - {r['reference']} is now {new_status}.", 'reservation', rid, 'bookings')
     enhance.notify_status_email(rid, new_status)
     flash(f"Reservation {r['reference']} is now {new_status}.", 'success')
+    return redirect(back)
+
+
+@app.route('/reservation/<int:rid>/resend-email', methods=['POST'])
+@login_required
+@perm_required('bookings')
+def resend_status_email(rid):
+    """Manually resend the latest status email (guest + resort copy)."""
+    back = safe_next(url_for('reservation_detail', rid=rid))
+    row = db().execute('SELECT reference, status FROM reservations WHERE id=?', (rid,)).fetchone()
+    if not row:
+        abort(404)
+    ok = enhance.notify_status_email(rid, row['status'], force=True)
+    if ok:
+        flash(f"Status email for {row['reference']} was sent to the guest and the resort inbox.", 'success')
+    else:
+        flash(f"Status email for {row['reference']} could not be delivered. Check the Mail settings in .env and try again.", 'warning')
     return redirect(back)
 
 

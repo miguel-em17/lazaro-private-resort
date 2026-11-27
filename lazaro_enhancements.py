@@ -254,46 +254,75 @@ def on_status_change(conn, reservation_id, from_status, to_status, reason=''):
                               (' | ' + reason) if reason else ''))
 
 
-def notify_status_email(reservation_id, to_status):
-    """Send one guest email for a status change; mark the history row once handled."""
+def notify_status_email(reservation_id, to_status, force=False):
+    """Send the guest + resort emails for a status change; mark the history row once handled.
+
+    force=True is used by the owner's manual "Resend status email" action: it
+    re-sends the newest row for this status even if it was already marked sent.
+    """
     conn = _conn()
     row = conn.execute(
         '''SELECT h.*, r.reference FROM booking_status_history h
            JOIN reservations r ON r.id=h.reservation_id
-           WHERE h.reservation_id=? AND h.to_status=? AND h.email_sent=0
-           ORDER BY h.id DESC LIMIT 1''', (reservation_id, to_status)).fetchone()
+           WHERE h.reservation_id=? AND h.to_status=?'''
+        + ('' if force else ' AND h.email_sent=0') +
+        ' ORDER BY h.id DESC LIMIT 1', (reservation_id, to_status)).fetchone()
     if not row:
-        return
+        return False
     r = lz.booking_view(row['reference'])
-    if r and r['email']:
-        site = lz.resort_row()
-        resort_name = (site['name'] if site else '') or 'Lazaro Private Resort'
-        subject = '{} - booking {} is {}'.format(resort_name, r['reference'], status_label(to_status).lower())
-        lines = [
-            'Dear {},'.format(r['guest_name']),
-            '',
-            'Your booking status has been updated.',
-            '',
-            'Booking reference: {}'.format(r['reference']),
-            'Accommodation: {}'.format(r['accommodation']),
-            'New status: {}'.format(status_label(to_status)),
-        ]
-        if row['reason'] and to_status in ('Declined', 'Cancelled'):
-            lines += ['Reason: {}'.format(row['reason'])]
-        lines += ['', 'You can track your booking on our website with your reference and contact detail.', '', '- ' + resort_name]
-        # Keep the resort inbox informed of every status change (updates).
-        lz.notify_resort_by_email(
-            subject,
-            'Booking status updated.\n\nReference: {}\nGuest: {}\nNew status: {}\n\n'
-            'Open the dashboard for details.'.format(
-                r['reference'], r['guest_name'], status_label(to_status)))
-        ok = lz.send_email(r['email'], subject, '\n'.join(lines))
-        if ok:
-            conn.execute('UPDATE booking_status_history SET email_sent=1 WHERE id=?', (row['id'],))
-        else:
-            audit('Status email not delivered', 'reservation', reservation_id,
-                  'Guest notification for {} was not delivered.'.format(status_label(to_status)))
-            # Keep email_sent=0: the failed notification remains visible and retryable.
+    if not r:
+        return False
+    guest_email = lz.deliverable_email(r['email'])
+    site = lz.resort_row()
+    resort_name = (site['name'] if site else '') or 'Lazaro Private Resort'
+    subject = '{} - booking {} is {}'.format(resort_name, r['reference'], status_label(to_status).lower())
+    lines = [
+        'Dear {},'.format(r['guest_name']),
+        '',
+        ('Your booking with {} is confirmed. We look forward to welcoming you!'.format(resort_name)
+         if to_status == 'Confirmed' else 'Your booking status has been updated.'),
+        '',
+        'Booking reference: {}'.format(r['reference']),
+        'Accommodation: {}'.format(r['accommodation']),
+        'New status: {}'.format(status_label(to_status)),
+    ]
+    if to_status == 'Confirmed':
+        try:
+            _, ptype, amount, dates, _, pay = lz._booking_email_details(r)
+            lines += ['', 'Stay type: {}'.format(ptype), dates, 'Total amount: {}'.format(amount)]
+            if pay:
+                lines += ['', 'Payment options:', pay]
+        except Exception:
+            pass  # the essential confirmation details above are already present
+    if row['reason'] and to_status in ('Declined', 'Cancelled'):
+        lines += ['Reason: {}'.format(row['reason'])]
+    lines += ['', 'You can track your booking on our website with your reference and contact detail.', '', '- ' + resort_name]
+
+    # Keep the resort inbox informed of every status change (including confirmations).
+    resort_body = (
+        'Booking status updated.\n\nReference: {}\nGuest: {}\nNew status: {}\n\n'
+        'Open the dashboard for details.'.format(
+            r['reference'], r['guest_name'], status_label(to_status)))
+    resort_ok = bool(lz.notify_resort_by_email(subject, resort_body))
+    if not resort_ok:
+        audit('Resort copy not delivered', 'reservation', reservation_id,
+              'Could not email the resort inbox about {}.'.format(status_label(to_status)))
+    ok = False
+    if guest_email:
+        ok = bool(lz.send_email(guest_email, subject, '\n'.join(lines)))
+    if ok:
+        conn.execute('UPDATE booking_status_history SET email_sent=1 WHERE id=?', (row['id'],))
+        audit('Status email delivered', 'reservation', reservation_id,
+              '{} notification delivered to {}.'.format(status_label(to_status), guest_email))
+    else:
+        detail = 'Guest notification for {} was not delivered'.format(status_label(to_status))
+        if not guest_email:
+            detail += ' (no valid guest email on file)'
+        elif not lz.mail_configured():
+            detail += ' (mail is not configured)'
+        audit('Status email not delivered', 'reservation', reservation_id, detail)
+        # Keep email_sent=0: the failed notification remains visible and retryable.
+    return bool(ok)
 
 
 def receipt_number(conn):

@@ -45,6 +45,9 @@
       <p class="muted small">Confirming re-checks the dates and accommodation status before saving.</p>
       {{ res_actions(r, request.path, false) }}
       {% endif %}
+      {% if can('bookings') and r.email %}
+      <form method="post" action="{{ url_for('resend_status_email', rid=r.id) }}" class="mt-2">{{ csrf_input() }}<button class="btn btn-sm btn-ghost" type="submit">{{ icon('mail','ic-sm') }} Resend status email</button></form>
+      {% endif %}
     </section>
     {% if can('payments') %}
     <section class="card mt-2">
