@@ -158,8 +158,14 @@ check('Expanded month grid uses the space below without scrolling',
       '@media(max-width:860px)' not in css and
       'grid-template-areas:"hero" "cal"' not in css)
 
-check('Calendar days are centred and numbers have 12px top space',
+guest_tpl = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
+check('Calendar days use a small highlight instead of a full cell box',
+      '<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>' in guest_tpl and
       'html.home-fixed body.guest .home-stage .gcal .cal-dow {' in glass and
+      'background: transparent !important;' in glass and
+      'border: 0 !important; border-radius: 0 !important;' in glass and
+      'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass and
+      'padding: 2px 6px; border-radius: 999px;' in glass and
       'display: flex; align-items: center; justify-content: center;' in glass and
       'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass and
       'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass)
@@ -179,7 +185,6 @@ check('Book Now stays on one line in the resort display font',
       '@media(max-height:680px)' in css and
       'max-height:340px' in css)
 
-guest_tpl = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
 check('Adjacent-month dates stay selectable and bookable',
       "blocked = day.past or day.state=='booked'" in guest_tpl and
       'class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}' in guest_tpl and

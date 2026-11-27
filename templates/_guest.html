@@ -22,7 +22,7 @@
     <div class="legend" style="margin:0"><span><i class="lg-free"></i>Available</span>{% if not acc_id %}<span><i class="lg-partial"></i>Some booked</span>{% endif %}<span><i class="lg-booked"></i>Booked</span><span><i class="lg-pending"></i>Pending request</span></div>
   </div>
   <div class="cal-grid">
-    {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow">{{ d|upper }}</div>{% endfor %}
+    {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>{% endfor %}
     {% for week in cal.weeks %}{% for day in week %}
       {% set blocked = day.past or day.state=='booked' %}
       {% if blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' %}<small>Booked</small>{% endif %}</div>
