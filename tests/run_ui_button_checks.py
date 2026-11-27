@@ -318,6 +318,14 @@ for url, page in pages.items():
         dead[url] = found
 check('No dead buttons or anchor-buttons on key pages', not dead, dead)
 
+login_page = html(anon, '/login')
+auth_css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')
+check('Forgot password link sits on the right of the auth footer',
+      'class="auth-foot mt-2 mb-0 small"' in login_page and
+      'class="auth-forgot" href="/forgot-password' in login_page and
+      'html .auth-foot{display:flex;justify-content:space-between' in auth_css and
+      'html .auth-foot .auth-forgot{margin-left:auto' in auth_css)
+
 print('%d/%d UI/button checks passed' % (sum(results), len(results)))
 if not all(results):
     raise SystemExit(1)

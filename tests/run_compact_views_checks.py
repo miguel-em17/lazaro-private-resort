@@ -135,15 +135,19 @@ check('Hero and calendar are equal halves with no page scroll',
       'html.home-fixed,html.home-fixed body.guest{height:100%;overflow:hidden}' in css and
       'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' in css and
       'grid-template-areas:"hero cal"' in css and
+      'html.home-fixed body.guest .g-nav{' not in css and
+      'html.home-fixed body.guest .g-logo{' not in css and
       'html.home-fixed body.guest .home-stage .card-head{flex:0 0 auto;align-items:center;gap:6px;margin-bottom:0!important}' in css and
       'html.home-fixed body.guest .home-stage .day-results{display:none}' in css)
 
-check('Book Now calendar card uses a resort-blue glass surface',
+check('Book Now calendar card uses a theme-aware glass surface',
       'html.home-fixed body.guest .home-stage>.home-cal{' in css and
       'radial-gradient(220px 140px at 0 0,rgba(91,187,232,.16),transparent 70%)' in css and
-      'border:1px solid rgba(14,134,196,.28)!important' in css and
+      'linear-gradient(145deg,var(--glass-strong),var(--glass) 52%,var(--glass-strong))' in css and
+      'border:1px solid var(--glass-border)!important' in css and
+      'box-shadow:var(--shadow-lg),var(--glass-hi)!important' in css and
       'backdrop-filter:blur(16px) saturate(160%)' in css and
-      'inset 0 1px 0 rgba(255,255,255,.95)' in css)
+      'html.home-fixed[data-theme="dark"] body.guest .home-stage .card-head h2{text-shadow:0 1px 0 rgba(0,0,0,.35)}' in css)
 
 check('Expanded month grid uses the space below without scrolling',
       'html.home-fixed body.guest .home-stage .gcal{display:flex;flex-direction:column;flex:1 1 auto;justify-content:flex-start' in css and
@@ -153,14 +157,14 @@ check('Expanded month grid uses the space below without scrolling',
       '@media(max-width:860px)' not in css and
       'grid-template-areas:"hero" "cal"' not in css)
 
-check('Book Now letters fill the space above the calendar in the resort display font',
+check('Book Now stays on one line in the resort display font',
       '<h2 id="availTitle">Book Now</h2>' in home and
       'id="availability" aria-label="Book Now"' in home and
       'html.home-fixed body.guest .home-stage .card-head h2{font-family:var(--font-display' in css and
-      'font-size:clamp(1.6rem,4.4vw,2.4rem)' in css and
-      'letter-spacing:.1em' in css and
-      'line-height:.95' in css and
-      'max-width:160px' in css and
+      'font-size:clamp(1.35rem,3.6vw,1.9rem)' in css and
+      'letter-spacing:.02em' in css and
+      'line-height:1.05' in css and
+      'white-space:nowrap' in css and
       'text-transform:uppercase' in css and
       'color:var(--primary-deep,#165079)' in css and
       'html.home-fixed body.guest .home-stage .card-head h2::after{content:""' in css and

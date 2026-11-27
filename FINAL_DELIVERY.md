@@ -460,14 +460,14 @@ The changes below are **uncommitted** and the delivery ZIP has **not** been rebu
 
 | Area | Final state |
 |---|---|
-| Private login / reset | `/admin-access` remains canonical, `/login` is a compatibility alias. `/forgot-password` and `/reset-password` use a stateless signed link (~30 minutes), rate limits and audit records; no new table for tokens. |
+| Private login / reset | `/admin-access` remains canonical, `/login` is a compatibility alias. `/forgot-password` and `/reset-password` use a stateless signed link (~30 minutes), rate limits and audit records; no new table for tokens. The login auth footer keeps **Forgot password?** on the right. |
 | Payment details | Owner-configurable bank name/number, bank QR, GCash number and always-on Cash. Booking emails now include the same pay-through text; asserted in `tests/run_checks.py`. |
 | Schema | `SCHEMA_VERSION = 5`; live `lazaro_resort.db` upgraded 4 → 5 with a pre-upgrade backup. `integrity_check = ok`, `foreign_key_check = []`. |
-| Guest home | One viewport, 50/50 hero/calendar, no scroll, large two-line uppercase **Book Now** letters with a gold underline in a frosted blue-glass card, full six-row grid, pop-up availability results with **Book this room** links. Adjacent-month cells in the visible grid are bookable. |
+| Guest home | One viewport, 50/50 hero/calendar, no scroll, single-line uppercase **Book Now** with a gold underline in a theme-aware glass card, guest menu sized like `/rooms`, full six-row grid, pop-up availability results with **Book this room** links. Adjacent-month cells in the visible grid are bookable. |
 | Booking rule | The resort is single-occupancy: one confirmed stay closes every accommodation on those dates across the calendar, day API, availability API, booking form, staff confirmation and guest confirmation. |
 | Rooms page | Oversized heading removed; filter card and room cards compacted so all three rooms fit the viewport at normal desktop widths. |
 | Rates | Whole Resort ₱20,000 (no guest limit), Ground floor ₱8,000, 2nd floor ₱10,000, all per booking. Live update backed up at `backups/lazaro_resort_before_price_update_20261127_20261127_091757.db`. |
-| Tests | 161/161 original, 63/63 enhancement, 24/24 compact views, 17/17 history hub, 15/15 analytics, 38/38 UI/button. `py_compile` and `git diff --check` clean. |
+| Tests | 161/161 original, 63/63 enhancement, 24/24 compact views, 17/17 history hub, 15/15 analytics, 39/39 UI/button. `py_compile` and `git diff --check` clean. |
 | Browser | Local `http://localhost:5000/` focused; 1000×700 page = viewport, 42/42 cells visible, December 1 popup lists three bookable rooms, booked date reports `open: 0`, `/rooms` page height 700px, zero console errors. |
 
 ### Current blockers

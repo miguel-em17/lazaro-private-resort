@@ -18,7 +18,7 @@ The old sample accommodations and the legacy *Demo Family Cottage*, *Day Tour* a
 - **Track your booking:** the menu link opens a Contact-style pop-up with booking reference + email or number. `/track` stays available as a full-page fallback, and the heading is now **Track your booking** everywhere.
 - **Blue guest theme:** the guest menu, welcome banner overlay and page background are blue in both light and dark mode.
 - **Data safety:** backups were taken before each write: `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` and `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db`. Requests tied to removed rooms were kept and re-pointed to real rooms with internal notes; amounts were not rewritten.
-- **Verification:** `python tests/run_ui_button_checks.py` → 38/38; compact views 24/24, history hub 17/17, original 161/161, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
+- **Verification:** `python tests/run_ui_button_checks.py` → 39/39; compact views 24/24, history hub 17/17, original 161/161, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
 - **To apply to another machine:** `python tools/update_rooms_20261125.py`. Fresh databases are seeded from `lazaro_rooms.py` automatically.
 
 ## What's new in v19 (self-service reset, pay-through, safer delete and guest limits)
@@ -27,21 +27,21 @@ The old sample accommodations and the legacy *Demo Family Cottage*, *Day Tour* a
 - **Accommodation delete:** **Rooms & Cottages** has a confirmed **Delete** action. It deactivates the room (hidden from guests) but keeps reservations, photos, receipts and history; reopening the edit form restores it.
 - **Pay through:** **Reservations**, reservation details and guest booking confirmations show **Cash**, the configured bank name/number and QR image, and the GCash number. The Owner sets these in **Profile → Resort information**; booking emails use the same details.
 - **Guest maximum:** the per-room capacity is enforced by the booking form, room detail page, availability API and server validation. `capacity = 0` still means **No guest limit**; all requests have a safety ceiling of 500.
-- **Verification:** original 161/161, enhancement 63/63, history hub 17/17, compact views 24/24, analytics 15/15 and UI/button 38/38 checks pass. Schema version is 5; older databases are backed up before the additive payment columns are added.
+- **Verification:** original 161/161, enhancement 63/63, history hub 17/17, compact views 24/24, analytics 15/15 and UI/button 39/39 checks pass. Schema version is 5; older databases are backed up before the additive payment columns are added.
 
 ## What's new in v20 (single-screen guest welcome)
 - **No scrolling:** the guest welcome page now fills one screen. The gallery and long *About us* block were removed from the home route, and the page height is locked to the viewport on desktop.
 - **Equal halves:** the left half keeps **Lazaro Private Resort**, **Your Private Getaway**, **Check Availability** and **Explore Rooms**; the right half shows the **full six-row month grid** at once. Both columns are exactly 50/50 and never stack on the welcome route.
 - **Availability popup:** **Check Availability** and any open calendar date open a modal with only the rooms that can be requested on that date. Each open room has a **Book this room** link that carries the selected date into its detail/booking page.
-- **Verification:** compact views 24/24; original 161/161, enhancement 63/63, history hub 17/17, analytics 15/15 and UI/button 38/38 still pass.
+- **Verification:** compact views 24/24; original 161/161, enhancement 63/63, history hub 17/17, analytics 15/15 and UI/button 39/39 still pass.
 
 ## What's new in v21 (Book Now calendar, one-group bookings and compact rooms)
-- **Book Now:** the availability calendar heading reads **Book Now** in the resort's Playfair Display face, now large uppercase letters wrapped into two lines so they fill the space above the month row, with a short gold underline. Its card is a frosted blue-glass surface with a soft highlight and blur, and its day cells use the free space below while the whole six-row month stays on one screen with no page scroll.
+- **Book Now:** the availability calendar heading reads **Book Now** on one line in the resort's Playfair Display face, uppercase with a short gold underline. Its card is a theme-aware frosted glass surface (white in light mode, deep blue in dark mode), and the guest menu uses the same 44px links and logo size as the rooms page. The whole six-row month stays on one screen with no page scroll.
 - **Adjacent-month dates:** the visible December 1–6 cells in the November grid are real, selectable dates. Clicking one opens the popup and offers a **Book this room** link carrying that date into the room page.
 - **One group at a time:** a confirmed stay now closes every accommodation on those dates, not just the room that was booked. The calendar, `/api/day`, `/api/availability`, booking form, staff confirmation and guest confirmation all use the same resort-wide check.
 - **Rooms page:** the oversized *Rooms, cottages & packages* heading is gone. The search card and room cards were compacted so all three rooms fit the viewport without scrolling at normal desktop widths.
 - **Corrected rates:** Ground floor is **₱8,000** and 2nd floor is **₱10,000** per booking; Whole Resort stays ₱20,000 with no guest limit. The live catalog was updated after a timestamped backup.
-- **Verification:** compact views 24/24, original 161/161 (now including a pay-through booking-email body assertion), enhancement 63/63, history hub 17/17, analytics 15/15, UI/button 38/38. Browser check: 42/42 calendar cells visible, no console errors, `/rooms` page height equals viewport.
+- **Verification:** compact views 24/24, original 161/161 (now including a pay-through booking-email body assertion), enhancement 63/63, history hub 17/17, analytics 15/15, UI/button 39/39. Browser check: 42/42 calendar cells visible, no console errors, `/rooms` page height equals viewport.
 
 ## Auto-start the public Tailscale URL
 

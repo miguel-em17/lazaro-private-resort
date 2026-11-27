@@ -331,10 +331,10 @@ Executed against throwaway copies of the live database. The live DB was written 
 | Python syntax + whitespace | `python -m py_compile app.py lazaro_rooms.py tests/*.py` and `git diff --check` | **PASSED** |
 | Original regression suite | `python tests/run_checks.py` | **PASSED — 161/161** (new assertion verifies the pay-through booking-email body includes Cash, bank, QR text, GCash and instructions) |
 | Enhancement suite | `python tests/run_enhancement_checks.py` | **PASSED — 63/63** |
-| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 24/24** (new checks for expanded grid CSS, two-line uppercase Book Now letters with gold underline, tightened header gap, short-viewport grid cap, glass surface, adjacent-month buttons, compact rooms page, resort-wide blocking and rejected cross-room booking) |
+| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 24/24** (new checks for expanded grid CSS, single-line uppercase Book Now with gold underline, shared nav sizing, theme-aware glass surface, tightened header gap, short-viewport grid cap, adjacent-month buttons, compact rooms page, resort-wide blocking and rejected cross-room booking) |
 | History hub suite | `python tests/run_history_hub_checks.py` | **PASSED — 17/17** |
 | Analytics suite | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
-| UI/button + catalog suite | `python tests/run_ui_button_checks.py` | **PASSED — 38/38** (now asserts ₱8,000 / ₱10,000 rates) |
+| UI/button + catalog suite | `python tests/run_ui_button_checks.py` | **PASSED — 39/39** (now asserts ₱8,000 / ₱10,000 rates and the right-aligned Forgot password link) |
 | Live DB migration | import `app` on real DB | **PASSED** — `user_version` 4 → 5 with backup; payment columns present; `integrity_check = ok`; `foreign_key_check = []` |
 | Price change safety | `backups/lazaro_resort_before_price_update_20261127_20261127_091757.db` | **PASSED** — backup before write; Ground floor 10000 → 8000, 2nd floor 12000 → 10000; integrity `ok`, FK `[]` |
 | Live DB after all changes | SHA-256 | `1F288FDF782198299DA377B9EF4E8E29BDE75EA3C2C345D5426B44A3839CF9B4` |
