@@ -252,7 +252,6 @@ def db():
         g.db.execute('PRAGMA foreign_keys = ON')
     return g.db
 
-
 @app.teardown_appcontext
 def close_db(_=None):
     conn = g.pop('db', None)

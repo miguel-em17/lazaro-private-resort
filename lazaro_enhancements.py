@@ -1,9 +1,3 @@
-"""Additive enhancements for Lazaro Private Resort.
-
-This module is deliberately additive: it creates new tables, indexes and routes
-without removing or replacing the original application.  The original Flask
-application imports it and registers the blueprint after init_db() has run.
-"""
 import math
 import re
 import secrets

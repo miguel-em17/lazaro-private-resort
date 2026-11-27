@@ -1,9 +1,3 @@
-"""Real accommodation catalog for Lazaro Private Resort.
-
-The three guest-facing options replace the old six sample rooms.  A capacity of
-``0`` means **no guest limit**; every display and validation path uses the
-helpers here so the whole-resort option is treated consistently.
-"""
 import re
 
 OLD_SAMPLE_NAMES = (

@@ -6,7 +6,7 @@
 <main class="container home-stage" id="top">
   <header class="hero hud" id="hero">
     {% set slides = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) %}
-    <div class="hero-slides" aria-hidden="true">{% for f in (slides or ['']) %}<div class="hero-slide{% if loop.first %} on{% endif %}" style="background-image:url('{{ static_v('uploads/' + f) if f else static_v('resort-hero.jpg') }}')"></div>{% endfor %}</div>
+    <div class="hero-slides" aria-hidden="true">{% for f in (slides or ['']) %}{% set bg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<div class="hero-slide{% if loop.first %} on{% endif %}" style="background-image:url('{{ bg }}')"></div>{% endfor %}</div>
     <div class="hero-inner"><div class="hero-card anim">
       <h1><span class="hl-1">{{ name_parts[0] }}</span>{% if name_parts|length > 1 %}<span class="hl-2">{{ name_parts[1] }}</span>{% endif %}</h1>
       <p class="hero-tag">Your Private Getaway</p>
