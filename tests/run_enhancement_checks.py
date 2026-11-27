@@ -212,7 +212,10 @@ check('Inventory History full view renders', client.get('/inventory?show=1').sta
 # ---------------------------------------------------------------------------
 # Booking history, audit trail, integrity check, permissions
 # ---------------------------------------------------------------------------
-check('Booking History is compact by default', 'View All Bookings' in client.get('/booking-history').get_data(as_text=True))
+history_default = client.get('/booking-history').get_data(as_text=True)
+check('Booking History records are visible by default with status bubbles',
+      'View All Bookings' not in history_default and 'history-bubbles' in history_default and
+      'name="show" value="1"' in history_default)
 check('Booking History full view renders', client.get('/booking-history?show=1').status_code == 200)
 check('Audit Trail is compact by default', 'Show Activity Logs' in client.get('/audit-trail').get_data(as_text=True))
 check('Audit Trail full view renders', client.get('/audit-trail?show=1').status_code == 200)

@@ -134,7 +134,84 @@ html .gcal .cal-day:hover:not(.out):not(.blocked) {
 html .gcal .cal-day.today, html .gcal .cal-day.selected { animation: az-pulse 2.8s ease-in-out infinite; }
 html .gcal .cal-dow { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
+/* Owner/staff calendar: centre each date with real breathing room around it. */
+html .booking-cal .cal-grid { gap: 8px; }
+html .booking-cal .cal-dow { padding: 9px 4px; }
+html .booking-cal .cal-day {
+  padding: 10px 8px; align-items: stretch; justify-content: flex-start;
+  text-align: center; gap: 5px;
+}
+html .booking-cal .cal-day .d {
+  align-self: center; width: 100%; padding: 4px 0 3px; text-align: center;
+}
+html .gcal .cal-day .d { align-self: center; width: 100%; padding: 2px 0 1px; text-align: center; }
+html .booking-cal .chip { text-align: left; padding: 4px 8px; }
+html .booking-cal .more { padding: 2px 0 1px; }
+html .chip-declined { --c: var(--c-declined); }
+html .chip-cancelled { --c: var(--c-cancelled); }
+html .lg-declined { background: var(--c-declined); }
+html .lg-cancelled { background: var(--c-cancelled); }
+
+/* Dialogue and record text never touches the edges. */
+html dialog.modal, html .modal { padding: 28px 30px; }
+html .dialog-intro, html .day-results, html .day-modal #dayModalBody { padding: 12px 6px 6px; }
+html body.guest dialog.availability-modal .dialog-intro { padding: 0 6px 10px; }
+html body.guest dialog.availability-modal .day-results { padding: 16px 8px 10px !important; }
+html .card-head, html .page-head, html .filters { padding-left: 4px; padding-right: 4px; }
+html .table th, html .table td { padding: 12px 14px; }
+html .alert-body { padding: 2px 4px; }
+html .alert .x, html .modal-x { display: none !important; }
+
+/* Booking history bubbles: number first, short description underneath. */
+html .history-bubbles {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 12px; margin: 14px 0 18px;
+}
+html .history-bubble {
+  --bubble-c: var(--primary);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 96px; padding: 14px 10px; border-radius: 24px;
+  border: 1px solid var(--glass-border) !important; color: var(--text);
+  background: linear-gradient(145deg, var(--glass-strong), var(--glass)) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  box-shadow: var(--glass-shadow), var(--glass-hi) !important;
+  text-decoration: none; transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+html .history-bubble::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; margin-bottom: 8px;
+  background: var(--bubble-c); box-shadow: 0 0 10px var(--bubble-c);
+}
+html .history-bubble b { font-size: 1.65rem; line-height: 1; }
+html .history-bubble small {
+  margin-top: 7px; color: var(--muted); font-size: .72rem; line-height: 1.25; text-align: center;
+}
+html .history-bubble:hover { transform: translateY(-3px); border-color: var(--primary) !important; }
+html .history-bubble.active {
+  transform: translateY(-2px); border-color: var(--primary) !important;
+  box-shadow: 0 14px 30px -14px rgba(24, 119, 173, .72), var(--glass-hi) !important;
+}
+html .receipt-attachment {
+  margin-top: 14px; padding: 12px; border-radius: 14px;
+  border: 1px dashed var(--glass-border); background: rgba(255, 255, 255, .35);
+}
+html[data-theme="dark"] .receipt-attachment { background: rgba(9, 26, 45, .35); }
+html .receipt-attachment img {
+  display: block; max-width: 100%; max-height: 280px; margin-top: 8px;
+  object-fit: contain; border-radius: 10px; background: #fff;
+}
+html .bubble-pending { --bubble-c: var(--c-pending); }
+html .bubble-confirmed { --bubble-c: var(--c-confirmed); }
+html .bubble-declined { --bubble-c: var(--c-declined); }
+html .bubble-cancelled { --bubble-c: var(--c-cancelled); }
+html .bubble-checked-in { --bubble-c: var(--c-checked-in); }
+html .bubble-checked-out { --bubble-c: var(--c-checked-out); }
+
 html.home-fixed body.guest .home-stage .gcal { flex: 1 1 auto; }
+html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 5px 4px !important; }
+@media (max-height: 680px) {
+  html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 3px 2px !important; }
+}
 html.home-fixed body.guest .home-stage .gcal .cal-grid {
   max-height: none !important;
   grid-auto-rows: minmax(0, 1fr) !important;

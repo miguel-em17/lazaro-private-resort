@@ -94,9 +94,10 @@ check('Both in-place panels are present',
       'data-history-panel="history"' in hub and 'data-history-panel="activity"' in hub and
       'data-history-hub' in hub)
 
-check('Compact controls from both original pages remain',
-      'View All Bookings' in hub and 'Show Activity Logs' in hub and
-      'Total actions' in hub and 'All bookings' in hub)
+check('Booking records open by default as status bubbles',
+      'View All Bookings' not in hub and 'history-bubbles' in hub and
+      'name="show" value="1"' in hub and 'All bookings' in hub and
+      'Show Activity Logs' in hub and 'Total actions' in hub)
 
 check('Activity tab is active server-side when requested',
       '<section class="hist-panel hidden" data-history-panel="history"' in hub_activity and

@@ -26,10 +26,7 @@
 </main>
 
 <dialog class="modal availability-modal" id="availabilityDialog" aria-labelledby="availDialogTitle">
-  <div class="row between wrap">
-    <div><p class="eyebrow">Check availability</p><h3 id="availDialogTitle">Available rooms</h3></div>
-    <button class="icon-btn" type="button" data-close-dialog aria-label="Close availability results">&times;</button>
-  </div>
+  <div class="dialog-intro"><p class="eyebrow">Check availability</p><h3 id="availDialogTitle">Available rooms</h3></div>
   <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date to see the available rooms, cottages and villas.</p></div>
   <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button></div>
 </dialog>

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS receipts (
     guest_email TEXT DEFAULT '',
     guest_phone TEXT DEFAULT '',
     reference TEXT DEFAULT '',
+    reference_image TEXT DEFAULT '',
     accommodation TEXT DEFAULT '',
     checkin TEXT DEFAULT '',
     checkout TEXT DEFAULT '',
@@ -192,6 +193,8 @@ def migrate(conn):
     """Add all enhancement structures. Safe to run repeatedly."""
     conn.executescript(SCHEMA)
     _add_column(conn, 'payments', 'idempotency_key', "TEXT DEFAULT ''")
+    _add_column(conn, 'payments', 'reference_image', "TEXT DEFAULT ''")
+    _add_column(conn, 'receipts', 'reference_image', "TEXT DEFAULT ''")
     _add_column(conn, 'users', 'can_inventory', 'INTEGER DEFAULT 0')
     conn.executescript(INDEXES)
     conn.executescript(TRIGGERS)
@@ -368,15 +371,16 @@ def generate_receipt(payment_id, conn=None):
     u = _user()
     cur = conn.execute(
         '''INSERT INTO receipts(receipt_no,payment_id,reservation_id,guest_name,guest_email,guest_phone,
-              reference,accommodation,checkin,checkout,booking_type,guests_count,total_amount,amount_paid,
+              reference,reference_image,accommodation,checkin,checkout,booking_type,guests_count,total_amount,amount_paid,
               balance,payment_status,payment_date,payment_method,resort_name,resort_address,resort_phone,
               resort_email,issued_at,issued_by)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
         (receipt_number(conn), payment_id, row['reservation_id'], row['guest_name'], row['guest_email'],
-         row['guest_phone'], row['reference'], row['accommodation'], row['checkin'], row['checkout'],
-         row['booking_type'], row['guests_count'], round(float(row['booking_amount']), 2),
-         round(float(row['amount']), 2), round(balance, 2), payment_status, row['payment_date'],
-         row['method'], row['resort_name'] or 'Lazaro Private Resort', row['resort_address'] or '',
+         row['guest_phone'], row['reference'], row['reference_image'] or '', row['accommodation'],
+         row['checkin'], row['checkout'], row['booking_type'], row['guests_count'],
+         round(float(row['booking_amount']), 2), round(float(row['amount']), 2), round(balance, 2),
+         payment_status, row['payment_date'], row['method'],
+         row['resort_name'] or 'Lazaro Private Resort', row['resort_address'] or '',
          row['resort_phone'] or '', row['resort_email'] or '', lz.now(), u['id'] if u else None))
     audit('Generated receipt', 'payment', payment_id, 'Receipt for {} / {}'.format(row['reference'], row['method']))
     return cur.lastrowid
@@ -649,7 +653,9 @@ def booking_history():
     summary = {'total': conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0]}
     for st in lz.STATUSES:
         summary[st] = conn.execute('SELECT COUNT(*) FROM reservations WHERE status=?', (st,)).fetchone()[0]
-    show = request.args.get('show') == '1'
+    # Records are visible by default. The show flag is kept for old bookmarked
+    # URLs and for callers that intentionally pass show=0.
+    show = request.args.get('show', '1') == '1'
     rows, page = [], {}
     if show:
         where, params = ['1=1'], []
@@ -675,9 +681,22 @@ def booking_history():
     tab = request.args.get('tab', 'history')
     if tab not in ('history', 'activity') or (tab == 'activity' and not can_activity):
         tab = 'history'
+    def bubble_url(status=''):
+        params = {'show': '1', 'tab': 'history'}
+        for key in ('q', 'from', 'to'):
+            value = request.args.get(key, '')
+            if value:
+                params[key] = value
+        if request.args.get('ashow') == '1':
+            params['ashow'] = '1'
+        if status:
+            params['status'] = status
+        return url_for('enh.booking_history', **params)
+
     ctx = {'summary': summary, 'rows': rows, 'page': page, 'show': show,
            'statuses': lz.STATUSES, 'labels': STATUS_LABELS, 'f': request.args,
-           'tab': tab, 'can_activity': can_activity}
+           'tab': tab, 'can_activity': can_activity,
+           'bubble_url': bubble_url}
     if can_activity:
         act = activity_context(request.args, show_key='ashow')
         ctx.update({'activity_summary': act['summary'], 'activity_rows': act['rows'],

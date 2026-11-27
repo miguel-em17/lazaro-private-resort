@@ -100,7 +100,7 @@
   </header>
 
   <main class="page-content" id="main">
-    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}"><span class="alert-body">{{ m }}</span><button class="x" type="button" aria-label="Dismiss">&times;</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}"><span class="alert-body">{{ m }}</span></div>{% endfor %}</div>{% endif %}{% endwith %}
     {% block content %}{% endblock %}
   </main>
 </div>

@@ -44,6 +44,7 @@
     <div class="grand"><span>Balance as of this receipt</span><b>{{ current_balance|peso }}</b></div>
   </div>
   <p class="mt-2"><b>Status:</b> {{ r.payment_status }}</p>
+  {% if r.reference_image %}<div class="receipt-attachment"><small class="muted">Receipt / reference image</small><img src="{{ static_v('uploads/' + r.reference_image) }}" alt="Attached receipt or reference image" loading="lazy"></div>{% endif %}
   <div class="receipt-foot">This receipt documents a verified payment received by {{ r.resort_name or 'the resort' }}. It is not a tax invoice unless separately stated. Generated automatically from the resort’s booking and payment records.</div>
 </div>
 {% if printable %}<script>window.addEventListener('load',function(){window.print();});</script>{% endif %}

@@ -104,7 +104,7 @@ app.config.update(
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 try:
     APP_TZ = ZoneInfo('Asia/Manila')
 except ZoneInfoNotFoundError:
@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS resort (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT
 CREATE TABLE IF NOT EXISTS accommodations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL DEFAULT 0, price_unit TEXT NOT NULL DEFAULT 'per booking', capacity INTEGER NOT NULL DEFAULT 1, amenities TEXT DEFAULT '', image TEXT DEFAULT '', active INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'Available', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, facebook TEXT DEFAULT '', created_at TEXT NOT NULL, UNIQUE(email, phone));
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', reference_image TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY, recipient_id INTEGER REFERENCES users(id), category TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), target_type TEXT NOT NULL, target_id INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,target_type,target_id));
@@ -1038,7 +1038,9 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
     first, last = month_bounds(month_value)
     grid_start = first - timedelta(days=first.weekday())
     grid_end = last + timedelta(days=6 - last.weekday())
-    statuses = LIVE + (('Checked-out',) if staff else ())
+    # Owner/staff need every booking on the calendar, including rejected and
+    # cancelled requests. Guests keep the availability-safe live statuses only.
+    statuses = tuple(STATUSES) if staff else LIVE
     sql = f"""SELECT r.id,r.reference,r.checkin,r.checkout,{STAY_END_SQL} stay_end,r.booking_type,r.guests_count,r.status,r.accommodation_id,
         g.name guest_name,g.phone guest_phone,a.name accommodation FROM reservations r
         JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id
@@ -2045,6 +2047,30 @@ def maintenance_update(mid):
 # --------------------------------------------------------------------------
 # Payments
 # --------------------------------------------------------------------------
+def reference_image_ext(file):
+    """Return a safe extension only for a real PNG/JPEG/WEBP upload."""
+    if not file or not file.filename or '.' not in file.filename:
+        return ''
+    ext = file.filename.rsplit('.', 1)[-1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return ''
+    head = file.stream.read(16)
+    file.stream.seek(0)
+    if ext == 'png':
+        valid = head.startswith(b'\x89PNG\r\n\x1a\n')
+    elif ext in ('jpg', 'jpeg'):
+        valid = head.startswith(b'\xff\xd8\xff')
+    else:
+        valid = head[:4] == b'RIFF' and head[8:12] == b'WEBP'
+    return ext if valid else ''
+
+
+def save_reference_image(file, ext):
+    name = 'ref-' + secrets.token_hex(10) + '.' + ext
+    file.save(os.path.join(UPLOAD_DIR, name))
+    return name
+
+
 @app.route('/payments', methods=['GET', 'POST'])
 @login_required
 @perm_required('payments')
@@ -2067,6 +2093,11 @@ def payments():
         except ValueError:
             pdate_ = today().isoformat()
         note = request.form.get('reference_note', '')[:150]
+        image_file = request.files.get('reference_image')
+        image_ext = reference_image_ext(image_file)
+        if image_file and image_file.filename and not image_ext:
+            flash('Receipt / reference image must be a PNG, JPG or WEBP file.', 'danger')
+            return redirect(back)
         nonce = (request.form.get('payment_nonce') or '').strip()
         if nonce and nonce != session.get('payment_nonce'):
             flash('This payment form expired. Refresh the page and try again.', 'warning')
@@ -2086,12 +2117,19 @@ def payments():
             elif amount <= 0 or amount > max(0, r['amount'] - paid) + 0.001:
                 flash('Payment amount must be positive and cannot exceed the remaining balance.', 'danger')
             else:
+                reference_image = save_reference_image(image_file, image_ext) if image_ext else ''
                 try:
                     payment_id = c.execute(
-                        '''INSERT INTO payments(reservation_id,amount,method,reference_note,payment_date,status,verified_by,created_at,idempotency_key)
-                           VALUES(?,?,?,?,?,?,?,?,?)''',
-                        (rid, amount, method, note, pdate_, 'Verified', current_user()['id'], now(), idem)).lastrowid
+                        '''INSERT INTO payments(reservation_id,amount,method,reference_note,reference_image,payment_date,status,verified_by,created_at,idempotency_key)
+                           VALUES(?,?,?,?,?,?,?,?,?,?)''',
+                        (rid, amount, method, note, reference_image, pdate_, 'Verified',
+                         current_user()['id'], now(), idem)).lastrowid
                 except sqlite3.IntegrityError:
+                    if reference_image:
+                        try:
+                            os.remove(os.path.join(UPLOAD_DIR, reference_image))
+                        except OSError:
+                            pass
                     flash('This payment was already recorded. No duplicate was added.', 'warning')
             if payment_id:
                 enhance.generate_receipt(payment_id, c)

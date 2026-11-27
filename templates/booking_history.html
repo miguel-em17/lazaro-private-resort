@@ -10,14 +10,13 @@
 
 <div data-history-hub>
   <section class="hist-panel{% if tab!='history' %} hidden{% endif %}" data-history-panel="history" aria-label="Booking history">
-    <div class="page-head compact"><div><p class="eyebrow">Reservations</p><h2>Booking history</h2><p>A compact overview first; full records load only after you choose to view them.</p></div></div>
-    <div class="summary-grid">
-      <div class="summary-card"><small>All bookings</small><b>{{ summary.total }}</b></div>
-      {% for st in statuses %}<div class="summary-card"><small>{{ status_label(st) }}</small><b>{{ summary[st] }}</b></div>{% endfor %}
+    <div class="page-head compact"><div><p class="eyebrow">Reservations</p><h2>Booking history</h2><p>Every booking is shown below. Tap a bubble to focus one status.</p></div></div>
+    <div class="history-bubbles" role="group" aria-label="Booking status filters">
+      <a class="history-bubble{% if not f.get('status') %} active{% endif %}" href="{{ bubble_url() }}" aria-pressed="{{ 'true' if not f.get('status') else 'false' }}"><b>{{ summary.total }}</b><small>All bookings</small></a>
+      {% for st in statuses %}<a class="history-bubble bubble-{{ st|slug }}"{% if f.get('status')==st %} active{% endif %} href="{{ bubble_url(st) }}" aria-pressed="{{ 'true' if f.get('status')==st else 'false' }}"><b>{{ summary[st] }}</b><small>{{ status_label(st) }}</small></a>{% endfor %}
     </div>
-    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1, ashow=1 if activity_show else None, tab='history') }}">View All Bookings</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', ashow=1 if activity_show else None, tab='history') }}">Hide records</a>{% endif %}</div>
     {% if show %}
-    <section class="card">
+    <section class="card history-records">
       <form class="filters" method="get"><input type="hidden" name="show" value="1"><input type="hidden" name="tab" value="history">
         <div class="field wide"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.get('q','') }}" placeholder="Reference, guest or accommodation"></div>
         <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.get('status')==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>

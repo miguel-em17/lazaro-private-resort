@@ -194,12 +194,15 @@ check('7. Calendar month navigation works', owner.get('/dashboard?month=2027-02'
 check('7. Search by guest name', 'Juan Dela Cruz' in owner.get('/reservations?q=Juan').get_data(as_text=True))
 check('7. Filter by status', 'Declined' in owner.get('/reservations?status=Declined').get_data(as_text=True))
 check('7. Booked dates marked on calendar', ('s-partial' in (pg := owner.get(f'/dashboard?month={D(10)[:7]}&acc={VILLA}').get_data(as_text=True)) or 's-booked' in pg))
+check('7. Owner calendar exposes every booking status', 'lg-declined' in html and 'lg-cancelled' in html)
 check('7. Detail page loads', owner.get(f'/reservation/{rid1}').status_code == 200)
 post(owner, f'/reservation/{rid1}/checkin', {}); post(owner, f'/reservation/{rid1}/checkout', {})
 check('7. Check-in then check-out flow', conn.execute('SELECT status FROM reservations WHERE id=?', (rid1,)).fetchone()[0] == 'Checked-out')
 rid2 = conn.execute('SELECT id FROM reservations WHERE reference=?', (ref2,)).fetchone()[0]
 post(owner, f'/reservation/{rid2}/confirm', {}); post(owner, f'/reservation/{rid2}/cancel', {'reason': 'Guest request'})
 check('7. Cancel confirmed reservation', conn.execute('SELECT status FROM reservations WHERE id=?', (rid2,)).fetchone()[0] == 'Cancelled')
+all_status_cal = owner.get(f'/dashboard?month={D(10)[:7]}').get_data(as_text=True)
+check('7. Rejected and cancelled bookings appear in owner calendar', 'Declined' in all_status_cal and 'Cancelled' in all_status_cal)
 check('7. Invalid transition refused', post(owner, f'/reservation/{rid2}/checkin', {}, follow_redirects=True).status_code == 200 and conn.execute('SELECT status FROM reservations WHERE id=?', (rid2,)).fetchone()[0] == 'Cancelled')
 # payments
 rid4 = conn.execute("SELECT id FROM reservations WHERE status='Pending' LIMIT 1").fetchone()[0]

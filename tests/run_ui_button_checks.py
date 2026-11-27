@@ -3,6 +3,7 @@
 Uses a throwaway copy of the live DB. Never writes to lazaro_resort.db.
 Run: python tests/run_ui_button_checks.py
 """
+import io
 import os
 import pathlib
 import re
@@ -62,6 +63,7 @@ conn.execute('''INSERT INTO receipts
               1500, 1500, 0, 'Verified', today, 'Cash', 'Lazaro Private Resort', 'Address',
               '', '', today + ' 12:05:00', OWNER_ID))
 RECEIPT_ID = conn.execute('SELECT last_insert_rowid()').fetchone()[0]
+conn.execute('UPDATE receipts SET reference_image=? WHERE id=?', ('ui-fixture-reference.png', RECEIPT_ID))
 conn.commit()
 SAMPLES = {
     'Whole Resort': '₱20,000.00',
@@ -161,6 +163,11 @@ check('Guest Home action buttons have JS hooks',
                               'id="contactDialog"', 'data-close-dialog')),
       {x: (x in home) for x in ('data-check-availability', 'data-date=',
                                'id="contactDialog"', 'data-close-dialog')})
+
+availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
+check('Availability dialog has one Close control and no top X',
+      '&times;' not in availability_dialog and 'Close availability results' not in availability_dialog and
+      availability_dialog.count('>Close<') == 1 and 'data-close-dialog' in availability_dialog)
 
 check('Real room options appear with prices on /rooms',
       all(name in rooms and price in rooms for name, price in SAMPLES.items()))
@@ -287,6 +294,22 @@ check('Refund panel Record refund button is present',
 check('Receipt view has a live print button',
       'onclick="window.print()"' in receipt and '>Print receipt<' in receipt and
       '>Printable view<' in receipt)
+
+check('Payment form accepts an optional receipt/reference image',
+      'enctype="multipart/form-data"' in hub and 'name="reference_image"' in hub and
+      '(optional)' in hub)
+
+check('Receipt displays an attached reference image',
+      'receipt-attachment' in receipt and 'ui-fixture-reference.png' in receipt)
+
+
+class _PngUpload:
+    filename = 'proof.png'
+    stream = io.BytesIO(b'\x89PNG\r\n\x1a\n' + b'fixture')
+
+
+check('Reference image helper accepts a real PNG signature',
+      lz.reference_image_ext(_PngUpload()) == 'png')
 
 check('Printable receipt auto-opens print dialog',
       'data-auto-print="1"' in printable and 'window.print()' in printable)
