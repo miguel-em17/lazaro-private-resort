@@ -144,6 +144,17 @@ for tag in re.findall(r'<button\b[^>]*>', owner_page, flags=re.I):
         dead.append(tag[:100])
 check('No actionless buttons on the analytics dashboard', not dead, dead)
 
+glass = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
+check('Analytics cards, tiles, charts and panels have no box styling',
+      'html .analytics-page .card,' in glass and
+      'html .analytics-page .analytics-tile,' in glass and
+      'html .analytics-page .chart-box,' in glass and
+      'html .analytics-page .analytics-detail-panel,' in glass and
+      'html dialog.analytics-detail {' in glass and
+      'background: none !important;' in glass and
+      'border: 0 !important;' in glass and
+      'box-shadow: none !important;' in glass)
+
 print('%d/%d analytics checks passed' % (sum(results), len(results)))
 if not all(results):
     raise SystemExit(1)
