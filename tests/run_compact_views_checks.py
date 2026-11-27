@@ -84,6 +84,7 @@ staff = client(STAFF_ID)
 anon = lz.app.test_client()
 js = (ROOT / 'static' / 'guest.js').read_text(encoding='utf-8')
 css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')
+glass = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 home = html(anon, '/')
 hub_default = html(owner, '/booking-history?ashow=1&tab=activity')
 hub_old = html(owner, '/booking-history?ashow=1&tab=activity&month=' + OLD_MONTH)
@@ -156,6 +157,10 @@ check('Expanded month grid uses the space below without scrolling',
       'html.home-fixed body.guest .home-stage .gcal .legend{display:none}' in css and
       '@media(max-width:860px)' not in css and
       'grid-template-areas:"hero" "cal"' not in css)
+
+check('Calendar date numbers are vertically centred with even space',
+      'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass and
+      'html .gcal .cal-day .d { align-self: center; width: 100%; padding: 2px 0 1px; text-align: center; }' in glass)
 
 check('Book Now stays on one line in the resort display font',
       '<h2 id="availTitle">Book Now</h2>' in home and

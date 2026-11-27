@@ -229,6 +229,8 @@ html .bubble-checked-out { --bubble-c: var(--c-checked-out); }
 
 html.home-fixed body.guest .home-stage .gcal { flex: 1 1 auto; }
 html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 5px 4px !important; }
+/* Keep the date number (and its short status) centred with even breathing room. */
+html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }
 @media (max-height: 680px) {
   html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 3px 2px !important; }
 }
