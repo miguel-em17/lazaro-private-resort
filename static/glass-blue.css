@@ -21,16 +21,38 @@ html[data-theme="dark"] {
   --glass-blur: 20px;
 }
 
-/* ---- glass surfaces ---- */
+/* ---- glass surfaces (every page: owner dashboard + guest pages) ---- */
 html .card, html .home-cal, html .glass, html .sidebar, html .topbar,
 html .g-nav, html .panel, html .section, html .room-card, html .day-results,
 html .booking-cal, html .room-filters, html .filters,
-html dialog.modal, html .modal, html .datepicker {
+html dialog.modal, html .modal, html .datepicker,
+html .auth-card, html .stat, html .table-wrap, html .summary-box,
+html .summary-card, html .chart-box, html .analytics-tile,
+html .analytics-detail-panel, html .pay-panel, html .menu,
+html .np-list, html .np-item, html .nf-group, html .nf-card,
+html .track-card, html .track-side, html .stay-body, html .stay-avail,
+html .rd-facts, html .rd-booking-wrap, html .receipt-sheet,
+html .issue, html .alert, html .empty, html .field {
   background: linear-gradient(145deg, var(--glass-strong), var(--glass)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(155%) !important;
   border: 1px solid var(--glass-border) !important;
   box-shadow: var(--glass-shadow), var(--glass-hi) !important;
+}
+/* Unread notifications keep their gold cue, now in glass form. */
+html .nf-card.unread {
+  background: linear-gradient(100deg, rgba(217, 167, 74, .18), transparent 65%),
+              linear-gradient(145deg, var(--glass-strong), var(--glass)) !important;
+  border-color: rgba(217, 167, 74, .42) !important;
+}
+/* Printing a receipt must stay plain white and readable. */
+@media print {
+  html .receipt-sheet, html .receipt-sheet * {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
 }
 html .hero-inner .hero-card {
   background: none !important;
@@ -54,6 +76,24 @@ html .input, html .select, html textarea.input, html .field input {
 html .input:focus, html .select:focus, html textarea.input:focus {
   box-shadow: 0 0 0 3px rgba(24, 119, 173, .18), var(--glass-hi);
 }
+
+/* Small elements keep their own colors but still sit on glass. */
+html .badge, html .tag, html .chip-btn, html .stat-ic, html .ic-badge,
+html .detail-list > div, html .timeline li, html .note, html .hint {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  border-color: var(--glass-border) !important;
+}
+/* Tables: translucent headers and a blue-tinted hover on glass rows. */
+html .table { border-color: var(--glass-border) !important; }
+html .table th {
+  background: rgba(255, 255, 255, .42) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  border-bottom-color: var(--glass-border) !important;
+}
+html[data-theme="dark"] .table th { background: rgba(9, 26, 45, .52) !important; }
+html .table tbody tr:hover { background: rgba(24, 119, 173, .10) !important; }
 
 /* ---- controls: tactile motion ---- */
 html .btn, html .icon-btn, html .cal-btn, html .sb-toggle {
@@ -121,6 +161,8 @@ html body.guest .home-stage > .hero { animation: az-rise .55s ease both; }
 html body.guest .home-stage > .home-cal { animation: az-rise .55s .10s ease both; }
 html .topbar, html .g-nav { animation: az-rise .45s ease both; }
 html .hero-slide.on { animation: az-zoom 14s ease-out both; }
+html .page-content > .card, html .summary-card, html .analytics-tile,
+html .stat, html .table-wrap { animation: az-rise .48s ease both; }
 
 @media (prefers-reduced-motion: reduce) {
   html *, html *::before, html *::after {
