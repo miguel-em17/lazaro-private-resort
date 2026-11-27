@@ -3,6 +3,7 @@
 Run from the project folder:   python tests/run_checks.py
 Uses a throw-away database (your real lazaro_resort.db is never touched).
 """
+import io
 import os, re, shutil, sys, tempfile
 from datetime import date, timedelta
 
@@ -20,13 +21,18 @@ INSERT INTO maintenance(reference,facility,category,description,status,reported_
 """)
 _c.commit(); _c.close()
 os.environ['LAZARO_DB'] = db_copy
+os.environ['EMAIL_PROVIDER'] = 'smtp'
+os.environ['MAIL_SERVER'] = ''
+os.environ['MAIL_USERNAME'] = ''
+os.environ['MAIL_PASSWORD'] = ''
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app as lz  # noqa: E402
 
 results = []
 def check(name, cond, extra=''):
     results.append((name, bool(cond)))
-    print(('PASS  ' if cond else 'FAIL  ') + name + (f'   [{extra}]' if extra and not cond else ''))
+    detail = '' if cond or not extra else str(extra).encode('ascii', 'backslashreplace').decode('ascii')
+    print(('PASS  ' if cond else 'FAIL  ') + name + (f'   [{detail}]' if detail else ''))
 
 TOKEN = 'testtoken'
 def client():
@@ -97,6 +103,17 @@ r = post(guest, '/book', booking(phone='12345'))
 check('2. Bad phone rejected', r.status_code == 422 and '11-digit' in r.get_data(as_text=True))
 r = post(guest, '/book', booking(guests='999'))
 check('2. Over-capacity guests rejected', r.status_code == 422 and 'up to 20 guests' in r.get_data(as_text=True))
+for bad_count in ('0', '-5', 'abc', '9' * 400):
+    r = post(guest, '/book', booking(guests=bad_count))
+    html_bad = r.get_data(as_text=True)
+    check(f'2. Invalid guest count {bad_count[:12]!r} is rejected without a crash',
+          r.status_code == 422 and 'Number of guests' in html_bad, r.status_code)
+api_cap = guest.get(f'/api/availability?accommodation_id={VILLA}&checkin={D(10)}&checkout={D(12)}&guests=21').get_json()
+check('2. Availability API refuses guests above capacity', api_cap.get('available') is False and api_cap.get('state') == 'capacity', api_cap)
+api_huge = guest.get(f'/api/availability?accommodation_id={CABANA}&checkin={D(5)}&checkout={D(6)}&guests={"9" * 400}').get_json()
+check('2. Huge guest count returns JSON, not a 500', isinstance(api_huge, dict) and api_huge.get('state') in ('invalid', 'capacity'), api_huge)
+api_zero = guest.get(f'/api/availability?accommodation_id={VILLA}&checkin={D(10)}&checkout={D(12)}&guests=0').get_json()
+check('2. Zero guests returns an invalid-state quote', api_zero.get('state') == 'invalid' and api_zero.get('available') is False, api_zero)
 r = post(guest, '/book', booking(agree=''))
 check('2. Terms must be accepted', r.status_code == 422)
 
@@ -312,8 +329,104 @@ check('10. Owner DB backup works', post(owner, '/settings', {'action': 'backup'}
 for url in ('/notifications', '/profile', '/settings', '/maintenance', '/staff', '/admin/accommodations', '/activity', '/payments', '/reports'):
     check(f'10. Owner page {url} loads', owner.get(url).status_code == 200)
 check('10. Notifications mark-all-read', post(owner, '/notifications', {'action': 'all'}).status_code == 302)
+original_save_image = lz.save_image
+lz.save_image = lambda upload: 'test-payment-qr.png'  # keep test uploads out of static/uploads
+try:
+    profile_post = post(owner, '/profile', {'action': 'resort', 'name': 'Lazaro Private Resort', 'bank_name': 'Test Bank',
+                                           'bank_account_number': '1234567890', 'gcash_number': '09171234567',
+                                           'payment_instructions': 'Pay after confirmation.',
+                                           'payment_qr': (io.BytesIO(b'fake-qr'), 'qr.png')})
+finally:
+    lz.save_image = original_save_image
+resort_saved = conn.execute('SELECT bank_name,bank_account_number,gcash_number,payment_qr,payment_instructions FROM resort WHERE id=1').fetchone()
+check('10. Owner-configurable payment details are saved', profile_post.status_code == 302 and
+      resort_saved['bank_name'] == 'Test Bank' and resort_saved['bank_account_number'] == '1234567890' and
+      resort_saved['gcash_number'] == '09171234567' and resort_saved['payment_qr'] == 'test-payment-qr.png', tuple(resort_saved))
+res_page = owner.get('/reservations').get_data(as_text=True)
+check('10. Reservations shows Pay through with bank, QR, GCash and Cash',
+      'Pay through:' in res_page and 'Test Bank' in res_page and '1234567890' in res_page and
+      '09171234567' in res_page and 'uploads/test-payment-qr.png' in res_page and '<b>Cash</b>' in res_page)
+conf_page = guest.get('/booking/' + ref).get_data(as_text=True)
+check('10. Guest confirmation shows the same pay-through options',
+      'Pay through:' in conf_page and '1234567890' in conf_page and '09171234567' in conf_page and
+      'uploads/test-payment-qr.png' in conf_page and '<b>Cash</b>' in conf_page)
+captured_mail = []
+original_booking_email = lz.send_email
+try:
+    lz.send_email = lambda to, subject, body: (captured_mail.append(body), True)[1]
+    with lz.app.app_context():
+        lz.send_booking_emails(ref)
+finally:
+    lz.send_email = original_booking_email
+booking_mail = '\n'.join(captured_mail)
+check('10. Booking email body carries the configured pay-through details',
+      'Pay through: Cash' in booking_mail and 'Test Bank' in booking_mail and
+      '1234567890' in booking_mail and '09171234567' in booking_mail and
+      'Bank QR code' in booking_mail and 'Pay after confirmation.' in booking_mail,
+      booking_mail[-240:])
+check('10. Payments can record a GCash payment', post(owner, '/payments', {'reservation_id': rid4, 'amount': '1', 'method': 'GCash'}).status_code == 302 and
+      conn.execute("SELECT COUNT(*) FROM payments WHERE method='GCash'").fetchone()[0] == 1)
+del_acc = conn.execute("SELECT id,name FROM accommodations WHERE active=1 AND name<>'Whole Resort' ORDER BY id LIMIT 1").fetchone()
+acc_page = owner.get('/admin/accommodations').get_data(as_text=True)
+check('10. Accommodation list has a delete button with a confirmation',
+      'data-confirm="Delete ' + del_acc['name'] in acc_page and 'action" value="delete"' in acc_page and 'btn-danger' in acc_page)
+res_before_delete = conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0]
+r = post(owner, '/admin/accommodations', {'action': 'delete', 'id': str(del_acc['id'])})
+check('10. Delete deactivates the accommodation',
+      r.status_code == 302 and conn.execute('SELECT active FROM accommodations WHERE id=?', (del_acc['id'],)).fetchone()[0] == 0)
+check('10. Deleted accommodation disappears from the guest room list',
+      del_acc['name'] not in guest.get('/rooms').get_data(as_text=True), del_acc['name'])
+check('10. Delete keeps existing reservations',
+      conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0] == res_before_delete)
+check('10. Delete is reversible in the owner edit form',
+      'value="' + str(del_acc['id']) + '"' in owner.get('/admin/accommodations?edit=' + str(del_acc['id'])).get_data(as_text=True))
 check('10. Logout works and blocks dashboard', post(owner, '/logout').status_code == 302 and owner.get('/dashboard').status_code == 302)
 check('10. 404 page is friendly', guest.get('/nope').status_code == 404 and 'Page not found' in guest.get('/nope').get_data(as_text=True))
+
+# ---- 11. self-service password reset (no real SMTP/network calls)
+sent = []
+original_send_email = lz.send_email
+lz.send_email = lambda to, subject, body: (sent.append((to, subject, body)), True)[1]
+try:
+    forgot = client()
+    r = post(forgot, '/forgot-password', {'email': 'owner@lazaro.local'})
+    check('11. Forgot-password link exists on the login page',
+          'forgot-password' in guest.get('/login').get_data(as_text=True))
+    check('11. Forgot password sends a neutral response',
+          r.status_code == 302 and 'If an active account exists' in forgot.get('/forgot-password').get_data(as_text=True))
+    check('11. Reset email contains a signed link and no password',
+          len(sent) == 1 and '/reset-password/' in sent[0][2] and 'NewOwner123' not in sent[0][2])
+    link_match = re.search(r'/reset-password/([A-Za-z0-9_\-\.]+)', sent[0][2])
+    check('11. Reset token was generated', bool(link_match))
+    token = link_match.group(1) if link_match else ''
+    r_unknown = post(forgot, '/forgot-password', {'email': 'nobody@example.com'})
+    check('11. Unknown email gets the same neutral response and no second email',
+          r_unknown.status_code == 302 and len(sent) == 1)
+    reset_client = client()
+    bad_link = reset_client.get('/reset-password/not-a-real-token')
+    check('11. Invalid reset link redirects to the request form',
+          bad_link.status_code == 302 and '/forgot-password' in bad_link.headers['Location'])
+    reset_page = reset_client.get('/reset-password/' + token).get_data(as_text=True)
+    check('11. Reset page accepts a valid link and shows both password fields',
+          reset_page and 'new_password' in reset_page and 'confirm_password' in reset_page)
+    weak = post(reset_client, '/reset-password/' + token, {'new_password': 'short', 'confirm_password': 'short'})
+    check('11. Short new password is rejected', weak.status_code == 200 and 'at least 8 characters' in weak.get_data(as_text=True))
+    mismatch = post(reset_client, '/reset-password/' + token, {'new_password': 'ResetOwner123!', 'confirm_password': 'Different123!'})
+    check('11. Mismatched passwords are rejected', mismatch.status_code == 200 and 'do not match' in mismatch.get_data(as_text=True))
+    done = post(reset_client, '/reset-password/' + token, {'new_password': 'ResetOwner123!', 'confirm_password': 'ResetOwner123!'})
+    check('11. Valid reset redirects to login', done.status_code == 302 and '/login' in done.headers['Location'])
+    check('11. New password works and the old one does not',
+          lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'ResetOwner123!') and
+          not lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'NewOwner123'))
+    check('11. Reset link cannot be reused',
+          reset_client.get('/reset-password/' + token).status_code == 302)
+    fresh_login = client()
+    check('11. Owner can log in with the reset password',
+          post(fresh_login, '/login', {'email': 'owner@lazaro.local', 'password': 'ResetOwner123!'}).status_code == 302)
+    check('11. Password reset is written to the audit log',
+          conn.execute("SELECT COUNT(*) FROM activity_logs WHERE action='Password reset via email'").fetchone()[0] >= 1)
+finally:
+    lz.send_email = original_send_email
 
 failed = [n for n, ok in results if not ok]
 print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')

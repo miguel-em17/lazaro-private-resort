@@ -39,7 +39,7 @@ REAL_ACCOMMODATIONS = (
         'name': 'Ground floor',
         'kind': 'Floor',
         'description': 'Ground floor with two airconditioned family rooms for 18 to 20 guests, a kubo and shared living spaces.',
-        'price': 10000.0,
+        'price': 8000.0,
         'price_unit': 'per booking',
         'capacity': 20,
         'amenities': (
@@ -56,7 +56,7 @@ REAL_ACCOMMODATIONS = (
         'name': '2nd floor',
         'kind': 'Floor',
         'description': 'Second floor with two airconditioned family rooms for up to 20 guests, plus living, dining and kitchen areas.',
-        'price': 12000.0,
+        'price': 10000.0,
         'price_unit': 'per booking',
         'capacity': 20,
         'amenities': (

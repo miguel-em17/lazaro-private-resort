@@ -1,9 +1,11 @@
-/* Guest home hero slideshow + in-place availability picker.
-   v17: clicking Check Availability or a calendar day never scrolls the page,
-   and the result list starts with only the rooms open on that date. */
+/* Guest home: half-and-half hero + calendar on one screen.
+   v20: Check Availability and calendar days open a popup with the rooms that
+   can be requested on that date; the page itself never moves. */
 (function () {
   'use strict';
-  var box = document.getElementById('dayResults'), section = document.getElementById('availability');
+  var box = document.getElementById('dayResults'),
+      section = document.getElementById('availability'),
+      dialog = document.getElementById('availabilityDialog');
   if (!box || !section) return;
   var api = box.getAttribute('data-api'), acc = box.getAttribute('data-acc'), seq = 0;
   var cells = Array.prototype.slice.call(section.querySelectorAll('button.cal-day[data-date]'));
@@ -23,7 +25,12 @@
   function pretty(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
   function isOpen(i) { return i.state === 'open' || i.state === 'pending'; }
 
+  function openDialog() {
+    if (dialog && !dialog.open && dialog.showModal) dialog.showModal();
+  }
+
   function render(d, r, showAll) {
+    openDialog();
     if (!r.ok) { box.innerHTML = '<p class="muted small">' + esc(r.message) + '</p>'; return; }
     var all = r.items || [], open = all.filter(isOpen), list = showAll ? all : open;
     var html = '<div class="day-head"><h4>' + esc(pretty(d)) + '</h4><p class="muted small">' +
@@ -34,7 +41,7 @@
         var ok = isOpen(i);
         html += '<div class="day-opt' + (ok ? '' : ' off') + '" style="--k:' + k + '"><span class="thumb">' + (i.image ? '<img src="' + esc(i.image) + '" alt="">' : '🏴') + '</span>' +
           '<span class="info"><b>' + esc(i.name) + '</b><small>' + esc(i.kind) + ' · ' + esc(i.rate) + ' ' + esc(i.unit) + ' · ' + esc(i.capacity_label || ('up to ' + i.capacity + ' guests')) + (i.state === 'pending' ? ' · pending request' : '') + (!ok && i.note ? ' · ' + esc(i.note) : '') + '</small></span>' +
-          '<a class="btn ' + (ok ? 'btn-primary ' : '') + 'btn-sm" href="' + esc(i.detail_url) + '?checkin=' + encodeURIComponent(d) + '">View Room</a></div>';
+          '<a class="btn ' + (ok ? 'btn-primary ' : '') + 'btn-sm" href="' + esc(i.detail_url) + '?checkin=' + encodeURIComponent(d) + '">' + (ok ? 'Book this room' : 'View details') + '</a></div>';
       });
       html += '</div>';
     }
@@ -59,11 +66,12 @@
     cells.forEach(function (c) { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     cell.classList.add('selected'); cell.setAttribute('aria-pressed', 'true');
     var d = cell.getAttribute('data-date'), me = ++seq;
+    openDialog();
     box.innerHTML = '<span class="day-loading"><i></i><i></i><i></i> Checking availability…</span>';
     fetch(api + '?date=' + encodeURIComponent(d) + (acc ? '&acc=' + encodeURIComponent(acc) : ''), { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (r) { if (me === seq) render(d, r, false); })
-      .catch(function () { if (me === seq) box.innerHTML = '<p class="muted small">Could not check availability right now. Please try again.</p>'; });
+      .catch(function () { if (me === seq) { openDialog(); box.innerHTML = '<p class="muted small">Could not check availability right now. Please try again.</p>'; } });
   }
 
   cells.forEach(function (c) {
@@ -75,8 +83,9 @@
 
   function startCheck() {
     var first = section.querySelector('button.cal-day.today') || cells[0];
-    section.classList.remove('flash'); void section.offsetWidth; section.classList.add('flash');
-    if (first) pick(first); else box.innerHTML = '<p class="muted small">No open dates this month. Use the arrows to check another month.</p>';
+    openDialog();
+    if (first) pick(first);
+    else box.innerHTML = '<p class="muted small">No open dates this month. Use the arrows to check another month.</p>';
   }
 
   document.querySelectorAll('[data-check-availability], .g-links a[href$="#availability"]').forEach(function (a) {

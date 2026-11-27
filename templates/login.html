@@ -28,7 +28,7 @@
     {{ pw_input('loginPassword', 'password', 'Password', 'Enter your password') }}
     <button class="btn btn-primary btn-block btn-lg" type="submit">Login</button>
   </form>
-  <p class="mt-2 mb-0 small"><a href="{{ url_for('index') }}">← Back to the guest website</a></p>
+  <p class="mt-2 mb-0 small"><a href="{{ url_for('forgot_password', next=request.args.get('next','')) }}">Forgot password?</a> · <a href="{{ url_for('index') }}">← Back to the guest website</a></p>
 </div></div>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>

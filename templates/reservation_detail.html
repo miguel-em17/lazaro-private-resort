@@ -52,6 +52,7 @@
       <div class="sum-line"><span>Booking value</span><b>{{ r.amount|peso }}</b></div>
       <div class="sum-line"><span>Verified payments</span><b>{{ paid|peso }}</b></div>
       <div class="sum-line"><span>Remaining balance</span><b>{{ balance|peso }}</b></div>
+      {% include '_pay_through.html' %}
       {% for p in payments %}<p class="small mt-1 mb-0">{{ p.amount|peso }} · {{ p.method }}<small class="sub">{{ p.payment_date|pdate }} · {{ p.status }}{% if p.verifier %} · by {{ p.verifier }}{% endif %}</small></p>{% else %}<p class="muted small mt-1">No payments recorded.</p>{% endfor %}
       {% if r.status not in ('Cancelled','Declined') and balance > 0 %}<a class="btn btn-sm mt-1" href="{{ url_for('payments', reservation_id=r.id) }}">{{ icon('wallet','ic-sm') }} Record payment</a>{% endif %}
     </section>

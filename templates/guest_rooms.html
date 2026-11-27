@@ -1,9 +1,8 @@
 {% extends 'guest_base.html' %}{% from '_macros.html' import icon %}{% from '_guest.html' import stay_card with context %}
 {% block title %}Accommodations{% endblock %}
 {% block body %}
-<div class="container section" style="padding-top:34px">
-  <div class="section-head"><div><p class="eyebrow">Accommodations</p><h2>Rooms, cottages &amp; packages</h2></div></div>
-  <form class="card filters" method="get" action="{{ url_for('guest_accommodations') }}">
+<div class="container section rooms-page" style="padding-top:14px">
+  <form class="card filters room-filters" method="get" action="{{ url_for('guest_accommodations') }}">
     <div class="field wide"><label for="rq">Search</label><input class="input" id="rq" name="q" value="{{ q }}" placeholder="Name, description or amenity"></div>
     <div class="field"><label for="rk">Type</label><select class="select" id="rk" name="kind"><option value="">All types</option>{% for k in kinds %}<option {% if kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
     <div class="field"><label for="rci">Check-in</label><input class="input" type="date" id="rci" name="checkin" min="{{ today }}" value="{{ checkin }}"></div>

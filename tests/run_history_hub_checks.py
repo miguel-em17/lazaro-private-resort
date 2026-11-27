@@ -139,6 +139,22 @@ check('Tab switching preserves scroll position',
 check('Filter forms carry their tab through reloads',
       'name="tab" value="history"' in hub_full and 'name="tab" value="activity"' in activity_full)
 
+filtered_hub = html(owner, '/booking-history?show=1&ashow=1&tab=activity&q=fixture&status=Confirmed&from=2026-01-01&to=2026-12-31&month=2026-01')
+reset_links = [u.replace('&amp;', '&') for u in
+               re.findall(r'<a[^>]*data-hub-reset[^>]*href="([^"]+)"', filtered_hub)]
+check('Reset links clear every active filter',
+      len(reset_links) == 2 and all(not any(x in u for x in ('q=', 'status=', 'from=', 'to=', 'month='))
+                                    for u in reset_links), reset_links)
+check('Reset keeps the revealed records and the correct tab',
+      any('show=1' in u and 'ashow=1' in u and 'tab=history' in u for u in reset_links) and
+      any('show=1' in u and 'ashow=1' in u and 'tab=activity' in u for u in reset_links), reset_links)
+check('Reset follows the tab selected in place',
+      "u.searchParams.set('tab', active.getAttribute('data-history-tab'))" in hub and
+      "[data-hub-reset]" in hub)
+check('Reveal buttons preserve the other panel state',
+      'ashow=1' in html(owner, '/booking-history?ashow=1&tab=history') and
+      'show=1' in html(owner, '/booking-history?show=1&tab=activity'))
+
 check('No dead buttons or anchor-buttons on the history hub',
       not dead_controls(hub) and not dead_controls(activity_full),
       {'history': dead_controls(hub), 'activity': dead_controls(activity_full)})

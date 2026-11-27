@@ -32,6 +32,10 @@
         <div class="field full"><label for="rh">Operating hours</label><input class="input" id="rh" name="hours" value="{{ site.hours }}" maxlength="120"></div>
         <div class="field full"><label for="rpo">Booking terms &amp; policies</label><textarea class="input" id="rpo" name="policies" rows="3" maxlength="2000">{{ site.policies }}</textarea></div>
         <div class="field full"><label for="rpi">Payment instructions (shown on booking confirmations)</label><textarea class="input" id="rpi" name="payment_instructions" rows="3" maxlength="1000">{{ site.payment_instructions }}</textarea></div>
+        <div class="field"><label for="rbnk">Bank name (optional)</label><input class="input" id="rbnk" name="bank_name" value="{{ site.bank_name }}" maxlength="100" placeholder="e.g. BDO"></div>
+        <div class="field"><label for="rban">Bank account number</label><input class="input" id="rban" name="bank_account_number" value="{{ site.bank_account_number }}" maxlength="80" placeholder="Shown as the account to pay through"></div>
+        <div class="field"><label for="rgcash">GCash number</label><input class="input" id="rgcash" name="gcash_number" value="{{ site.gcash_number }}" maxlength="40" placeholder="09XXXXXXXXX"></div>
+        <div class="field"><label for="rpqr">Bank QR image (JPG/PNG/WEBP)</label><input class="input" id="rpqr" type="file" name="payment_qr" accept="image/png,image/jpeg,image/webp">{% if site.payment_qr %}<div class="hint"><img src="{{ static_v('uploads/' + site.payment_qr) }}" alt="Current payment QR" style="width:96px;height:96px;object-fit:contain;background:#fff;border-radius:10px;padding:4px"> <label class="check"><input type="checkbox" name="clear_payment_qr" value="1"> Remove current QR</label></div>{% endif %}</div>
       </div>
       <button class="btn btn-primary">Save resort information</button>
     </form>

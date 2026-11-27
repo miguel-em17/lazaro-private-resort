@@ -98,7 +98,7 @@ A navigation-only pass after v15; the delivered database was not touched:
 
 Final data/content pass after v17:
 
-- **Inventory:** the six v14 sample rooms and the older *Demo Family Cottage*, *Day Tour* and *Overnight* rows were deleted. The active guest options are now exactly **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, each a flat `per booking` rate.
+- **Inventory:** the six v14 sample rooms and the older *Demo Family Cottage*, *Day Tour* and *Overnight* rows were deleted. The active guest options are now exactly **Whole Resort ₱20,000**, **Ground floor ₱8,000** and **2nd floor ₱10,000**, each a flat `per booking` rate.
 - **Whole resort:** the description states it contains the whole house, and `capacity = 0` means **No guest limit** everywhere — guest cards, detail page, booking dropdown, API quote, validation and admin list.
 - **Amenities:** the exact requested lists are stored in `lazaro_rooms.py` and displayed in full in admin **Rooms & Cottages** and on each guest room detail page. Admin amenity chips now include every requested item.
 - **Data safety:** backups were taken before each write: `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` and `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db`. Reservations tied to removed rooms were preserved and re-pointed to real rooms with internal notes and no amount rewrite. Integrity `ok`; foreign-key violations `0`.
@@ -197,7 +197,7 @@ Keep `.env` private. It is git-ignored and excluded from the delivery ZIP.
 
 ## 3. Database migration instructions
 
-The delivered `lazaro_resort.db` is already at `PRAGMA user_version = 4`. No migration is needed for a fresh extraction.
+The delivered `lazaro_resort.db` is already at `PRAGMA user_version = 5`. No migration is needed for a fresh extraction.
 
 On startup, `init_db()` applies an additive migration if it finds an existing database with `user_version < 4`:
 
@@ -451,3 +451,28 @@ Detailed evidence is in `TEST_REPORT.md` and `backups/full_system_test_report_20
 - `.env`, `instance/secret_key` and `venv/` were untracked from the local Git index and are ignored. Historical commits may still contain them; rotate secrets if the repository was shared. No history rewrite was performed.
 - The ZIP excludes local `backups/`; restore backups from the working folder before replacing a live database.
 - The duplicate nested `lazaro-private-resort/` upload directory remains in the working folder but is excluded from the ZIP and git-ignored.
+
+---
+
+## 11. Current worktree status (v19–v21, 2026-11-27)
+
+The changes below are **uncommitted** and the delivery ZIP has **not** been rebuilt. No commit, push or archive was made without explicit approval.
+
+| Area | Final state |
+|---|---|
+| Private login / reset | `/admin-access` remains canonical, `/login` is a compatibility alias. `/forgot-password` and `/reset-password` use a stateless signed link (~30 minutes), rate limits and audit records; no new table for tokens. |
+| Payment details | Owner-configurable bank name/number, bank QR, GCash number and always-on Cash. Booking emails now include the same pay-through text; asserted in `tests/run_checks.py`. |
+| Schema | `SCHEMA_VERSION = 5`; live `lazaro_resort.db` upgraded 4 → 5 with a pre-upgrade backup. `integrity_check = ok`, `foreign_key_check = []`. |
+| Guest home | One viewport, 50/50 hero/calendar, no scroll, large two-line uppercase **Book Now** letters with a gold underline in a frosted blue-glass card, full six-row grid, pop-up availability results with **Book this room** links. Adjacent-month cells in the visible grid are bookable. |
+| Booking rule | The resort is single-occupancy: one confirmed stay closes every accommodation on those dates across the calendar, day API, availability API, booking form, staff confirmation and guest confirmation. |
+| Rooms page | Oversized heading removed; filter card and room cards compacted so all three rooms fit the viewport at normal desktop widths. |
+| Rates | Whole Resort ₱20,000 (no guest limit), Ground floor ₱8,000, 2nd floor ₱10,000, all per booking. Live update backed up at `backups/lazaro_resort_before_price_update_20261127_20261127_091757.db`. |
+| Tests | 161/161 original, 63/63 enhancement, 24/24 compact views, 17/17 history hub, 15/15 analytics, 38/38 UI/button. `py_compile` and `git diff --check` clean. |
+| Browser | Local `http://localhost:5000/` focused; 1000×700 page = viewport, 42/42 cells visible, December 1 popup lists three bookable rooms, booked date reports `open: 0`, `/rooms` page height 700px, zero console errors. |
+
+### Current blockers
+
+- Public Tailscale URL is down: `tailscale status` reports logged out / `NoState` and `tailscale funnel --bg 5000` cannot apply a serve config. The local app remains healthy at `http://127.0.0.1:5000/healthz`.
+- Outbound SMTP to `smtp.gmail.com` on 587/465/443 is refused (`WinError 10061`). Booking and reset emails are generated and tested with a mocked transport but cannot be delivered from this network yet.
+- The Gmail App Password exists in Git history and in the current `.env`; rotate it before sharing the repository or archive. `.env` itself is ignored and excluded from the ZIP.
+- Confirmed non-blocking defects remain: print CSS, keyboard access in date pickers, a theme `aria-label`, and no Reset control on analytics/revenue filters.

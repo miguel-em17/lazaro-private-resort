@@ -320,3 +320,34 @@ Final user-requested pass: six priced sample rooms, a working receipt print acti
 - **FAILED** — none.
 - **BLOCKED / NOT TESTED** — unchanged from above; no real SMTP, Safari/Firefox, physical mobile, restricted-network CDN, high-load or production deployment testing.
 
+---
+
+## v19–v21 final verification (2026-11-27)
+
+Executed against throwaway copies of the live database. The live DB was written only for the explicitly requested price correction, after a timestamped backup; all automated suites used temporary copies.
+
+| Check | Command / method | Result |
+|---|---|---|
+| Python syntax + whitespace | `python -m py_compile app.py lazaro_rooms.py tests/*.py` and `git diff --check` | **PASSED** |
+| Original regression suite | `python tests/run_checks.py` | **PASSED — 161/161** (new assertion verifies the pay-through booking-email body includes Cash, bank, QR text, GCash and instructions) |
+| Enhancement suite | `python tests/run_enhancement_checks.py` | **PASSED — 63/63** |
+| Compact views suite | `python tests/run_compact_views_checks.py` | **PASSED — 24/24** (new checks for expanded grid CSS, two-line uppercase Book Now letters with gold underline, tightened header gap, short-viewport grid cap, glass surface, adjacent-month buttons, compact rooms page, resort-wide blocking and rejected cross-room booking) |
+| History hub suite | `python tests/run_history_hub_checks.py` | **PASSED — 17/17** |
+| Analytics suite | `python tests/run_analytics_checks.py` | **PASSED — 15/15** |
+| UI/button + catalog suite | `python tests/run_ui_button_checks.py` | **PASSED — 38/38** (now asserts ₱8,000 / ₱10,000 rates) |
+| Live DB migration | import `app` on real DB | **PASSED** — `user_version` 4 → 5 with backup; payment columns present; `integrity_check = ok`; `foreign_key_check = []` |
+| Price change safety | `backups/lazaro_resort_before_price_update_20261127_20261127_091757.db` | **PASSED** — backup before write; Ground floor 10000 → 8000, 2nd floor 12000 → 10000; integrity `ok`, FK `[]` |
+| Live DB after all changes | SHA-256 | `1F288FDF782198299DA377B9EF4E8E29BDE75EA3C2C345D5426B44A3839CF9B4` |
+| Guest home browser check | Chromium at `http://localhost:5000/` | **PASSED** — page `1000×700` equals viewport; 42/42 cells visible; cell height ~54px; December 1–6 render as buttons; popup lists 3 bookable rooms with `checkin=2026-12-01` links; zero console errors |
+| Booked-date browser check | `/api/day?date=2026-11-27` | **PASSED** — `open: 0`, all three rooms `booked` |
+| Rooms page browser check | Chromium at `/rooms` | **PASSED** — page `1000×700` equals viewport, filter card 88px, three compact cards, no oversized heading, correct prices, zero console errors |
+| Local uptime | `http://localhost:5000/healthz` from the app process | **PASSED** after restart (the harness shell probe was unreachable, but Chromium fetched the page and assets successfully) |
+
+### v19–v21 classification
+
+- **PASSED** — all six automated suites, syntax/whitespace, safe v5 migration, backed-up price change, one-group availability rules, one-screen guest home with adjacent-month booking, compact rooms page, pay-through email content, and local browser behavior.
+- **FAILED** — none in the current worktree.
+- **BLOCKED** — public Tailscale URL (`NoState` / logged out), real SMTP delivery (`WinError 10061` on 587/465/443), browser CSV download capture, and final screenshot capture.
+- **NOT TESTED** — real email delivery, Safari/Firefox, physical mobile hardware, restricted-network CDN behavior, high-load concurrency and production WSGI/HTTPS deployment.
+- **SECURITY** — the Gmail App Password is present in Git history and the current `.env`; rotate it before sharing. No `.env` value is printed or committed in this work.
+

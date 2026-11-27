@@ -15,7 +15,7 @@
       <div class="summary-card"><small>All bookings</small><b>{{ summary.total }}</b></div>
       {% for st in statuses %}<div class="summary-card"><small>{{ status_label(st) }}</small><b>{{ summary[st] }}</b></div>{% endfor %}
     </div>
-    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1, tab='history') }}">View All Bookings</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', tab='history') }}">Hide records</a>{% endif %}</div>
+    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1, ashow=1 if activity_show else None, tab='history') }}">View All Bookings</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', ashow=1 if activity_show else None, tab='history') }}">Hide records</a>{% endif %}</div>
     {% if show %}
     <section class="card">
       <form class="filters" method="get"><input type="hidden" name="show" value="1"><input type="hidden" name="tab" value="history">
@@ -23,7 +23,7 @@
         <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.get('status')==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>
         <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
         <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
-        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.booking_history', show=1, tab='history') }}">Reset</a>
+        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" data-hub-reset href="{{ url_for('enh.booking_history', show=1, ashow=1 if activity_show else None, tab='history') }}">Reset</a>
       </form>
       <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Guest</th><th>Accommodation</th><th>Check-in</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>
       {% for r in rows %}<tr><td><b>{{ r.reference }}</b><small>Booked on {{ r.created_at|pdate }}</small></td><td>{{ r.guest_name }}</td><td>{{ r.accommodation }}</td><td>{{ r.checkin|pdate }}</td><td><span title="{{ r.status }}">{{ status_label(r.status) }}</span></td><td>{{ r.amount|peso }}</td><td><a class="btn btn-sm btn-ghost" href="{{ url_for('reservation_detail', rid=r.id) }}">Open</a></td></tr>
@@ -41,7 +41,7 @@
       <div class="summary-card"><small>Today</small><b>{{ activity_summary.today }}</b></div>
       <div class="summary-card"><small>Accounts with activity</small><b>{{ activity_summary.users }}</b></div>
     </div>
-    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', ashow=1, tab='activity') }}">Show Activity Logs</a>{% if activity_show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', tab='activity') }}">Hide records</a>{% endif %}</div>
+    <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1 if show else None, ashow=1, tab='activity') }}">Show Activity Logs</a>{% if activity_show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', show=1 if show else None, tab='activity') }}">Hide records</a>{% endif %}</div>
     {% if activity_show %}
     <section class="card">
       <form class="filters" method="get"><input type="hidden" name="ashow" value="1"><input type="hidden" name="tab" value="activity">
@@ -50,7 +50,7 @@
         <div class="field wide"><label for="aQ">Search action or details</label><input class="input" id="aQ" name="q" value="{{ activity_f.get('q','') }}"></div>
         <div class="field"><label for="aFrom">From</label><input class="input" type="date" id="aFrom" name="from" value="{{ activity_f.get('from','') }}"></div>
         <div class="field"><label for="aTo">To</label><input class="input" type="date" id="aTo" name="to" value="{{ activity_f.get('to','') }}"></div>
-        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.booking_history', ashow=1, tab='activity') }}">Reset</a>
+        <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" data-hub-reset href="{{ url_for('enh.booking_history', show=1 if show else None, ashow=1, tab='activity') }}">Reset</a>
       </form>
       <p class="note act-month-note">Showing <b>{{ activity_month_label }}</b> only · {{ activity_page.total }} record{{ '' if activity_page.total==1 else 's' }}. Use the month dropdown for other months.</p>
       <div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>
@@ -87,6 +87,19 @@
     }
   }
   tabs.forEach(function (b) { b.addEventListener('click', function () { activate(b.getAttribute('data-history-tab'), true); }); });
+  // A reset must follow the tab the user is actually looking at, even when the
+  // panel was switched in place by the tab buttons without a page reload.
+  document.querySelectorAll('[data-hub-reset]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var active = document.querySelector('[data-history-tab].active');
+      if (!active || !window.URL) return;
+      try {
+        var u = new URL(a.href, window.location.href);
+        u.searchParams.set('tab', active.getAttribute('data-history-tab'));
+        a.href = u.toString();
+      } catch (e) { /* keep the server-rendered fallback URL */ }
+    });
+  });
   var initial = new URL(window.location.href).searchParams.get('tab');
   if (initial && tabs.some(function (b) { return b.getAttribute('data-history-tab') === initial; })) activate(initial, false);
 })();

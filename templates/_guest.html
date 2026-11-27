@@ -24,9 +24,9 @@
   <div class="cal-grid">
     {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow">{{ d|upper }}</div>{% endfor %}
     {% for week in cal.weeks %}{% for day in week %}
-      {% set blocked = day.past or not day.in_month or day.state=='booked' %}
-      {% if blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' and day.in_month %}<small>Booked</small>{% endif %}</div>
-      {% else %}<button type="button" class="cal-day s-{{ day.state }}{% if day.today %} today{% endif %}" data-date="{{ day.date }}" aria-pressed="false" aria-label="{{ day.date|pdate }}: {{ {'free':'available','partial':'some accommodations booked','pending':'pending request'}[day.state] }}. Show available rooms"><span class="d">{{ day.day }}</span><small>{{ {'free':'Available','partial':'Partial','pending':'Pending'}[day.state] }}</small></button>{% endif %}
+      {% set blocked = day.past or day.state=='booked' %}
+      {% if blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' %}<small>Booked</small>{% endif %}</div>
+      {% else %}<button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.today %} today{% endif %}" data-date="{{ day.date }}" aria-pressed="false" aria-label="{{ day.date|pdate }}: {{ {'free':'available','partial':'some accommodations booked','pending':'pending request'}[day.state] }}. Show available rooms"><span class="d">{{ day.day }}</span><small>{{ {'free':'Available','partial':'Partial','pending':'Pending'}[day.state] }}</small></button>{% endif %}
     {% endfor %}{% endfor %}
   </div>
   <p class="hint mt-1">Select an open date to see which rooms are available. Pending requests are not confirmed; the resort verifies availability before confirming.</p>

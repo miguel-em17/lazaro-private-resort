@@ -61,7 +61,7 @@ if owner:
         'INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) '
         'VALUES(?,?,?,?,?,?)',
         (owner['id'], 'Replaced sample rooms with real room catalog', 'accommodation', 0,
-         'Whole Resort ₱20,000 (no guest limit), Ground floor ₱10,000, 2nd floor ₱12,000; '
+         'Whole Resort ₱20,000 (no guest limit), Ground floor ₱8,000, 2nd floor ₱10,000; '
          'six sample rooms removed.', lz.now()))
 conn.commit()
 

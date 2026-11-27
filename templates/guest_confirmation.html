@@ -15,8 +15,8 @@
       <div><small>Number of guests</small><b>{{ r.guests_count }}</b></div><div><small>Estimated total</small><b>{{ r.amount|peso }}</b></div><div><small>Balance</small><b>{{ balance|peso }}</b></div>
     </div>
     {% if r.status in ('Declined','Cancelled') and r.decline_reason %}<p class="mt-1"><b>Note from the resort:</b> {{ r.decline_reason }}</p>{% endif %}
-    <hr><h4>Payment instructions</h4>
-    <p>{{ site.payment_instructions or 'The resort will send official payment instructions after your booking is confirmed. Please do not send payment before then.' }}</p>
+    <hr>
+    {% include '_pay_through.html' %}
     <h4>Resort contact</h4>
     <div class="row wrap small">{% if site.phone %}<span>{{ icon('phone','ic-sm') }} {{ site.phone }}</span>{% endif %}{% if site.email %}<span>{{ icon('mail','ic-sm') }} {{ site.email }}</span>{% endif %}{% if site.address %}<span>{{ icon('pin','ic-sm') }} {{ site.address }}</span>{% endif %}{% if not (site.phone or site.email or site.address) %}<span class="muted">Contact details not yet posted.</span>{% endif %}</div>
     <div class="row mt-2 no-print"><button class="btn" onclick="window.print()">Print</button><a class="btn btn-primary" href="{{ url_for('index') }}">Back to home</a></div>

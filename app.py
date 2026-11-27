@@ -5,6 +5,7 @@ operations dashboard (Calendar & Bookings, Analytics, Maintenance).
 """
 import calendar
 import csv
+import hashlib
 import io
 import json
 import math
@@ -21,6 +22,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from functools import wraps
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import lazaro_enhancements as enhance
@@ -101,7 +103,7 @@ app.config.update(
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 try:
     APP_TZ = ZoneInfo('Asia/Manila')
 except ZoneInfoNotFoundError:
@@ -120,6 +122,9 @@ ACC_KINDS = ['Whole Resort', 'Floor', 'Room', 'Cottage', 'Villa', 'Package', 'Ot
 PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Pools', 'Facilities', 'Homepage Banner']
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
+MAX_GUESTS = 500          # safety ceiling for "no guest limit" requests
+RESET_TOKEN_AGE = 1800    # password-reset links expire after 30 minutes
+PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
 
 
 def status_label(value):
@@ -129,7 +134,7 @@ def status_label(value):
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('Owner','Staff')), active INTEGER NOT NULL DEFAULT 1, can_bookings INTEGER DEFAULT 1, can_payments INTEGER DEFAULT 0, can_maintenance INTEGER DEFAULT 1, can_guests INTEGER DEFAULT 1, phone TEXT DEFAULT '', last_login TEXT DEFAULT '', created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS resort (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL, description TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', address TEXT DEFAULT '', facebook TEXT DEFAULT '', hours TEXT DEFAULT '', policies TEXT DEFAULT '', cover_image TEXT DEFAULT '', logo TEXT DEFAULT '', payment_instructions TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS resort (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL, description TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', address TEXT DEFAULT '', facebook TEXT DEFAULT '', hours TEXT DEFAULT '', policies TEXT DEFAULT '', cover_image TEXT DEFAULT '', logo TEXT DEFAULT '', payment_instructions TEXT DEFAULT '', bank_name TEXT DEFAULT '', bank_account_number TEXT DEFAULT '', gcash_number TEXT DEFAULT '', payment_qr TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS accommodations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL DEFAULT 0, price_unit TEXT NOT NULL DEFAULT 'per booking', capacity INTEGER NOT NULL DEFAULT 1, amenities TEXT DEFAULT '', image TEXT DEFAULT '', active INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'Available', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, facebook TEXT DEFAULT '', created_at TEXT NOT NULL, UNIQUE(email, phone));
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -209,6 +214,10 @@ def init_db():
         _add_column(conn, 'users', 'last_login', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'logo', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'payment_instructions', "TEXT DEFAULT ''")
+        _add_column(conn, 'resort', 'bank_name', "TEXT DEFAULT ''")
+        _add_column(conn, 'resort', 'bank_account_number', "TEXT DEFAULT ''")
+        _add_column(conn, 'resort', 'gcash_number', "TEXT DEFAULT ''")
+        _add_column(conn, 'resort', 'payment_qr', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'updated_by', 'INTEGER')
         _add_column(conn, 'maintenance', 'updated_at', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'blocks_accommodation', 'INTEGER NOT NULL DEFAULT 0')
@@ -452,13 +461,40 @@ app.jinja_env.globals.update(
     can=can, show_phone=show_phone, show_email=show_email, status_label=status_label,
     capacity_label=rooms.capacity_label, unlimited_capacity=rooms.is_unlimited,
     amenity_list=rooms.amenity_list, static_v=static_v,
-    STATUSES=STATUSES, PRICE_UNITS=PRICE_UNITS,
+    STATUSES=STATUSES, PRICE_UNITS=PRICE_UNITS, MAX_GUESTS=MAX_GUESTS,
     csrf_input=lambda: Markup(f'<input type="hidden" name="_csrf" value="{csrf_token()}">'),
     csrf_token=csrf_token)
 
 
 def resort_row():
     return db().execute('SELECT * FROM resort WHERE id=1').fetchone()
+
+
+def payment_options(site=None):
+    """Owner-configured ways to pay, shared by templates and booking emails."""
+    site = site if site is not None else resort_row()
+    get = lambda key: (site[key] if site and site[key] is not None else '') or ''
+    bank_name, bank_no = get('bank_name').strip(), get('bank_account_number').strip()
+    gcash, qr = get('gcash_number').strip(), get('payment_qr').strip()
+    return {'bank_name': bank_name, 'bank_account_number': bank_no,
+            'gcash_number': gcash, 'payment_qr': qr,
+            'has_configured_details': bool(bank_no or gcash or qr)}
+
+
+def payment_options_text(site=None):
+    """Plain-text version of the pay-through block for automatic emails."""
+    o = payment_options(site)
+    lines = ['Pay through: Cash - pay at the resort after your booking is confirmed.']
+    if o['bank_account_number']:
+        bank = f"Bank Transfer - {o['bank_name']}" if o['bank_name'] else 'Bank Transfer'
+        lines.append(f"{bank}, account no. {o['bank_account_number']}")
+    if o['payment_qr']:
+        lines.append('Bank QR code: open your booking confirmation page to scan the QR image.')
+    if o['gcash_number']:
+        lines.append(f"GCash - {o['gcash_number']}")
+    if site and (site['payment_instructions'] or '').strip():
+        lines.append(f"Instructions: {site['payment_instructions'].strip()}")
+    return '\n'.join(lines)
 
 
 def resort_inbox():
@@ -503,6 +539,7 @@ def inject_globals():
                'email': (site['email'] or '').strip() or RESORT_EMAIL,
                'address': (site['address'] or '').strip() or 'Lazaro Private Resort'}
     ctx = {'user': u, 'today': today().isoformat(), 'site': site, 'contact': contact,
+           'pay_options': payment_options(site),
            'unread_count': 0, 'recent_notifications': []}
     if u:
         conn = db()
@@ -715,7 +752,7 @@ def _booking_email_details(r):
             contact.append(f'Facebook: {site["facebook"].strip()}')
         if (site['address'] or '').strip():
             contact.append(site['address'].strip())
-    pay = (site['payment_instructions'] or '').strip() if site else ''
+    pay = payment_options_text(site)
     return resort_name, ptype, amount, dates, contact, pay
 
 
@@ -743,7 +780,7 @@ def send_booking_emails(ref):
     if (r['message'] or '').strip():
         guest_lines += ['', f'Special requests: {r["message"].strip()}']
     if pay:
-        guest_lines += ['', f'Payment instructions: {pay}']
+        guest_lines += ['', pay]
     guest_lines += [
         '',
         f'You can track your booking any time on our website: open "Track Booking" and enter your reference ({r["reference"]}) together with the email or phone number you used.',
@@ -802,6 +839,17 @@ def find_conflicts(conn, acc_id, start, end_excl, statuses, exclude_id=None):
     return conn.execute(sql, args).fetchall()
 
 
+def find_resort_conflicts(conn, start, end_excl, statuses, exclude_id=None):
+    """The resort is single-occupancy: one confirmed stay blocks every option."""
+    sql = f"""SELECT r.id,r.reference,r.status,r.checkin,{STAY_END_SQL} AS stay_end,r.accommodation_id FROM reservations r
+        WHERE r.status IN ({marks(statuses)}) AND r.checkin < ? AND {STAY_END_SQL} > ?"""
+    args = [*statuses, end_excl, start]
+    if exclude_id:
+        sql += ' AND r.id<>?'
+        args.append(exclude_id)
+    return conn.execute(sql + ' ORDER BY r.checkin', args).fetchall()
+
+
 def compute_amount(acc, guests, checkin, checkout, booking_type):
     """Total = rate x guests (if priced per person) x nights (if priced per night)."""
     unit = (acc['price_unit'] or 'per booking').lower()
@@ -829,6 +877,25 @@ def norm_phone(v):
     elif d.startswith('63') and len(d) == 12:
         d = '0' + d[2:]
     return d
+
+
+def parse_guests(raw, default=None):
+    """Parse a guest count without letting huge/invalid values reach pricing or SQLite."""
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return default
+
+
+def valid_guest_count(value):
+    return value is not None and 1 <= value <= MAX_GUESTS
+
+
+def capacity_limit(acc):
+    """Return the per-accommodation maximum, or None when capacity is unlimited."""
+    if not acc:
+        return None
+    return None if rooms.is_unlimited(acc['capacity']) else acc['capacity']
 
 
 def validate_booking(form):
@@ -871,15 +938,15 @@ def validate_booking(form):
         e['accommodation_id'] = (f"{acc['name']} is under maintenance right now." if acc['status'] == 'Maintenance'
                                  else f"{acc['name']} is currently unavailable for booking.") + ' Please choose another accommodation.'
 
-    try:
-        n = int(form.get('guests', ''))
-    except (TypeError, ValueError):
-        n = 0
+    n = parse_guests(form.get('guests'), 0)
     d['guests'] = n
+    limit = capacity_limit(acc)
     if n < 1:
         e['guests'] = 'Number of guests must be at least 1.'
-    elif acc and not rooms.is_unlimited(acc['capacity']) and n > acc['capacity']:
-        e['guests'] = f"{acc['name']} can host up to {acc['capacity']} guests. Choose a larger accommodation or reduce the number of guests."
+    elif limit is not None and n > limit:
+        e['guests'] = f"{acc['name']} can host up to {limit} guests. Choose a larger accommodation or reduce the number of guests."
+    elif n > MAX_GUESTS:
+        e['guests'] = f'Please enter {MAX_GUESTS} guests or fewer per request. Contact the resort for larger groups.'
 
     ci = co = None
     try:
@@ -942,7 +1009,9 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
         JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id
         WHERE r.status IN ({marks(statuses)}) AND r.checkin<=? AND {STAY_END_SQL}>?"""
     args = [*statuses, grid_end.isoformat(), grid_start.isoformat()]
-    if acc_id:
+    # Staff may focus on one room; guests always see the whole resort's calendar
+    # because a confirmed stay blocks every accommodation.
+    if acc_id and staff:
         sql += ' AND r.accommodation_id=?'
         args.append(acc_id)
     rows = db().execute(sql + ' ORDER BY r.checkin', args).fetchall()
@@ -967,7 +1036,9 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
             booked = {i['accommodation_id'] for i in items if i['status'] in BLOCKING + ('Checked-out',)} if staff else \
                 {i['accommodation_id'] for i in items if i['status'] in BLOCKING}
             pending = {i['accommodation_id'] for i in items if i['status'] == 'Pending'} - booked
-            if acc_id:
+            if not staff:
+                state = 'booked' if booked else ('pending' if pending else 'free')
+            elif acc_id:
                 state = 'booked' if booked else ('pending' if pending else 'free')
             elif total_acc and len(booked) >= total_acc:
                 state = 'booked'
@@ -1039,13 +1110,13 @@ def availability_for(conn, accs, checkin, checkout, guests):
         info = {'acc': a, 'state': 'open', 'note': ''}
         if a['status'] != 'Available':
             info.update(state='unavailable', note='Under maintenance' if a['status'] == 'Maintenance' else 'Currently unavailable')
-        elif guests and not rooms.is_unlimited(a['capacity']) and guests > a['capacity']:
+        elif guests and capacity_limit(a) is not None and guests > capacity_limit(a):
             info.update(state='toosmall', note=f"Fits up to {a['capacity']} guests")
         elif ci and ci >= today():
             end = (co if co and co > ci else ci + timedelta(days=1)).isoformat()
-            if find_conflicts(conn, a['id'], ci.isoformat(), end, BLOCKING):
+            if find_resort_conflicts(conn, ci.isoformat(), end, BLOCKING):
                 info.update(state='booked', note='Booked for your dates')
-            elif find_conflicts(conn, a['id'], ci.isoformat(), end, ('Pending',)):
+            elif find_resort_conflicts(conn, ci.isoformat(), end, ('Pending',)):
                 info.update(state='pending', note='Pending request on these dates')
             else:
                 info.update(note='Available for your dates')
@@ -1086,7 +1157,9 @@ def guest_accommodations():
     q = request.args.get('q', '').strip().lower()
     kind = request.args.get('kind', '')
     checkin, checkout = request.args.get('checkin', ''), request.args.get('checkout', '')
-    guests = request.args.get('guests', type=int)
+    guests = parse_guests(request.args.get('guests'))
+    if not valid_guest_count(guests):
+        guests = None
     accs = [a for a in active_accommodations(conn) if (not kind or a['kind'] == kind)
             and (not q or q in (a['name'] + ' ' + (a['description'] or '') + ' ' + (a['amenities'] or '')).lower())]
     avail = availability_for(conn, accs, checkin, checkout, guests)
@@ -1111,10 +1184,13 @@ def guest_accommodation_detail(aid):
     else:
         gallery = (['uploads/' + acc['image']] if acc['image'] else ['resort-hero.jpg']) + extras
     related = [x for x in active_accommodations(conn) if x['id'] != aid and x['kind'] != 'Package'][:3]
+    pre_guests = parse_guests(request.args.get('guests'))
+    if not valid_guest_count(pre_guests):
+        pre_guests = ''
     return render_template('guest_room_detail.html', a=acc, calendar_data=build_calendar(request.args.get('month'), aid),
                            amenities=split_amenities([acc]), gallery=gallery, related=related,
                            pre_checkin=request.args.get('checkin', ''), pre_checkout=request.args.get('checkout', ''),
-                           pre_guests=request.args.get('guests', type=int) or '')
+                           pre_guests=pre_guests, max_guests=MAX_GUESTS)
 
 
 @app.route('/api/availability')
@@ -1129,9 +1205,16 @@ def api_availability():
         return jsonify(ok=False, message='Select an accommodation to check availability.')
     btype = request.args.get('booking_type', 'Overnight')
     checkin, checkout = request.args.get('checkin', ''), request.args.get('checkout', '') if btype == 'Overnight' else ''
-    guests = request.args.get('guests', type=int) or 1
+    guests = parse_guests(request.args.get('guests', '1'), 0)  # missing = 1, malformed = invalid
     res = {'ok': True, 'name': acc['name'], 'rate': peso(acc['price']), 'unit': acc['price_unit'],
            'capacity': acc['capacity'], 'capacity_label': rooms.capacity_label(acc['capacity'])}
+    if not valid_guest_count(guests):
+        return jsonify(**res, available=False, state='invalid',
+                       message=f'Number of guests must be between 1 and {MAX_GUESTS}.')
+    limit = capacity_limit(acc)
+    if limit is not None and guests > limit:
+        return jsonify(**res, available=False, state='capacity',
+                       message=f"This accommodation fits up to {limit} guests.")
     if acc['status'] != 'Available':
         return jsonify(**res, available=False, state='unavailable',
                        message=f"{acc['name']} is {'under maintenance' if acc['status'] == 'Maintenance' else 'currently unavailable'}.")
@@ -1150,11 +1233,9 @@ def api_availability():
     quote = compute_amount(acc, guests, checkin, checkout, btype)
     end = stay_end(checkin, checkout)
     res.update(nights=quote['nights'], total=peso(quote['amount']), breakdown=quote['breakdown'])
-    if not rooms.is_unlimited(acc['capacity']) and guests > acc['capacity']:
-        return jsonify(**res, available=False, state='capacity', message=f"This accommodation fits up to {acc['capacity']} guests.")
-    if find_conflicts(conn, acc['id'], checkin, end, BLOCKING):
+    if find_resort_conflicts(conn, checkin, end, BLOCKING):
         return jsonify(**res, available=False, state='booked', message='Already booked for these dates. Please choose other dates or another accommodation.')
-    if find_conflicts(conn, acc['id'], checkin, end, ('Pending',)):
+    if find_resort_conflicts(conn, checkin, end, ('Pending',)):
         return jsonify(**res, available=True, state='pending',
                        message='Another request for these dates is still waiting for review. You may still submit; the resort will confirm availability.')
     return jsonify(**res, available=True, state='open', message='Available for your dates.')
@@ -1165,7 +1246,7 @@ def render_book(errors=None, form_data=None, status=200):
     accs = active_accommodations(conn)
     data = form_data if form_data is not None else request.args
     return render_template('guest_book.html', accommodations=accs, errors=errors or {}, f=data,
-                           group_sizes=[10, 15, 20, 30, 50]), status
+                           group_sizes=[10, 15, 20, 30, 50], max_guests=MAX_GUESTS), status
 
 
 @app.route('/book', methods=['GET', 'POST'])
@@ -1176,14 +1257,14 @@ def book():
     conn = db()
     if not errors:
         end = stay_end(d['checkin'], d['checkout'])
-        if find_conflicts(conn, acc['id'], d['checkin'], end, BLOCKING):
-            errors['checkin'] = 'These dates are already booked for this accommodation. Please choose other dates or another accommodation.'
+        if find_resort_conflicts(conn, d['checkin'], end, BLOCKING):
+            errors['checkin'] = 'These dates are already booked. Please choose other dates — the resort takes one group at a time.'
     if errors:
         return render_book(errors, request.form, 422)
     try:
         with tx() as c:
             # re-check inside the write lock so two guests cannot take the same dates
-            if find_conflicts(c, acc['id'], d['checkin'], stay_end(d['checkin'], d['checkout']), BLOCKING):
+            if find_resort_conflicts(c, d['checkin'], stay_end(d['checkin'], d['checkout']), BLOCKING):
                 errors['checkin'] = 'Sorry, those dates were just booked. Please choose other dates.'
                 raise ValueError('conflict')
             g_row = c.execute('SELECT id FROM guests WHERE email=? AND phone=?', (d['email'], d['phone'])).fetchone()
@@ -1238,8 +1319,8 @@ def booking_confirmation(ref):
     if not r:
         abort(404)
     paid = db().execute("SELECT COALESCE(SUM(amount),0) n FROM payments WHERE reservation_id=? AND status='Verified'", (r['id'],)).fetchone()['n']
-    pending_conflict = r['status'] == 'Pending' and bool(find_conflicts(
-        db(), r['accommodation_id'], r['checkin'], stay_end(r['checkin'], r['checkout']), ('Pending',), r['id']))
+    pending_conflict = r['status'] == 'Pending' and bool(find_resort_conflicts(
+        db(), r['checkin'], stay_end(r['checkin'], r['checkout']), ('Pending',), r['id']))
     return render_template('guest_confirmation.html', r=r, paid=paid, balance=max(0, r['amount'] - paid),
                            just_booked=request.args.get('new') == '1', pending_conflict=pending_conflict)
 
@@ -1294,6 +1375,114 @@ def login():
     return render_template('login.html')
 
 
+# --------------------------------------------------------------------------
+# Self-service password reset (signed, short-lived email link)
+# --------------------------------------------------------------------------
+def password_reset_serializer():
+    return URLSafeTimedSerializer(app.secret_key, salt='lazaro-password-reset')
+
+
+def password_fingerprint(user):
+    """Invalidate outstanding links as soon as the stored password changes."""
+    return hashlib.sha256((user['password_hash'] or '').encode('utf-8')).hexdigest()[:16]
+
+
+def reset_audit(action, user, details=''):
+    """Write a reset audit entry even though the visitor is not logged in."""
+    db().execute(
+        'INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) VALUES(?,?,?,?,?,?)',
+        (user['id'] if user else None, action, 'user', user['id'] if user else 0, details, now()))
+
+
+def reset_link_url(token, nxt=''):
+    """Build an email-safe absolute URL that keeps HTTPS behind Render's proxy."""
+    link = url_for('reset_password', token=token, next=nxt, _external=True)
+    proto = (request.headers.get('X-Forwarded-Proto') or '').split(',')[0].strip().lower()
+    if proto == 'https':
+        link = link.replace('http://', 'https://', 1)
+    return link
+
+
+def reset_user_for_token(token):
+    try:
+        data = password_reset_serializer().loads(token, max_age=RESET_TOKEN_AGE)
+    except (BadSignature, SignatureExpired):
+        return None, None
+    if not isinstance(data, dict) or not isinstance(data.get('uid'), int):
+        return None, None
+    u = db().execute('SELECT * FROM users WHERE id=? AND active=1', (data['uid'],)).fetchone()
+    if not u or (u['email'] or '').strip().lower() != str(data.get('email', '')).strip().lower():
+        return None, None
+    if not secrets.compare_digest(password_fingerprint(u), str(data.get('pw', ''))):
+        return None, None
+    return u, data
+
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    if current_user():
+        return redirect(url_for('dashboard'))
+    nxt = safe_next('')
+    if request.method == 'POST':
+        key = 'forgot:' + (request.remote_addr or '')
+        if rate_limited(key, 5, 600):
+            flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
+            return render_template('forgot_password.html', next=nxt), 429
+        email = request.form.get('email', '').strip().lower()
+        u = db().execute('SELECT * FROM users WHERE email=? AND active=1', (email,)).fetchone()
+        if u:
+            token = password_reset_serializer().dumps(
+                {'uid': u['id'], 'email': u['email'], 'pw': password_fingerprint(u)})
+            link = reset_link_url(token, nxt)
+            reset_audit('Password reset requested', u, 'Reset link sent to ' + u['email'])
+            body = (f"Hello {u['name']},\n\n"
+                    f"Use this link to reset your Lazaro Private Resort password within {RESET_TOKEN_AGE // 60} minutes:\n"
+                    f"{link}\n\n"
+                    "If you did not request this, you can ignore this email.\n\n"
+                    f"- {resort_row()['name'] if resort_row() else 'Lazaro Private Resort'}")
+            if not send_email(email, 'Reset your Lazaro Private Resort password', body):
+                app.logger.warning('Password reset email could not be delivered for an active account')
+        rate_hit(key)
+        flash('If an active account exists for that email, a reset link has been sent. Check your inbox and spam folder.', 'success')
+        return redirect(url_for('forgot_password', next=nxt))
+    return render_template('forgot_password.html', next=nxt)
+
+
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    u, data = reset_user_for_token(token)
+    if not u or not data:
+        flash('This reset link is invalid or has expired. Request a new one.', 'danger')
+        return redirect(url_for('forgot_password'))
+    nxt = safe_next('')
+    if request.method == 'POST':
+        key = 'reset:' + (request.remote_addr or '')
+        if rate_limited(key, 8, 600):
+            flash('Too many reset attempts. Please wait a few minutes and try again.', 'danger')
+            return render_template('reset_password.html', token=token, next=nxt), 429
+        new = request.form.get('new_password', '')
+        confirm = request.form.get('confirm_password', '')
+        if len(new) < 8:
+            flash('The new password must be at least 8 characters.', 'danger')
+        elif new != confirm:
+            flash('The new password and confirmation do not match.', 'danger')
+        else:
+            changed = db().execute(
+                'UPDATE users SET password_hash=? WHERE id=? AND password_hash=?',
+                (generate_password_hash(new), u['id'], u['password_hash']))
+            if not changed.rowcount:
+                flash('This reset link was already used. Request a new one.', 'danger')
+                rate_hit(key)
+                return redirect(url_for('forgot_password'))
+            reset_audit('Password reset via email', u)
+            enhance.log_login('Password reset via email', u)
+            rate_hit(key)
+            flash('Password reset successfully. Please log in with your new password.', 'success')
+            return redirect(url_for('login', next=nxt))
+        rate_hit(key)
+    return render_template('reset_password.html', token=token, next=nxt)
+
+
 @app.route('/logout', methods=['POST'])
 def logout():
     if session.get('user_id'):
@@ -1311,7 +1500,7 @@ def conflict_map(conn, rows):
     out = {}
     for r in rows:
         if r['status'] == 'Pending':
-            c = find_conflicts(conn, r['accommodation_id'], r['checkin'], r['stay_end'], BLOCKING + ('Pending',), r['id'])
+            c = find_resort_conflicts(conn, r['checkin'], r['stay_end'], BLOCKING + ('Pending',), r['id'])
             if c:
                 out[r['id']] = [x['reference'] for x in c]
     return out
@@ -1386,7 +1575,7 @@ def reservation_detail(rid):
         abort(404)
     payments_ = conn.execute('SELECT p.*,u.name verifier FROM payments p LEFT JOIN users u ON u.id=p.verified_by WHERE p.reservation_id=? ORDER BY p.payment_date DESC,p.id DESC', (rid,)).fetchall()
     paid = sum(p['amount'] for p in payments_ if p['status'] == 'Verified')
-    conflicts = find_conflicts(conn, r['accommodation_id'], r['checkin'], r['stay_end'], BLOCKING + ('Pending',), rid) if r['status'] == 'Pending' else []
+    conflicts = find_resort_conflicts(conn, r['checkin'], r['stay_end'], BLOCKING + ('Pending',), rid) if r['status'] == 'Pending' else []
     history = conn.execute("SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id WHERE l.related_type='reservation' AND l.related_id=? ORDER BY l.id DESC", (rid,)).fetchall()
     return render_template('reservation_detail.html', r=r, payments=payments_, paid=paid, balance=max(0, r['amount'] - paid),
                            conflicts=conflicts, history=history)
@@ -1424,9 +1613,9 @@ def reservation_action(rid, action):
             if not rooms.is_unlimited(r['capacity']) and r['guests_count'] > r['capacity']:
                 flash('Cannot confirm: guest count exceeds the accommodation capacity.', 'danger')
                 return redirect(back)
-            clash = find_conflicts(c, r['accommodation_id'], r['checkin'], r['stay_end'], BLOCKING, rid)
+            clash = find_resort_conflicts(c, r['checkin'], r['stay_end'], BLOCKING, rid)
             if clash:
-                flash(f"Cannot confirm: dates overlap confirmed booking {clash[0]['reference']} for this accommodation. Decline or reschedule this request.", 'danger')
+                flash(f"Cannot confirm: dates overlap confirmed booking {clash[0]['reference']}. Decline or reschedule this request.", 'danger')
                 return redirect(back)
         if action == 'checkin' and r['checkin'] > today().isoformat():
             flash(f"Note: check-in recorded early (scheduled {pdate(r['checkin'])}).", 'info')
@@ -1819,7 +2008,7 @@ def payments():
         except (TypeError, ValueError):
             flash('Choose a reservation and enter a valid amount.', 'danger')
             return redirect(back)
-        method = request.form.get('method') if request.form.get('method') in ('Cash', 'Bank Transfer', 'E-wallet', 'Other') else 'Cash'
+        method = request.form.get('method') if request.form.get('method') in PAYMENT_METHODS else 'Cash'
         pdate_ = request.form.get('payment_date') or today().isoformat()
         try:
             date.fromisoformat(pdate_)
@@ -1928,6 +2117,16 @@ def accommodations():
             log('Changed accommodation main photo', 'accommodation', aid)
             flash('Main photo changed.', 'success')
         return redirect(url_for('accommodations', edit=aid) + '#photos')
+    if request.method == 'POST' and request.form.get('action') == 'delete':
+        aid = request.form.get('id', type=int)
+        row = conn.execute('SELECT name FROM accommodations WHERE id=?', (aid,)).fetchone()
+        if not row:
+            abort(404)
+        with tx() as c:
+            c.execute('UPDATE accommodations SET active=0 WHERE id=?', (aid,))
+            log('Deleted accommodation (hidden from guests)', 'accommodation', aid, row['name'])
+        flash(f"{row['name']} was deleted from the guest list. Its reservations, photos and history were kept.", 'success')
+        return redirect(url_for('accommodations'))
     if request.method == 'POST':
         f = request.form
         aid = f.get('id', type=int)
@@ -1942,8 +2141,8 @@ def accommodations():
         except (TypeError, ValueError):
             flash('Price and capacity must be valid numbers.', 'danger')
             return redirect(url_for('accommodations', edit=aid) if aid else url_for('accommodations'))
-        if not name or price < 0 or capacity < 0:
-            flash('Enter a name, a non-negative price, and a capacity of 0 or more (0 means no guest limit).', 'danger')
+        if not name or price < 0 or capacity < 0 or capacity > MAX_GUESTS:
+            flash(f'Enter a name, a non-negative price, and a capacity from 0 to {MAX_GUESTS} (0 means no guest limit).', 'danger')
             return redirect(url_for('accommodations', edit=aid) if aid else url_for('accommodations'))
         image = ''
         up = request.files.get('image')
@@ -1976,7 +2175,8 @@ def accommodations():
     edit = conn.execute('SELECT * FROM accommodations WHERE id=?', (request.args.get('edit', type=int),)).fetchone() if request.args.get('edit') else None
     rows = conn.execute('SELECT * FROM accommodations ORDER BY active DESC, kind, name').fetchall()
     extra = conn.execute('SELECT * FROM accommodation_photos WHERE accommodation_id=? ORDER BY id', (edit['id'],)).fetchall() if edit else []
-    return render_template('accommodations.html', rows=rows, edit=edit, kinds=ACC_KINDS, extra_photos=extra)
+    return render_template('accommodations.html', rows=rows, edit=edit, kinds=ACC_KINDS, extra_photos=extra,
+                           max_guests=MAX_GUESTS)
 
 
 @app.route('/staff', methods=['GET', 'POST'])
@@ -2048,10 +2248,21 @@ def profile():
         elif u['role'] != 'Owner':
             abort(403)
         elif action == 'resort':
-            conn.execute('UPDATE resort SET name=?,description=?,phone=?,email=?,address=?,facebook=?,hours=?,policies=?,payment_instructions=? WHERE id=1',
+            conn.execute('UPDATE resort SET name=?,description=?,phone=?,email=?,address=?,facebook=?,hours=?,policies=?,payment_instructions=?,bank_name=?,bank_account_number=?,gcash_number=? WHERE id=1',
                          (f.get('name', '').strip()[:100] or 'Lazaro Private Resort', f.get('description', '').strip()[:2000], f.get('phone', '').strip()[:40],
                           f.get('email', '').strip()[:120], f.get('address', '').strip()[:200], f.get('facebook', '').strip()[:200], f.get('hours', '').strip()[:120],
-                          f.get('policies', '').strip()[:2000], f.get('payment_instructions', '').strip()[:1000]))
+                          f.get('policies', '').strip()[:2000], f.get('payment_instructions', '').strip()[:1000],
+                          f.get('bank_name', '').strip()[:100], f.get('bank_account_number', '').strip()[:80],
+                          f.get('gcash_number', '').strip()[:40]))
+            if f.get('clear_payment_qr'):
+                conn.execute('UPDATE resort SET payment_qr=? WHERE id=1', ('',))
+            qr = request.files.get('payment_qr')
+            if qr and qr.filename:
+                fn = save_image(qr)
+                if not fn:
+                    flash('The payment QR must be a JPG, PNG, or WEBP image.', 'danger')
+                    return redirect(url_for('profile') + '#resort')
+                conn.execute('UPDATE resort SET payment_qr=? WHERE id=1', (fn,))
             for field, col in (('cover_image', 'cover_image'),):
                 up = request.files.get(field)
                 if up and up.filename:

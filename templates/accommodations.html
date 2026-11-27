@@ -9,7 +9,7 @@
       <div class="field name-field"><label for="aname">Name *</label><input class="input" id="aname" name="name" required maxlength="100" value="{{ edit.name if edit else '' }}"></div>
       <div class="form-grid cols-4">
         <div class="field"><label for="akind">Type</label><select class="select" id="akind" name="kind">{% for k in kinds %}<option {% if edit and edit.kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="acap">Max guests (0 = no limit) *</label><input class="input" id="acap" type="number" min="0" name="capacity" required value="{{ edit.capacity if edit else 1 }}"><span class="hint">Use 0 for the whole resort — guests will see “No guest limit”.</span></div>
+        <div class="field"><label for="acap">Max guests (0 = no limit) *</label><input class="input" id="acap" type="number" min="0" max="{{ max_guests }}" name="capacity" required value="{{ edit.capacity if edit else 1 }}"><span class="hint">Use 0 for the whole resort — guests will see “No guest limit”. Highest accepted value: {{ max_guests }}.</span></div>
         <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="100" placeholder="e.g. 2,500" name="price" required value="{{ edit.price if edit else 0 }}">{{ amount_presets('aprice') }}</div>
         <div class="field"><label for="aunit">Charge the rate…</label><select class="select" id="aunit" name="price_unit">{% set cur = edit.price_unit if edit else 'per booking' %}{% set why = {'per booking':'one flat price for the whole stay','per night':'× number of nights','per person':'× number of guests','per person per night':'× guests × nights'} %}{% for u in PRICE_UNITS %}<option value="{{ u }}" {% if cur==u %}selected{% endif %}>{{ u|capitalize }} — {{ why[u] }}</option>{% endfor %}{% if cur not in PRICE_UNITS %}<option selected>{{ cur }}</option>{% endif %}</select></div>
         <div class="field"><label for="astat">Availability</label><select class="select" id="astat" name="status">{% for s in ['Available','Unavailable','Maintenance'] %}<option {% if edit and edit.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
@@ -18,8 +18,8 @@
       </div>
       <div class="field"><label>Quick rates</label>
         <div class="chips" aria-label="Suggested rates">
+          <button class="chip-btn" type="button" data-rate="8000">₱8,000</button>
           <button class="chip-btn" type="button" data-rate="10000">₱10,000</button>
-          <button class="chip-btn" type="button" data-rate="12000">₱12,000</button>
           <button class="chip-btn" type="button" data-rate="18000">₱18,000</button>
           <button class="chip-btn" type="button" data-rate="20000">₱20,000</button>
         </div>
@@ -54,7 +54,10 @@
   </section>
   <section class="card"><h3>Accommodation list</h3>
     <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Rate</th><th>Capacity</th><th>Amenities</th><th>Availability</th><th></th></tr></thead><tbody>
-    {% for a in rows %}<tr><td><b>{{ a.name }}</b><small>{{ a.kind }}{% if not a.active %} · Hidden from guests{% endif %}</small></td><td>{{ a.price|peso }}<small>{{ a.price_unit }}</small></td><td>{{ capacity_label(a.capacity) }}</td><td class="acc-am">{{ amenity_list(a.amenities)|join(', ') or '—' }}</td><td>{{ badge(a.status) }}</td><td><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form">Edit</a></td></tr>
+    {% for a in rows %}<tr><td><b>{{ a.name }}</b><small>{{ a.kind }}{% if not a.active %} · Hidden from guests{% endif %}</small></td><td>{{ a.price|peso }}<small>{{ a.price_unit }}</small></td><td>{{ capacity_label(a.capacity) }}</td><td class="acc-am">{{ amenity_list(a.amenities)|join(', ') or '—' }}</td><td>{{ badge(a.status) }}</td><td>
+      <div class="row wrap" style="gap:6px"><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form">Edit</a>
+        <form method="post" action="{{ url_for('accommodations') }}" data-confirm="Delete {{ a.name }} from the guest list? Existing reservations, photos and history will be kept." data-title="Delete accommodation" data-ok="Delete" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-danger" type="submit">Delete</button></form>
+      </div></td></tr>
     {% else %}<tr><td colspan="6"><div class="empty">No accommodations yet.</div></td></tr>{% endfor %}</tbody></table></div>
     <p class="hint">Capacity 0 means no guest limit. Amenities shown here are the exact list guests see on the room page.</p>
   </section>

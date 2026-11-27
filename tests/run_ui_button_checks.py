@@ -65,8 +65,8 @@ RECEIPT_ID = conn.execute('SELECT last_insert_rowid()').fetchone()[0]
 conn.commit()
 SAMPLES = {
     'Whole Resort': '₱20,000.00',
-    'Ground floor': '₱10,000.00',
-    '2nd floor': '₱12,000.00',
+    'Ground floor': '₱8,000.00',
+    '2nd floor': '₱10,000.00',
 }
 REMOVED_ROOMS = ('Garden Suite', 'Family Room', 'Poolside Villa',
                'Barkada Room', 'Honeymoon Suite', 'Executive Cottage',
@@ -83,8 +83,8 @@ CATALOG = {r['name']: dict(r) for r in conn.execute(
 check('Stored rates and capacity are exact',
       CATALOG.get('Whole Resort', {}).get('price') == 20000.0 and
       CATALOG.get('Whole Resort', {}).get('capacity') == 0 and
-      CATALOG.get('Ground floor', {}).get('price') == 10000.0 and
-      CATALOG.get('2nd floor', {}).get('price') == 12000.0)
+      CATALOG.get('Ground floor', {}).get('price') == 8000.0 and
+      CATALOG.get('2nd floor', {}).get('price') == 10000.0)
 check('Full amenity lists are stored',
       all(s in CATALOG.get('Whole Resort', {}).get('amenities', '') for s in ('Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Clean Bathroom')) and
       all(s in CATALOG.get('Ground floor', {}).get('amenities', '') for s in ('Kubo - no aircon', 'Veranda - with table & chairs', 'Dirty Kitchen')) and
@@ -186,8 +186,8 @@ check('Whole resort accepts groups above 20 guests',
 
 check('Booking dropdown offers the whole resort with no guest limit',
       'Whole Resort · ₱20,000.00 per booking · No guest limit' in book_page and
-      'Ground floor · ₱10,000.00 per booking · Up to 20 guests' in book_page and
-      '2nd floor · ₱12,000.00 per booking · Up to 20 guests' in book_page)
+      'Ground floor · ₱8,000.00 per booking · Up to 20 guests' in book_page and
+      '2nd floor · ₱10,000.00 per booking · Up to 20 guests' in book_page)
 
 check('Full amenity list is visible in Rooms & Cottages',
       all(a in admin_rooms for a in AMENITY_SNIPPETS))

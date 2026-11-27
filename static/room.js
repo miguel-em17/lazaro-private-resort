@@ -20,6 +20,9 @@
   var form = $('#rdForm'), ci = $('#rdIn'), co = $('#rdOut'), gu = $('#rdGuests'), type = $('#rdType'),
       wrap = $('#rdOutWrap'), msg = $('#rdMsg'), total = $('#rdTotal'), brk = $('#rdBreak'), btn = $('#rdBook'), ctl, tm;
   var cellType = $('[data-book-type]'), cellIn = $('[data-book-in]'), cellOut = $('[data-book-out]'), cellGuests = $('[data-book-guests]');
+  var cap = parseInt(root.getAttribute('data-cap'), 10);
+  var hardMax = parseInt(root.getAttribute('data-max-guests'), 10) || 500;
+  function guestLimit() { return cap > 0 ? Math.min(cap, hardMax) : hardMax; }
 
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function setMsg(cls, t) { msg.className = 'avail-msg ' + cls; msg.textContent = t || ''; msg.classList.toggle('hidden', !t); }
@@ -50,7 +53,10 @@
           brk.textContent = r.breakdown || 'Estimated total. Final amount is confirmed by the resort.';
           setMsg(r.state === 'open' ? 'ok' : r.state === 'pending' ? 'warn' : (r.available === false ? 'bad' : ''), r.message);
           if (btn) btn.disabled = (r.available === false);
-        }).catch(function () { });
+        }).catch(function () {
+          // A failed quote must not leave the button disabled from an earlier response.
+          if (btn) btn.disabled = false;
+        });
     }, 220);
   }
   if (form) {
@@ -64,8 +70,14 @@
     [co, gu].forEach(function (el) { el.addEventListener('change', check); el.addEventListener('input', check); });
     type.addEventListener('change', syncType);
     form.addEventListener('submit', function (e) {
+      var n = parseInt(gu.value, 10), lim = guestLimit();
       if (!ci.value) { e.preventDefault(); setMsg('bad', 'Please choose your check-in date.'); ci.focus(); return; }
-      if (!isDay() && !co.value) { e.preventDefault(); setMsg('bad', 'Please choose your check-out date.'); co.focus(); }
+      if (!isDay() && !co.value) { e.preventDefault(); setMsg('bad', 'Please choose your check-out date.'); co.focus(); return; }
+      if (!isFinite(n) || n < 1 || n > lim) {
+        e.preventDefault();
+        setMsg('bad', cap > 0 ? ('This space fits up to ' + lim + ' guests.') : ('Please enter 1 to ' + lim + ' guests.'));
+        gu.focus();
+      }
     });
     if (isDay()) wrap.classList.add('hidden');
     if (ci.value) ci.dispatchEvent(new Event('change')); else paintTable();

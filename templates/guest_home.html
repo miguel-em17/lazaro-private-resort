@@ -1,9 +1,9 @@
 {% extends 'guest_base.html' %}{% from '_guest.html' import gcal with context %}
 {% block title %}Welcome{% endblock %}
+{% block html_class %} class="home-fixed"{% endblock %}
 {% block body %}
 {% set name_parts = site.name.split(' ', 1) %}
 <main class="container home-stage" id="top">
-
   <header class="hero hud" id="hero">
     {% set slides = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) %}
     <div class="hero-slides" aria-hidden="true">{% for f in (slides or ['']) %}<div class="hero-slide{% if loop.first %} on{% endif %}" style="background-image:url('{{ static_v('uploads/' + f) if f else static_v('resort-hero.jpg') }}')"></div>{% endfor %}</div>
@@ -15,27 +15,23 @@
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
   </header>
 
-  <section class="card home-cal" id="availability" aria-labelledby="availTitle">
+  <section class="card home-cal" id="availability" aria-label="Book Now" aria-labelledby="availTitle">
     <div class="card-head">
-      <div><p class="eyebrow">Plan ahead</p><h2 id="availTitle">Availability calendar</h2><p>Select a date to see available rooms, cottages and villas.</p></div>
+      <div><p class="eyebrow">Plan ahead</p><h2 id="availTitle">Book Now</h2><p>Pick a date to open the available rooms.</p></div>
       <form method="get" action="{{ url_for('index') }}" class="row"><input type="hidden" name="month" value="{{ calendar_data.month_value }}"><label class="sr-only" for="gacc">Accommodation</label>
         <select class="select" id="gacc" name="acc" onchange="this.form.submit()"><option value="">All accommodations</option>{% for a in all_accs %}<option value="{{ a.id }}" {% if acc_filter==a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></form>
     </div>
     {{ gcal(calendar_data, url_for('index', month=calendar_data.prev_month, acc=acc_filter), url_for('index', month=calendar_data.next_month, acc=acc_filter), acc_filter) }}
-    <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date to see the available rooms, cottages and villas.</p></div>
   </section>
-
 </main>
 
-<div class="container">
-  {% if photos %}<section class="section" id="gallery"><div class="section-head"><div><p class="eyebrow">Gallery</p><h2>Around the resort</h2></div></div><div class="gallery">{% for p in photos %}<figure><img src="{{ static_v('uploads/' + p.filename) }}" alt="{{ p.caption or p.category }}" loading="lazy"><figcaption>{{ p.caption or p.category }}</figcaption></figure>{% endfor %}</div></section>{% endif %}
-
-  <section class="section" id="about">
-    <div>
-      <div class="card"><p class="eyebrow">About us</p><h2>{{ site.name }}</h2><p>{{ site.description }}</p>
-        {% if site.policies %}<p class="note">{{ site.policies }}</p>{% endif %}</div>
-    </div>
-  </section>
-</div>
+<dialog class="modal availability-modal" id="availabilityDialog" aria-labelledby="availDialogTitle">
+  <div class="row between wrap">
+    <div><p class="eyebrow">Check availability</p><h3 id="availDialogTitle">Available rooms</h3></div>
+    <button class="icon-btn" type="button" data-close-dialog aria-label="Close availability results">&times;</button>
+  </div>
+  <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date to see the available rooms, cottages and villas.</p></div>
+  <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button></div>
+</dialog>
 {% endblock %}
 {% block scripts %}<script src="{{ static_v('guest.js') }}"></script>{% endblock %}

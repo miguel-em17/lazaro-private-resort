@@ -2,7 +2,7 @@
 {% block title %}{{ a.name }}{% endblock %}
 {% block body %}
 {% set bookable = a.status == 'Available' %}
-<main class="container rd" id="room" data-api="{{ url_for('api_availability') }}" data-acc="{{ a.id }}" data-cap="{{ a.capacity }}" data-bookable="{{ 1 if bookable else 0 }}">
+<main class="container rd" id="room" data-api="{{ url_for('api_availability') }}" data-acc="{{ a.id }}" data-cap="{{ a.capacity }}" data-max-guests="{{ max_guests }}" data-bookable="{{ 1 if bookable else 0 }}">
 
   <div class="rd-grid">
     <section class="card hud rd-gallery" data-gallery data-count="{{ gallery|length }}" aria-label="Photos of {{ a.name }}">
@@ -38,7 +38,7 @@
         <div class="field"><label for="rdType">Stay type</label><select class="select" id="rdType" name="booking_type"><option value="Overnight" {% if request.args.get('booking_type','Overnight') != 'Day-use' %}selected{% endif %}>Overnight</option><option value="Day-use" {% if request.args.get('booking_type') == 'Day-use' %}selected{% endif %}>Day-use</option></select></div>
         <div class="field"><label for="rdIn">Check-in</label><input class="input" type="date" id="rdIn" name="checkin" min="{{ today }}" value="{{ pre_checkin }}" required></div>
         <div class="field" id="rdOutWrap"><label for="rdOut">Check-out</label><input class="input" type="date" id="rdOut" name="checkout" min="{{ today }}" value="{{ pre_checkout }}"></div>
-        <div class="field"><label for="rdGuests">Guests{% if unlimited_capacity(a.capacity) %} (no limit){% else %} (max {{ a.capacity }}){% endif %}</label><input class="input" type="number" id="rdGuests" name="guests" min="1" {% if not unlimited_capacity(a.capacity) %}max="{{ a.capacity }}"{% endif %} value="{{ pre_guests or 1 }}"></div>
+        <div class="field"><label for="rdGuests">Guests{% if unlimited_capacity(a.capacity) %} (no limit){% else %} (max {{ a.capacity }}){% endif %}</label><input class="input" type="number" id="rdGuests" name="guests" min="1" {% if not unlimited_capacity(a.capacity) %}max="{{ a.capacity }}"{% endif %} value="{{ pre_guests or 1 }}"><div class="hint">{% if unlimited_capacity(a.capacity) %}No per-room limit; contact the resort for groups above {{ max_guests }}.{% else %}Up to {{ a.capacity }} guests in this space.{% endif %}</div></div>
       </div>
       <div class="table-wrap rd-booking-wrap">
         <table class="table rd-booking-table">

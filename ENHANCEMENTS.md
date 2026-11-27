@@ -177,7 +177,7 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 
 ## v18 real room catalog (2026-11-25)
 
-- Removed the six v14 sample accommodations (Garden Suite, Family Room, Poolside Villa, Barkada Room, Honeymoon Suite, Executive Cottage) and installed the three real guest options: **Whole Resort ₱20,000**, **Ground floor ₱10,000** and **2nd floor ₱12,000**, all flat `per booking` rates.
+- Removed the six v14 sample accommodations (Garden Suite, Family Room, Poolside Villa, Barkada Room, Honeymoon Suite, Executive Cottage) and installed the three real guest options: **Whole Resort ₱20,000**, **Ground floor ₱8,000** and **2nd floor ₱10,000**, all flat `per booking` rates.
 - **Whole Resort** is the whole house with **no guest limit**. `capacity = 0` is now a first-class value: booking validation, availability checks, `api_availability`, `api_day`, guest cards, booking form, room detail, admin capacity column and reservation detail all show **No guest limit** instead of rejecting large groups.
 - Full amenity lists from the owner are stored verbatim and surfaced in the admin **Rooms & Cottages** table plus guest room detail pages. Admin amenity shortcut chips were expanded to cover every requested amenity, and the textarea now accepts up to 1,000 characters.
 - Added `lazaro_rooms.py` as the single source of truth for the catalog, `tools/update_rooms_20261125.py` for a safe idempotent live update, and updated fresh-database seeding so a new clone starts with the real options instead of the old demo cottage.
@@ -209,4 +209,30 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 - `azure.css` forces `html .rd-gallery .rd-stage { aspect-ratio: 4 / 3 }` and `html .rd-img { object-fit: cover }`; all nine slides render at the same 1200×900 size with no crop distortion.
 - Backups: `backups/lazaro_resort_before_whole_resort_photos_20261125_20261125_223026.db` and `backups/lazaro_resort_before_whole_resort_house_20261125_20261125_223349.db`. Integrity `ok`.
 - Verification: public `/rooms/10` shows 9 slides in order (house → 8 photos), all image URLs return 200, Chromium reports one unique natural size `1200x900`, computed `object-fit: cover`, stage `4 / 3`, and all 38/38 UI checks pass.
+
+## v19 self-service password reset and payment details (2026-11-27)
+
+- `/forgot-password` accepts an active staff email and sends a stateless signed reset link valid for about 30 minutes; no new table or column was added. `/reset-password` rejects reused, expired or tampered links, and a successful reset invalidates older links.
+- Both **Reset** controls in the Booking History hub clear every active filter, stay on the selected tab and preserve the other panel's revealed state.
+- **Rooms & Cottages** has a confirmed **Delete** action that soft-deletes (`active = 0`) so reservations, photos, receipts and history survive; the edit form can restore it.
+- **Pay through** details are owner-configurable in Profile → Resort information: bank name/number, bank QR image, GCash number, plus always-available Cash. The same plain-text block is now asserted inside the automatic booking email body.
+- Booking, room-detail and availability validation enforce the per-room guest limit, with `capacity = 0` meaning **No guest limit** and a safety ceiling of 500 guests.
+- `SCHEMA_VERSION` is 5. Existing databases are backed up before the additive `resort` payment columns are installed; the live database was upgraded from 4 to 5 with a backup and remains `integrity_check = ok`, foreign keys `[]`.
+
+## v20 single-screen guest welcome (2026-11-27)
+
+- `html.home-fixed` locks the guest home to one viewport. Gallery and long About blocks were removed from this route, and hero/calendar are a permanent 50/50 grid that never stacks.
+- **Check Availability** and any open date open a modal with the rooms requestable on that date; each open room links straight to its detail page with `?checkin=<date>`. No `scrollIntoView`, `scrollTo` or `#availability` navigation remains.
+- The whole six-row month grid is visible at once; legend and hint lines are hidden only on this route.
+
+## v21 Book Now calendar, one-group bookings and compact rooms (2026-11-27)
+
+- The calendar heading now reads **Book Now** in the resort's Playfair Display heading face, styled uppercase with `.1em` tracking and a 160px cap so the letters wrap into two lines and fill the space above the month row, with the blue `--primary-deep` accent, a soft white highlight and a short gold underline. The calendar card is now a frosted glass panel: translucent blue-white gradients, a blue hairline border, inset white highlights and a 16px backdrop blur/saturation. The `.gcal` container starts directly below the heading (card-head margin removed), and `.cal-grid` grows up to 440px, capped at 340px on shorter viewports, so all 42 cells stay on screen without scrolling.
+- Adjacent-month cells are no longer dead: December 1–6 shown in the November grid are real `<button class="cal-day out">` elements with `data-date`, so the popup and **Book this room** links work for them too.
+- The resort is treated as **single occupancy**. A new `find_resort_conflicts()` helper is used by `/api/day`, `/api/availability`, `/rooms`, `/book` (including the write-time recheck), staff confirmation, reservation conflicts and guest confirmation. One confirmed booking on a date now closes every remaining room for those dates.
+- Staff dashboard calendars can still focus on one accommodation via `?acc=`; guest calendars always show resort-wide state.
+- The rooms page dropped **Rooms, cottages & packages**. Its filter card and room cards were compacted (smaller images, two-line descriptions, two tags, smaller buttons) and kept in three columns down to 560px so all three rooms fit one viewport at normal desktop sizes.
+- Corrected live rates: **Ground floor ₱8,000**, **2nd floor ₱10,000**, **Whole Resort ₱20,000**. `lazaro_rooms.py`, admin quick-rate chips and the MySQL seed shortcuts were updated; the live catalog was changed after the timestamped backup `backups/lazaro_resort_before_price_update_20261127_20261127_091757.db`.
+- Verification: syntax and `git diff --check` PASSED; 161/161 original (including the new pay-through booking-email body assertion), 63/63 enhancement, 24/24 compact views, 17/17 history hub, 15/15 analytics and 38/38 UI/button. Chromium: home 1000×700 page/viewport, 42/42 cells visible, December 1 popup with three bookable rooms, booked date returns `open: 0`, `/rooms` page height 700px, zero console errors.
+- Current external blockers are unchanged: the public Tailscale funnel is logged out (`unexpected state: NoState`) and outbound SMTP connections are refused (`WinError 10061`), so real email delivery and the public URL are unavailable until the provider/network is fixed. The Gmail App Password also remains in Git history and must be rotated before sharing.
 

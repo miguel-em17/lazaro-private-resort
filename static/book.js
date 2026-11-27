@@ -5,6 +5,9 @@
   if (!form) return;
   var f = form.elements, acc = f.accommodation_id, ci = f.checkin, co = f.checkout, type = f.booking_type, guests = f.guests, msg = f.message;
   var coWrap = document.getElementById('checkoutWrap'), box = document.getElementById('availMsg');
+  var hint = document.getElementById('guestLimitHint');
+  var hardMax = parseInt(guests.getAttribute('max'), 10) || 500;
+  var chips = Array.prototype.slice.call(document.querySelectorAll('[data-size]'));
   var q = { space: document.getElementById('qSpace'), dates: document.getElementById('qDates'), rate: document.getElementById('qRate'), guests: document.getElementById('qGuests'), total: document.getElementById('qTotal'), note: document.getElementById('qNote') };
   var timer, ctl;
   function pretty(iso) { if (!iso) return ''; var d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
@@ -15,6 +18,36 @@
   }
   function syncMin() {
     if (ci.value) { var d = new Date(ci.value + 'T00:00:00'); d.setDate(d.getDate() + 1); co.min = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  }
+  function roomCap() {
+    var opt = acc.selectedOptions && acc.selectedOptions[0];
+    var cap = opt ? parseInt(opt.getAttribute('data-capacity'), 10) : 0;
+    return cap > 0 ? cap : null;
+  }
+  function limit() {
+    var cap = roomCap();
+    return cap && cap < hardMax ? cap : hardMax;
+  }
+  function syncGuestsLimit(quiet) {
+    var cap = roomCap(), lim = limit(), n = parseInt(guests.value, 10);
+    guests.max = String(lim);
+    guests.setAttribute('aria-describedby', 'guestLimitHint');
+    if (hint) hint.textContent = cap
+      ? 'This accommodation allows up to ' + cap + ' guests.'
+      : 'Maximum ' + hardMax + ' guests per request. Contact the resort for larger groups.';
+    chips.forEach(function (b) {
+      var tooBig = parseInt(b.getAttribute('data-size'), 10) > lim;
+      b.disabled = tooBig;
+      b.setAttribute('aria-disabled', tooBig ? 'true' : 'false');
+      b.classList.toggle('on', !tooBig && parseInt(guests.value, 10) === parseInt(b.getAttribute('data-size'), 10));
+    });
+    if (isFinite(n) && n > lim) {
+      n = lim;
+      guests.value = String(lim);
+      if (!quiet) setMsg('warn', cap ? ((acc.selectedOptions[0] && acc.selectedOptions[0].dataset.name || 'This room') + ' fits up to ' + cap + ' guests.') : ('Please enter ' + hardMax + ' guests or fewer.'));
+    }
+    q.guests.textContent = isFinite(n) && n >= 1 ? String(n) : '\u2014';
+    return n;
   }
   function summarize(r) {
     var opt = acc.selectedOptions[0], has = !!acc.value;
@@ -44,10 +77,26 @@
     }, 220);
   }
   ['change', 'input'].forEach(function (ev) {
-    [acc, ci, co, type, guests].forEach(function (el) { el.addEventListener(ev, function () { if (el === type) syncType(); if (el === ci) syncMin(); check(); }); });
+    [acc, ci, co, type, guests].forEach(function (el) {
+      el.addEventListener(ev, function () {
+        if (el === type) syncType();
+        if (el === ci) syncMin();
+        if (el === acc || el === guests) syncGuestsLimit(el === acc);
+        check();
+      });
+    });
   });
-  document.querySelectorAll('[data-size]').forEach(function (b) { b.addEventListener('click', function () { guests.value = b.getAttribute('data-size'); check(); }); });
+  chips.forEach(function (b) { b.addEventListener('click', function () { if (b.disabled) return; guests.value = b.getAttribute('data-size'); syncGuestsLimit(true); check(); }); });
+  form.addEventListener('submit', function (e) {
+    var n = syncGuestsLimit(false);
+    if (!acc.value) return;  // server shows the "select an accommodation" error
+    if (!isFinite(n) || n < 1 || n > limit()) {
+      e.preventDefault();
+      setMsg('bad', 'Please enter a valid number of guests (1 to ' + limit() + ').');
+      guests.focus();
+    }
+  });
   var cc = document.getElementById('charCount');
   if (msg && cc) { var upd = function () { cc.textContent = msg.value.length; }; msg.addEventListener('input', upd); upd(); }
-  syncType(); syncMin(); check();
+  syncType(); syncMin(); syncGuestsLimit(true); check();
 })();

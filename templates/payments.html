@@ -33,7 +33,7 @@
           <div class="form-grid">
             <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0" step="100" placeholder="e.g. 1,000" required>{{ amount_presets('pamt') }}</div>
             <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
-            <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','GCash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
             <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
           </div>
           <button class="btn btn-primary">Record payment</button>

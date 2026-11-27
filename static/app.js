@@ -190,10 +190,14 @@
       function onOk() { finish(opts.reason ? ta.value.trim() : ''); }
       function onCancel() { finish(null); }
       function onClose() { finish(null); }
-      function cleanup() { ok.removeEventListener('click', onOk); dlg.querySelector('[data-d-cancel]').removeEventListener('click', onCancel); dlg.removeEventListener('cancel', onClose); }
+      // A click on the backdrop targets the dialog itself. Treat it as Cancel,
+      // never as Confirm - especially for destructive actions such as Delete.
+      function onBackdrop(e) { if (e.target === dlg) onCancel(); }
+      function cleanup() { ok.removeEventListener('click', onOk); dlg.querySelector('[data-d-cancel]').removeEventListener('click', onCancel); dlg.removeEventListener('cancel', onClose); dlg.removeEventListener('click', onBackdrop); }
       ok.addEventListener('click', onOk);
       dlg.querySelector('[data-d-cancel]').addEventListener('click', onCancel);
       dlg.addEventListener('cancel', onClose);
+      dlg.addEventListener('click', onBackdrop);
       dlg.showModal(); if (opts.reason) ta.focus(); else ok.focus();
     });
   }

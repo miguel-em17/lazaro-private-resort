@@ -26,7 +26,9 @@ CREATE TABLE IF NOT EXISTS resort (
   description TEXT, phone VARCHAR(50) DEFAULT '', email VARCHAR(190) DEFAULT '',
   address TEXT, facebook VARCHAR(255) DEFAULT '', hours VARCHAR(255) DEFAULT '',
   policies TEXT, cover_image VARCHAR(255) DEFAULT '', logo VARCHAR(255) DEFAULT '',
-  payment_instructions TEXT,
+  payment_instructions TEXT, bank_name VARCHAR(100) DEFAULT '',
+  bank_account_number VARCHAR(80) DEFAULT '', gcash_number VARCHAR(40) DEFAULT '',
+  payment_qr VARCHAR(255) DEFAULT '',
   CHECK (id=1)
 ) ENGINE=InnoDB;
 

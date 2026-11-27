@@ -6,6 +6,7 @@
 <div class="page-head">
   <div><p class="eyebrow">Guest management</p><h1>Reservations &amp; <span class="hl">guest information</span></h1><p class="greeting">Guest, reference, dates, accommodation, status and actions.</p></div>
 </div>
+<section class="card mb-2" aria-label="Payment options">{% include '_pay_through.html' %}</section>
 <section class="card" id="reservations" aria-labelledby="resTitle">
   <div class="card-head">
     <div class="head-ic"><span class="ic-badge">{{ icon('bed') }}</span><div><h3 id="resTitle">All reservations</h3><p>{{ total }} record{{ '' if total==1 else 's' }}{% if filtered %} match your filters{% endif %}. Open a row to view details, confirm, decline, cancel, check in or check out.</p></div></div>

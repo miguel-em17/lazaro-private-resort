@@ -34,6 +34,8 @@ CURRENT_MONTH = NOW.strftime('%Y-%m')
 OLD_MONTH = (NOW.replace(day=1) - timedelta(days=35)).strftime('%Y-%m')
 CURRENT_FIXTURE = 'v17 current-month compact fixture'
 OLD_FIXTURE = 'v17 old-month compact fixture'
+BLOCK_DAY = (NOW.date() + timedelta(days=60)).isoformat()
+BLOCK_END = (NOW.date() + timedelta(days=61)).isoformat()
 
 
 def check(name, cond, extra=''):
@@ -51,6 +53,15 @@ for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check', CURRENT_MO
                              (OLD_FIXTURE, 'Old month check', OLD_MONTH + '-01 09:00:00')):
     conn.execute('INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) '
                  'VALUES(?,?,?,?,?,?)', (OWNER_ID, action, 'compact_test', 1, label, stamp))
+# One confirmed stay must close every room on those dates (single occupancy).
+conn.execute('INSERT INTO guests(name,email,phone,facebook,created_at) VALUES(?,?,?,?,?)',
+             ('Compact Blocking Guest', 'compact.blocking@example.com', '09990000001', '', NOW.strftime('%Y-%m-%d %H:%M:%S')))
+block_guest = conn.execute("SELECT id FROM guests WHERE email='compact.blocking@example.com'").fetchone()['id']
+block_accommodations = [r['id'] for r in conn.execute('SELECT id FROM accommodations WHERE active=1 ORDER BY id')]
+conn.execute('INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,booking_type,'
+             'guests_count,amount,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+             ('COMPACT-BLOCK-1', block_guest, block_accommodations[0], BLOCK_DAY, BLOCK_END,
+              'Overnight', 2, 8000, 'Confirmed', NOW.strftime('%Y-%m-%d %H:%M:%S'), NOW.strftime('%Y-%m-%d %H:%M:%S')))
 conn.commit()
 conn.close()
 
@@ -72,6 +83,7 @@ owner = client(OWNER_ID)
 staff = client(STAFF_ID)
 anon = lz.app.test_client()
 js = (ROOT / 'static' / 'guest.js').read_text(encoding='utf-8')
+css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')
 home = html(anon, '/')
 hub_default = html(owner, '/booking-history?ashow=1&tab=activity')
 hub_old = html(owner, '/booking-history?ashow=1&tab=activity&month=' + OLD_MONTH)
@@ -110,16 +122,93 @@ check('Staff still has no activity month selector',
 check('Activity page size is capped to keep the list short',
       'act-month-note' in hub_default and 'record' in hub_default)
 
-# --- Guest home: availability appears in place, without scrolling ---------
-check('Guest hero exposes the availability action',
-      'data-check-availability' in home and 'id="dayResults"' in home and
-      'id="availability"' in home)
+# --- Guest home: one screen, half hero + half calendar, popup room list ----
+check('Guest hero exposes the availability action on a fixed home',
+      'class="home-fixed"' in home and 'data-check-availability' in home and
+      'id="dayResults"' in home and 'id="availability"' in home)
+
+check('Home drops the long gallery and about sections',
+      'id="gallery"' not in home and 'id="about"' not in home and
+      'Around the resort' not in home)
+
+check('Hero and calendar are equal halves with no page scroll',
+      'html.home-fixed,html.home-fixed body.guest{height:100%;overflow:hidden}' in css and
+      'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' in css and
+      'grid-template-areas:"hero cal"' in css and
+      'html.home-fixed body.guest .home-stage .card-head{flex:0 0 auto;align-items:center;gap:6px;margin-bottom:0!important}' in css and
+      'html.home-fixed body.guest .home-stage .day-results{display:none}' in css)
+
+check('Book Now calendar card uses a resort-blue glass surface',
+      'html.home-fixed body.guest .home-stage>.home-cal{' in css and
+      'radial-gradient(220px 140px at 0 0,rgba(91,187,232,.16),transparent 70%)' in css and
+      'border:1px solid rgba(14,134,196,.28)!important' in css and
+      'backdrop-filter:blur(16px) saturate(160%)' in css and
+      'inset 0 1px 0 rgba(255,255,255,.95)' in css)
+
+check('Expanded month grid uses the space below without scrolling',
+      'html.home-fixed body.guest .home-stage .gcal{display:flex;flex-direction:column;flex:1 1 auto;justify-content:flex-start' in css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-grid{flex:1 1 auto;grid-auto-rows:minmax(34px,1fr);max-height:440px' in css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day{height:100%;min-height:34px' in css and
+      'html.home-fixed body.guest .home-stage .gcal .legend{display:none}' in css and
+      '@media(max-width:860px)' not in css and
+      'grid-template-areas:"hero" "cal"' not in css)
+
+check('Book Now letters fill the space above the calendar in the resort display font',
+      '<h2 id="availTitle">Book Now</h2>' in home and
+      'id="availability" aria-label="Book Now"' in home and
+      'html.home-fixed body.guest .home-stage .card-head h2{font-family:var(--font-display' in css and
+      'font-size:clamp(1.6rem,4.4vw,2.4rem)' in css and
+      'letter-spacing:.1em' in css and
+      'line-height:.95' in css and
+      'max-width:160px' in css and
+      'text-transform:uppercase' in css and
+      'color:var(--primary-deep,#165079)' in css and
+      'html.home-fixed body.guest .home-stage .card-head h2::after{content:""' in css and
+      'background:linear-gradient(90deg,var(--gold,#c9a449),rgba(201,164,73,0))' in css and
+      '@media(max-height:680px)' in css and
+      'max-height:340px' in css)
+
+guest_tpl = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
+check('Adjacent-month dates stay selectable and bookable',
+      "blocked = day.past or day.state=='booked'" in guest_tpl and
+      'class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}' in guest_tpl and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day.out:not(.blocked){opacity:.85}' in css)
+
+check('Rooms page drops the oversized heading and compacts its filter card',
+      'Rooms, cottages &amp; packages' not in (ROOT / 'templates' / 'guest_rooms.html').read_text(encoding='utf-8') and
+      'body.guest .rooms-page .room-filters{padding:10px 12px' in css and
+      'body.guest .rooms-page .room-filters .btn{min-height:32px' in css and
+      'body.guest .rooms-page .stay-img{height:140px}' in css and
+      'body.guest .rooms-page .stay-body .tag:nth-child(n+3){display:none}' in css and
+      '@media(min-width:560px){body.guest .rooms-page>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}' in css)
+
+day_api = anon.get('/api/day?date=' + BLOCK_DAY).get_json()
+check('One confirmed stay closes every room on that date',
+      day_api.get('ok') is True and day_api.get('open') == 0 and
+      len(day_api.get('items', [])) == len(block_accommodations) and
+      all(i['state'] == 'booked' for i in day_api.get('items', [])), day_api)
+other_acc = block_accommodations[-1]
+quote_api = anon.get('/api/availability?accommodation_id=%d&checkin=%s&checkout=%s&guests=2'
+                     % (other_acc, BLOCK_DAY, BLOCK_END)).get_json()
+check('Another accommodation cannot be quoted for the blocked dates',
+      quote_api.get('state') == 'booked' and quote_api.get('available') is False, quote_api)
+booker = lz.app.test_client()
+with booker.session_transaction() as s:
+    s['_csrf'] = TOKEN
+book_resp = booker.post('/book', data=dict(name='Compact Blocker', email='blocker@example.com',
+                                           phone='09990000002', facebook='', booking_type='Overnight',
+                                           accommodation_id=other_acc, guests='2', checkin=BLOCK_DAY,
+                                           checkout=BLOCK_END, message='', agree='1', _csrf=TOKEN))
+check('Booking another room on the blocked dates is rejected',
+      book_resp.status_code == 422 and 'already booked' in book_resp.get_data(as_text=True).lower(),
+      book_resp.status_code)
 
 check('Availability picker contains no scroll-into-view calls',
       'scrollIntoView' not in js and 'scrollTo' not in js,
       [line.strip() for line in js.splitlines() if 'scroll' in line.lower()][:5])
 
-check('Availability still fetches and renders rooms in place',
+check('Availability opens a popup and fetches rooms',
+      'id="availabilityDialog"' in home and 'dialog.showModal();' in js and
       'fetch(api' in js and 'function render(' in js and 'startCheck();' in js and
       "window.history.replaceState(null, '', location.pathname + location.search)" in js)
 
@@ -130,10 +219,11 @@ check('No #availability links remain to trigger a scroll',
       '#availability' not in home and
       'scroll-behavior:auto!important' in (ROOT / 'templates' / 'guest_base.html').read_text(encoding='utf-8'))
 
-check('Available rooms are listed first in a compact grid',
-      'available-only' in js and 'data-day-toggle' in js and
+check('Popup lists available rooms first and books from them',
+      "ok ? 'Book this room' : 'View details'" in js and
+      'data-day-toggle' in js and
       "open.length + ' available to request on this date.'" in js and
-      '.day-list.available-only' in (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8'))
+      '.day-list.available-only' in css)
 
 check('No dead buttons introduced on the availability views',
       not [t for t in re.findall(r'<button\b[^>]*>', home, flags=re.I)

@@ -1,14 +1,14 @@
 # Lazaro Private Resort — Management, Booking & Business Analytics System
 
-## Current inventory (v18 — real rooms replace the samples)
+## Current inventory (v21 — real rooms with corrected rates)
 
 The old sample accommodations and the legacy *Demo Family Cottage*, *Day Tour* and *Overnight* rooms were removed. The live guest inventory now has exactly three real options:
 
 | Option | Rate | Capacity | Highlights |
 |---|---:|---|---|
 | **Whole Resort** | ₱20,000 per booking | **No guest limit** (`capacity = 0`) | The entire house: parking, pool, gazebo, videoke, billiards, table tennis, Wi-Fi, kubo, tables & chairs, grill, 1-gallon water dispenser, clean bathroom |
-| **Ground floor** | ₱10,000 per booking | 20 guests | 2 aircon family rooms (18–20 pax), kubo without aircon, 2 CR with shampoo/conditioner/body wash, towels not included, veranda, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
-| **2nd floor** | ₱12,000 per booking | 20 guests | 2 aircon family rooms (20 pax), 2 CR with shampoo/conditioner/body wash, towels not included, table & chairs, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
+| **Ground floor** | ₱8,000 per booking | 20 guests | 2 aircon family rooms (18–20 pax), kubo without aircon, 2 CR with shampoo/conditioner/body wash, towels not included, veranda, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
+| **2nd floor** | ₱10,000 per booking | 20 guests | 2 aircon family rooms (20 pax), 2 CR with shampoo/conditioner/body wash, towels not included, table & chairs, karaoke, Wi-Fi, living/dining areas, refrigerator, microwave, rice cooker, cookwares, induction-stove formal kitchen, dirty kitchen |
 
 - **No guest limit:** the Whole Resort option stores `capacity = 0`. Validation, availability, booking forms, room cards and admin list all display **No guest limit** instead of a number.
 - **Full amenities:** the exact amenity lists are stored on each accommodation and rendered alphabetically on guest pages and in the admin **Rooms & Cottages** table. Admin amenity shortcuts are sorted too.
@@ -18,8 +18,30 @@ The old sample accommodations and the legacy *Demo Family Cottage*, *Day Tour* a
 - **Track your booking:** the menu link opens a Contact-style pop-up with booking reference + email or number. `/track` stays available as a full-page fallback, and the heading is now **Track your booking** everywhere.
 - **Blue guest theme:** the guest menu, welcome banner overlay and page background are blue in both light and dark mode.
 - **Data safety:** backups were taken before each write: `backups/lazaro_resort_before_real_rooms_20261125_20261125_142351.db` and `backups/lazaro_resort_before_legacy_rooms_20261125_20261125_184014.db`. Requests tied to removed rooms were kept and re-pointed to real rooms with internal notes; amounts were not rewritten.
-- **Verification:** `python tests/run_ui_button_checks.py` → 38/38; compact views 14/14, history hub 13/13, original 130/130, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
+- **Verification:** `python tests/run_ui_button_checks.py` → 38/38; compact views 24/24, history hub 17/17, original 161/161, enhancement 63/63, analytics 15/15. Live DB integrity `ok`, foreign-key violations `0`.
 - **To apply to another machine:** `python tools/update_rooms_20261125.py`. Fresh databases are seeded from `lazaro_rooms.py` automatically.
+
+## What's new in v19 (self-service reset, pay-through, safer delete and guest limits)
+- **Forgot password:** the private login page links to `/forgot-password`. An active staff email receives a signed link valid for 30 minutes; the link cannot be reused after the password changes. Requests and resets are rate-limited and written to the audit log.
+- **History hub reset:** both **Reset** buttons now clear every active filter, stay on the tab being viewed, and keep the other panel's revealed state.
+- **Accommodation delete:** **Rooms & Cottages** has a confirmed **Delete** action. It deactivates the room (hidden from guests) but keeps reservations, photos, receipts and history; reopening the edit form restores it.
+- **Pay through:** **Reservations**, reservation details and guest booking confirmations show **Cash**, the configured bank name/number and QR image, and the GCash number. The Owner sets these in **Profile → Resort information**; booking emails use the same details.
+- **Guest maximum:** the per-room capacity is enforced by the booking form, room detail page, availability API and server validation. `capacity = 0` still means **No guest limit**; all requests have a safety ceiling of 500.
+- **Verification:** original 161/161, enhancement 63/63, history hub 17/17, compact views 24/24, analytics 15/15 and UI/button 38/38 checks pass. Schema version is 5; older databases are backed up before the additive payment columns are added.
+
+## What's new in v20 (single-screen guest welcome)
+- **No scrolling:** the guest welcome page now fills one screen. The gallery and long *About us* block were removed from the home route, and the page height is locked to the viewport on desktop.
+- **Equal halves:** the left half keeps **Lazaro Private Resort**, **Your Private Getaway**, **Check Availability** and **Explore Rooms**; the right half shows the **full six-row month grid** at once. Both columns are exactly 50/50 and never stack on the welcome route.
+- **Availability popup:** **Check Availability** and any open calendar date open a modal with only the rooms that can be requested on that date. Each open room has a **Book this room** link that carries the selected date into its detail/booking page.
+- **Verification:** compact views 24/24; original 161/161, enhancement 63/63, history hub 17/17, analytics 15/15 and UI/button 38/38 still pass.
+
+## What's new in v21 (Book Now calendar, one-group bookings and compact rooms)
+- **Book Now:** the availability calendar heading reads **Book Now** in the resort's Playfair Display face, now large uppercase letters wrapped into two lines so they fill the space above the month row, with a short gold underline. Its card is a frosted blue-glass surface with a soft highlight and blur, and its day cells use the free space below while the whole six-row month stays on one screen with no page scroll.
+- **Adjacent-month dates:** the visible December 1–6 cells in the November grid are real, selectable dates. Clicking one opens the popup and offers a **Book this room** link carrying that date into the room page.
+- **One group at a time:** a confirmed stay now closes every accommodation on those dates, not just the room that was booked. The calendar, `/api/day`, `/api/availability`, booking form, staff confirmation and guest confirmation all use the same resort-wide check.
+- **Rooms page:** the oversized *Rooms, cottages & packages* heading is gone. The search card and room cards were compacted so all three rooms fit the viewport without scrolling at normal desktop widths.
+- **Corrected rates:** Ground floor is **₱8,000** and 2nd floor is **₱10,000** per booking; Whole Resort stays ₱20,000 with no guest limit. The live catalog was updated after a timestamped backup.
+- **Verification:** compact views 24/24, original 161/161 (now including a pay-through booking-email body assertion), enhancement 63/63, history hub 17/17, analytics 15/15, UI/button 38/38. Browser check: 42/42 calendar cells visible, no console errors, `/rooms` page height equals viewport.
 
 ## Auto-start the public Tailscale URL
 
