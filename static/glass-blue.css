@@ -240,7 +240,7 @@ html.home-fixed body.guest .home-stage .gcal .cal-dow {
 html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 2px 6px; border-radius: 999px;
-  font-size: .56rem; letter-spacing: .08em; font-weight: 700;
+  font-size: .64rem; letter-spacing: .08em; font-weight: 700;
   color: var(--primary-deep, #165079);
   background: rgba(24, 119, 173, .14);
 }

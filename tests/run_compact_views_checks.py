@@ -166,6 +166,7 @@ check('Calendar days use a small highlight instead of a full cell box',
       'border: 0 !important; border-radius: 0 !important;' in glass and
       'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass and
       'padding: 2px 6px; border-radius: 999px;' in glass and
+      'font-size: .64rem; letter-spacing: .08em; font-weight: 700;' in glass and
       'display: flex; align-items: center; justify-content: center;' in glass and
       'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass and
       'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass)
