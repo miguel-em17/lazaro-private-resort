@@ -229,8 +229,12 @@ html .bubble-checked-out { --bubble-c: var(--c-checked-out); }
 
 html.home-fixed body.guest .home-stage .gcal { flex: 1 1 auto; }
 html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 5px 4px !important; }
-/* Keep the date number (and its short status) centred with even breathing room. */
+/* Keep the date number (and its short status) centred with breathing room on top. */
 html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }
+html.home-fixed body.guest .home-stage .gcal .cal-dow {
+  display: flex; align-items: center; justify-content: center;
+}
+html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }
 @media (max-height: 680px) {
   html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 3px 2px !important; }
 }

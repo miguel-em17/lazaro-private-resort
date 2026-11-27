@@ -158,9 +158,11 @@ check('Expanded month grid uses the space below without scrolling',
       '@media(max-width:860px)' not in css and
       'grid-template-areas:"hero" "cal"' not in css)
 
-check('Calendar date numbers are vertically centred with even space',
-      'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass and
-      'html .gcal .cal-day .d { align-self: center; width: 100%; padding: 2px 0 1px; text-align: center; }' in glass)
+check('Calendar days are centred and numbers have 12px top space',
+      'html.home-fixed body.guest .home-stage .gcal .cal-dow {' in glass and
+      'display: flex; align-items: center; justify-content: center;' in glass and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass)
 
 check('Book Now stays on one line in the resort display font',
       '<h2 id="availTitle">Book Now</h2>' in home and
