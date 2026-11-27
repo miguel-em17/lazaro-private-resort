@@ -10,10 +10,10 @@
 
 <div data-history-hub>
   <section class="hist-panel{% if tab!='history' %} hidden{% endif %}" data-history-panel="history" aria-label="Booking history">
-    <div class="page-head compact"><div><p class="eyebrow">Reservations</p><h2>Booking history</h2><p>Every booking is shown below. Tap a bubble to focus one status.</p></div></div>
+    <div class="page-head compact headless"><div><p class="eyebrow">Reservations</p><h2>Booking history</h2><p>Every booking is shown below. Tap a bubble to focus one status.</p></div></div>
     <div class="history-bubbles" role="group" aria-label="Booking status filters">
       <a class="history-bubble{% if not f.get('status') %} active{% endif %}" href="{{ bubble_url() }}" aria-pressed="{{ 'true' if not f.get('status') else 'false' }}"><b>{{ summary.total }}</b><small>All bookings</small></a>
-      {% for st in statuses %}<a class="history-bubble bubble-{{ st|slug }}"{% if f.get('status')==st %} active{% endif %} href="{{ bubble_url(st) }}" aria-pressed="{{ 'true' if f.get('status')==st else 'false' }}"><b>{{ summary[st] }}</b><small>{{ status_label(st) }}</small></a>{% endfor %}
+      {% for st in statuses %}<a class="history-bubble bubble-{{ st|slug }}{% if f.get('status')==st %} active{% endif %}" href="{{ bubble_url(st) }}" aria-pressed="{{ 'true' if f.get('status')==st else 'false' }}"><b>{{ summary[st] }}</b><small>{{ status_label(st) }}</small></a>{% endfor %}
     </div>
     {% if show %}
     <section class="card history-records">
@@ -34,11 +34,11 @@
 
   {% if can_activity %}
   <section class="hist-panel{% if tab!='activity' %} hidden{% endif %}" data-history-panel="activity" aria-label="Activity log">
-    <div class="page-head compact"><div><p class="eyebrow">Accountability</p><h2>Activity log</h2><p>Important Owner and Staff actions. A compact summary is shown first; full records load only on request.</p></div></div>
-    <div class="summary-grid">
-      <div class="summary-card"><small>Total actions</small><b>{{ activity_summary.total }}</b></div>
-      <div class="summary-card"><small>Today</small><b>{{ activity_summary.today }}</b></div>
-      <div class="summary-card"><small>Accounts with activity</small><b>{{ activity_summary.users }}</b></div>
+    <div class="page-head compact headless"><div><p class="eyebrow">Accountability</p><h2>Activity log</h2><p>Important Owner and Staff actions. A compact summary is shown first; full records load only on request.</p></div></div>
+    <div class="history-bubbles activity-bubbles" role="group" aria-label="Activity summary">
+      <div class="history-bubble bubble-activity"><b>{{ activity_summary.total }}</b><small>Total actions</small></div>
+      <div class="history-bubble bubble-today"><b>{{ activity_summary.today }}</b><small>Today</small></div>
+      <div class="history-bubble bubble-users"><b>{{ activity_summary.users }}</b><small>Accounts with activity</small></div>
     </div>
     <div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('enh.booking_history', show=1 if show else None, ashow=1, tab='activity') }}">Show Activity Logs</a>{% if activity_show %}<a class="btn btn-ghost" href="{{ url_for('enh.booking_history', show=1 if show else None, tab='activity') }}">Hide records</a>{% endif %}</div>
     {% if activity_show %}

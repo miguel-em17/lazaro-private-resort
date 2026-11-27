@@ -199,11 +199,18 @@ html .history-bubble b { font-size: 1.65rem; line-height: 1; }
 html .history-bubble small {
   margin-top: 7px; color: var(--muted); font-size: .72rem; line-height: 1.25; text-align: center;
 }
-html .history-bubble:hover { transform: translateY(-3px); border-color: var(--primary) !important; }
+html .hist-tabbar { justify-content: center; }
+html .history-bubble:hover { transform: translateY(-3px); border-color: var(--bubble-c) !important; }
 html .history-bubble.active {
-  transform: translateY(-2px); border-color: var(--primary) !important;
-  box-shadow: 0 14px 30px -14px rgba(24, 119, 173, .72), var(--glass-hi) !important;
+  transform: translateY(-2px); border-color: var(--bubble-c) !important;
+  background: var(--glass-strong) !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bubble-c) 22%, var(--glass-strong)), var(--glass)) !important;
+  box-shadow: 0 14px 30px -12px var(--bubble-c), var(--glass-hi) !important;
 }
+html .history-bubble.active b, html .history-bubble.active small { color: var(--bubble-c); }
+html .bubble-activity { --bubble-c: var(--c-confirmed); }
+html .bubble-today { --bubble-c: var(--c-pending); }
+html .bubble-users { --bubble-c: var(--c-checked-out); }
 html .receipt-attachment {
   margin-top: 14px; padding: 12px; border-radius: 14px;
   border: 1px dashed var(--glass-border); background: rgba(255, 255, 255, .35);

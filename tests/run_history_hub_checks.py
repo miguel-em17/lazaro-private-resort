@@ -99,6 +99,26 @@ check('Booking records open by default as status bubbles',
       'name="show" value="1"' in hub and 'All bookings' in hub and
       'Show Activity Logs' in hub and 'Total actions' in hub)
 
+hub_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
+check('Both panel intro headers are removed like the main one',
+      hub.count('page-head compact headless') >= 2 and
+      'html .page-head.headless > div:first-child > h2' in hub_css)
+
+check('Activity summary mirrors the booking history bubbles',
+      'history-bubbles activity-bubbles' in hub and 'bubble-activity' in hub and
+      'Total actions' in hub and 'Accounts with activity' in hub)
+
+check('Section tabs are centred and active status bubbles are colour-coded',
+      'html .hist-tabbar { justify-content: center; }' in hub_css and
+      'border-color: var(--bubble-c) !important;' in hub_css and
+      'html .history-bubble.active b, html .history-bubble.active small' in hub_css and
+      all('bubble-' + st.lower() in hub.lower() for st in
+          ('pending', 'confirmed', 'declined', 'cancelled', 'checked-in', 'checked-out')))
+
+check('Selected status bubble really carries the active class',
+      'bubble-pending active' in html(owner, '/booking-history?show=1&status=Pending') and
+      'bubble-confirmed active' in html(owner, '/booking-history?show=1&status=Confirmed'))
+
 check('Activity tab is active server-side when requested',
       '<section class="hist-panel hidden" data-history-panel="history"' in hub_activity and
       '<section class="hist-panel" data-history-panel="activity"' in hub_activity and
