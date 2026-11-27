@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon, pw_input %}
 {% block title %}Staff Management{% endblock %}{% block crumb %}Staff Management{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Owner administration</p><h1>Staff management</h1><p>Create staff accounts and choose what each person can do. Only the Owner can manage access.</p></div></div>
+<div class="page-head headless"><div><p class="eyebrow">Owner administration</p><h1>Staff management</h1><p>Create staff accounts and choose what each person can do. Only the Owner can manage access.</p></div></div>
 {% set perms = [('can_bookings','Manage bookings'),('can_payments','Record payments'),('can_maintenance','Maintenance'),('can_guests','View guest contact details'),('can_inventory','Manage inventory')] %}
 <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start">
   <section class="card"><h3>Create staff account</h3>

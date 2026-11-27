@@ -3,7 +3,7 @@
 {% block content %}
 {% set nxt = request.full_path.rstrip('?') %}
 {% set filtered = f.q or f.status or f.acc or f['from'] or f.to %}
-<div class="page-head">
+<div class="page-head headless">
   <div><p class="eyebrow">Guest management</p><h1>Reservations &amp; <span class="hl">guest information</span></h1><p class="greeting">Guest, reference, dates, accommodation, status and actions.</p></div>
 </div>
 <section class="card mb-2" aria-label="Payment options">{% include '_pay_through.html' %}</section>

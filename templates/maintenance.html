@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
 {% block title %}Maintenance{% endblock %}{% block crumb %}Maintenance{% endblock %}
 {% block content %}
-<div class="page-head">
+<div class="page-head headless">
   <div><p class="eyebrow">Facilities &amp; repairs</p><h1>Maintenance</h1>
     <p>{% if focused and not can_manage %}This report is assigned to you. Open it from your notification to review the details.{% else %}Report issues, assign staff, and track them until the work is done.{% endif %}</p>
     {% if focused and not can_manage %}<a class="btn btn-ghost mt-1" href="{{ url_for('notifications') }}">{{ icon('chevl') }} Back to notifications</a>{% endif %}

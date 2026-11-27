@@ -318,6 +318,20 @@ check('Focused financial routes still render',
       all(owner.get(url).status_code == 200 for url in
           ('/receipts', '/refunds', '/revenue', '/payment-history')))
 
+glass_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
+headless_urls = ('/dashboard', '/reservations', '/analytics', '/maintenance',
+                 '/booking-history', '/admin/accommodations', '/payments',
+                 '/staff', '/reports')
+headless_pages = {url: html(owner, url) for url in headless_urls}
+check('Nine main pages mark their intro headers for removal',
+      all(re.search(r'class="page-head[^"]*\bheadless\b"', page) for page in headless_pages.values()) and
+      'html .page-head.headless > div:first-child > h1' in glass_css and
+      'html .page-head.headless + * { margin-top: 0 !important; }' in glass_css)
+check('Header controls remain on analytics, reports and maintenance',
+      'id="rangeForm"' in headless_pages['/analytics'] and
+      'Export CSV' in headless_pages['/reports'] and
+      'onclick="window.print()"' in headless_pages['/reports'])
+
 pages = {
     '/': home,
     '/rooms': rooms,

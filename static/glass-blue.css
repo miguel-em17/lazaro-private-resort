@@ -162,6 +162,19 @@ html .table th, html .table td { padding: 12px 14px; }
 html .alert-body { padding: 2px 4px; }
 html .alert .x, html .modal-x { display: none !important; }
 
+/* Main pages: drop the repeated intro header text, keep every control in it,
+   and let the real content start right away with a compact top gap. */
+html .page-head.headless { margin: 0 0 8px !important; min-height: 0; }
+html .page-head.headless > div:first-child > .eyebrow,
+html .page-head.headless > div:first-child > h1,
+html .page-head.headless > div:first-child > h2,
+html .page-head.headless > div:first-child > p {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
+}
+html .page-head.headless + * { margin-top: 0 !important; }
+
 /* Booking history bubbles: number first, short description underneath. */
 html .history-bubbles {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));

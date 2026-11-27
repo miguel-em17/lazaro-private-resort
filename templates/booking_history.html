@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}
 {% block title %}History Hub{% endblock %}{% block crumb %}Booking History{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Complete record</p><h1>History hub</h1><p>Booking records and the Owner activity log in one place. Switch sections with the buttons below&mdash;the page stays exactly where you are.</p></div></div>
+<div class="page-head headless"><div><p class="eyebrow">Complete record</p><h1>History hub</h1><p>Booking records and the Owner activity log in one place. Switch sections with the buttons below&mdash;the page stays exactly where you are.</p></div></div>
 
 <div class="hist-tabbar" role="tablist" aria-label="History sections" data-history-hub>
   <button class="hist-tab{% if tab=='history' %} active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if tab=='history' else 'false' }}" data-history-tab="history">Booking History</button>

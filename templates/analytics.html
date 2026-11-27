@@ -2,7 +2,7 @@
 {% block title %}Analytics{% endblock %}{% block crumb %}Analytics{% endblock %}
 {% block content %}
 <div class="analytics-page" data-show-money="{{ '1' if show_money else '0' }}">
-<div class="page-head compact analytics-head">
+<div class="page-head compact analytics-head headless">
   <div><p class="eyebrow">Business overview</p><h1>Resort <span class="hl">analytics</span></h1><p class="greeting">Live from your database · {{ start|pdate }} to {{ end|pdate }}</p></div>
   <div class="row wrap end analytics-head-actions no-print">
     <form class="filters range-form" method="get" action="{{ url_for('analytics') }}" id="rangeForm">
