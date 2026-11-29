@@ -343,6 +343,18 @@ check('Upgrade preserves flat analytics and compact guest calendar',
       'html dialog.modal.analytics-detail {' in glass_css and
       'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass_css and
       'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass_css)
+check('Dashboard cleanup flattens decorative boxes on owner pages',
+      'Dashboard Cleanup' in glass_css and
+      'html body.admin .page-content .card,' in glass_css and
+      'html body.admin .page-content .filters,' in glass_css and
+      'html body.admin .page-content .table-wrap,' in glass_css and
+      'html body.admin .page-content .history-bubble {' in glass_css and
+      'html body.admin .page-content .booking-cal .cal-day {' in glass_css)
+check('Dashboard cleanup keeps controls, tabs and status bubbles usable',
+      'html .hist-tabbar { justify-content: center; }' in glass_css and
+      'html .input, html .select, html textarea.input {' in glass_css and
+      'html .badge, html .tag {' in glass_css and
+      'html body.admin .page-content .pay-tab.active,' in glass_css)
 
 pages = {
     '/': home,

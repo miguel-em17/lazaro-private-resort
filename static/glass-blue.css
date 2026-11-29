@@ -579,3 +579,252 @@ html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !im
     backdrop-filter: none !important;
   }
 }
+
+/* ==========================================================================
+   Dashboard Cleanup - flat, editorial surfaces for every owner screen.
+   Removes the decorative boxes shown in the reference while keeping every
+   control, filter, status colour, tab and calendar state fully usable.
+   CSS only: no route, template, query or data was changed.
+   ========================================================================== */
+html body.admin {
+  --dash-line: rgba(24, 119, 173, .14);
+  --dash-tint: rgba(24, 119, 173, .07);
+}
+html[data-theme="dark"] body.admin {
+  --dash-line: rgba(139, 187, 218, .16);
+  --dash-tint: rgba(99, 188, 233, .09);
+}
+html body.admin .page-content { padding-top: 4px; }
+html body.admin .page-content::before {
+  content: ""; display: block; width: 46px; height: 3px;
+  margin: 0 0 16px; border-radius: 999px; background: var(--grad);
+}
+
+/* Remove the glass card/panel/field boxes from the whole owner content area. */
+html body.admin .page-content .card,
+html body.admin .page-content .filters,
+html body.admin .page-content .table-wrap,
+html body.admin .page-content .summary-card,
+html body.admin .page-content .summary-box,
+html body.admin .page-content .pay-panel,
+html body.admin .page-content .booking-cal,
+html body.admin .page-content .chart-box,
+html body.admin .page-content .analytics-tile,
+html body.admin .page-content .occ-badge,
+html body.admin .page-content .note,
+html body.admin .page-content .empty,
+html body.admin .page-content .issue,
+html body.admin .page-content .alert,
+html body.admin .page-content .field,
+html body.admin .page-content .history-bubble,
+html body.admin .page-content .day-results,
+html body.admin .page-content .dialog-intro,
+html body.admin .page-content .receipt-attachment {
+  background: none !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+/* Section rhythm: a thin divider replaces the heavy container. */
+html body.admin .page-content .card-head {
+  margin: 0 0 14px; padding: 0 0 12px;
+  border: 0 !important; border-bottom: 1px solid var(--dash-line) !important;
+  box-shadow: none !important;
+}
+html body.admin .page-content .card-head h3 {
+  font-size: 1.16rem; letter-spacing: -.015em;
+}
+html body.admin .page-content .card-head p {
+  margin-top: 2px; color: var(--muted); font-size: .82rem;
+}
+html body.admin .page-content .ic-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; height: auto; padding: 0;
+  background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  color: var(--primary) !important;
+}
+html body.admin .page-content .ic-badge .ic { color: var(--primary); }
+html body.admin .page-content > .card + .card { margin-top: 18px; }
+
+/* Filters and fields: keep the controls, drop their outer shells. */
+html body.admin .page-content .filters {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+  padding: 0 0 14px; border-bottom: 1px solid var(--dash-line) !important;
+}
+html body.admin .page-content .field { padding: 0; margin: 0; }
+html body.admin .page-content .field label {
+  display: block; margin-bottom: 5px;
+  font-size: .74rem; font-weight: 800; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+/* Summary numbers become quiet facts, not tiles. */
+html body.admin .page-content .summary-card,
+html body.admin .page-content .summary-box {
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--dash-line) !important;
+}
+html body.admin .page-content .summary-card b,
+html body.admin .page-content .summary-card strong,
+html body.admin .page-content .summary-box b,
+html body.admin .page-content .summary-box strong {
+  display: block; font-size: 1.65rem; line-height: 1.1; letter-spacing: -.035em;
+}
+html body.admin .page-content .summary-card small,
+html body.admin .page-content .summary-card span,
+html body.admin .page-content .summary-box small,
+html body.admin .page-content .summary-box span {
+  color: var(--muted); font-size: .72rem; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+
+/* Tables: open data with hairline separators instead of a framed panel. */
+html body.admin .page-content .table-wrap {
+  padding: 0; overflow-x: auto;
+}
+html body.admin .page-content .table {
+  border: 0 !important; border-radius: 0 !important;
+}
+html body.admin .page-content .table th,
+html body.admin .page-content .table td {
+  padding: 10px 12px; border: 0 !important;
+  border-bottom: 1px solid var(--dash-line) !important;
+  background: none !important;
+}
+html body.admin .page-content .table th {
+  color: var(--muted); font-size: .7rem; font-weight: 800;
+  letter-spacing: .13em; text-transform: uppercase;
+}
+html body.admin .page-content .table tbody tr:nth-child(even) {
+  background: var(--dash-tint) !important;
+}
+html body.admin .page-content .table tbody tr:hover {
+  background: rgba(24, 119, 173, .12) !important;
+}
+html[data-theme="dark"] body.admin .page-content .table tbody tr:hover {
+  background: rgba(99, 188, 233, .12) !important;
+}
+
+/* Tabs stay centred and active, but lose their container pill. */
+html body.admin .page-content .pay-tabbar,
+html body.admin .page-content .hist-tabbar {
+  padding: 0 0 8px;
+  background: none !important; border: 0 !important;
+  border-bottom: 1px solid var(--dash-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body.admin .page-content .pay-tab,
+html body.admin .page-content .hist-tab {
+  background: none !important; border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  color: var(--muted) !important; padding: 9px 14px;
+}
+html body.admin .page-content .pay-tab.active,
+html body.admin .page-content .hist-tab.active {
+  color: var(--primary-deep) !important;
+  border-bottom-color: var(--primary) !important;
+  background: none !important; box-shadow: none !important;
+}
+
+/* Status bubbles keep their colour cue, now as a clean accent bar. */
+html body.admin .page-content .history-bubble {
+  position: relative; min-height: 88px; padding: 12px 8px 14px;
+  transition: transform .22s ease, background .22s ease;
+}
+html body.admin .page-content .history-bubble::before {
+  width: 100%; height: 3px; margin-bottom: 10px;
+  border-radius: 999px; box-shadow: none;
+  background: var(--bubble-c);
+}
+html body.admin .page-content .history-bubble:hover { transform: translateY(-2px); }
+html body.admin .page-content .history-bubble.active {
+  background: var(--dash-tint) !important;
+  border: 0 !important; box-shadow: none !important;
+  transform: none;
+}
+html body.admin .page-content .history-bubble.active::before {
+  height: 4px; box-shadow: 0 0 12px var(--bubble-c);
+}
+
+/* Calendar: airy grid, state dots and underlines instead of day boxes. */
+html body.admin .page-content .booking-cal .cal-grid { gap: 4px; }
+html body.admin .page-content .booking-cal .cal-dow {
+  padding: 8px 2px; background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: var(--muted); font-size: .66rem; font-weight: 800;
+  letter-spacing: .14em; text-align: center;
+}
+html body.admin .page-content .booking-cal .cal-day {
+  position: relative; min-height: 72px; padding: 8px 3px;
+  background: none !important; background-image: none !important;
+  border: 0 !important; border-bottom: 1px solid var(--dash-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  animation: none !important; transform: none !important;
+  transition: background .2s ease, box-shadow .2s ease;
+}
+html body.admin .page-content .booking-cal .cal-day.out { opacity: .42; }
+html body.admin .page-content .booking-cal .cal-day .d {
+  padding: 2px 0 3px; font-size: .92rem; font-weight: 800;
+}
+html body.admin .page-content .booking-cal .cal-day.has::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--primary); transform: translateX(-50%);
+}
+html body.admin .page-content .booking-cal .cal-day.today .d {
+  color: var(--primary-deep); text-decoration: underline;
+  text-underline-offset: 4px;
+}
+html body.admin .page-content .booking-cal .cal-day.selected {
+  background: var(--dash-tint) !important;
+  box-shadow: inset 0 -2px 0 var(--primary) !important;
+}
+html body.admin .page-content .booking-cal .cal-day:hover:not(.out):not(.blocked) {
+  background: var(--dash-tint) !important; box-shadow: none !important;
+}
+html body.admin .page-content .booking-cal .chip {
+  display: flex; justify-content: center; gap: 4px;
+  padding: 2px 0; background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  font-size: .66rem;
+}
+html body.admin .page-content .booking-cal .chip i {
+  width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+}
+html body.admin .page-content .booking-cal .more {
+  font-size: .64rem; color: var(--muted);
+}
+
+/* Notes and feedback stay visible through a colour rail, not a box. */
+html body.admin .page-content .note,
+html body.admin .page-content .empty,
+html body.admin .page-content .issue,
+html body.admin .page-content .alert {
+  padding: 10px 0 10px 12px;
+  border: 0 !important; border-left: 3px solid var(--primary) !important;
+  border-radius: 0 !important; background: none !important;
+  box-shadow: none !important;
+}
+html body.admin .page-content .issue { border-left-color: var(--c-pending) !important; }
+
+@media print {
+  html body.admin .page-content::before { display: none !important; }
+  html body.admin .page-content .receipt-sheet,
+  html body.admin .page-content .receipt-sheet * {
+    background: #fff !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
