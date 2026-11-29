@@ -318,3 +318,264 @@ html .stat, html .table-wrap { animation: az-rise .48s ease both; }
     transition-duration: .001ms !important;
   }
 }
+
+/* ==========================================================================
+   UI Upgrade 2.0 - one cohesive visual pass across owner + guest screens.
+   CSS only: no route, template, control, query or data was changed.
+   ========================================================================== */
+html:not([data-theme="dark"]) {
+  --ui-line: rgba(24, 119, 173, .16);
+  --ui-tint: rgba(24, 119, 173, .08);
+  --ui-glass: linear-gradient(150deg, rgba(255, 255, 255, .95), rgba(233, 246, 253, .76));
+  --ui-shadow: 0 22px 54px -34px rgba(12, 86, 132, .55), inset 0 1px 0 rgba(255, 255, 255, .92);
+  --ui-focus: 0 0 0 4px rgba(24, 119, 173, .18);
+}
+html[data-theme="dark"] {
+  --ui-line: rgba(139, 187, 218, .18);
+  --ui-tint: rgba(91, 187, 232, .10);
+  --ui-glass: linear-gradient(150deg, rgba(13, 32, 53, .95), rgba(8, 24, 41, .82));
+  --ui-shadow: 0 22px 52px -30px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(190, 224, 246, .08);
+  --ui-focus: 0 0 0 4px rgba(99, 188, 233, .20);
+}
+
+html body { line-height: 1.5; letter-spacing: .005em; }
+html h1, html h2, html h3 { letter-spacing: -.02em; }
+html h1 { font-weight: 700; }
+html .eyebrow, html .side-label {
+  text-transform: uppercase; letter-spacing: .18em; font-weight: 800;
+}
+
+/* ---- owner shell: softer, deeper, more deliberate ---- */
+html .sidebar {
+  inset: 14px auto 14px 14px; padding: 16px 14px;
+  border-radius: 24px !important; border: 1px solid var(--ui-line) !important;
+  background: var(--ui-glass) !important; box-shadow: var(--ui-shadow) !important;
+}
+html .brand-fixed {
+  margin: 2px 4px 14px; padding: 8px; border-radius: 16px;
+  background: rgba(255, 255, 255, .55);
+}
+html[data-theme="dark"] .brand-fixed { background: rgba(255, 255, 255, .05); }
+html .side-label {
+  margin: 14px 12px 6px; padding: 0 0 8px;
+  border-bottom: 1px solid var(--ui-line);
+}
+html .nav-item {
+  min-height: 46px; margin: 3px 4px; padding: 10px 13px;
+  border-radius: 14px; font-weight: 600; letter-spacing: .01em;
+}
+html .nav-item .ic { width: 20px; height: 20px; }
+html .nav-item:hover { transform: translateX(3px); background: var(--ui-tint) !important; }
+html .nav-item.active {
+  background: linear-gradient(100deg, rgba(24, 119, 173, .20), rgba(91, 187, 232, .10)) !important;
+  box-shadow: inset 3px 0 0 var(--primary), 0 10px 22px -14px rgba(24, 119, 173, .9) !important;
+}
+html .logout-btn { border-radius: 14px !important; font-weight: 700; }
+
+html .topbar {
+  margin: 14px 20px 0; padding: 10px 18px; min-height: 70px;
+  border-radius: 20px !important; border: 1px solid var(--ui-line) !important;
+  background: var(--ui-glass) !important; box-shadow: var(--ui-shadow) !important;
+}
+html .crumb-sep { background: var(--ui-line) !important; }
+html .role-pill {
+  height: 34px; padding: 0 14px; border-radius: 999px !important;
+  background: var(--grad) !important; color: #fff !important;
+  border: 0 !important; box-shadow: 0 8px 18px -10px rgba(24, 119, 173, .85);
+}
+html .icon-btn, html .sb-toggle {
+  width: 38px; height: 38px; justify-content: center;
+  border-radius: 12px !important; border: 1px solid var(--ui-line) !important;
+  background: rgba(255, 255, 255, .68) !important; color: var(--primary-deep) !important;
+}
+html[data-theme="dark"] .icon-btn, html[data-theme="dark"] .sb-toggle {
+  background: rgba(15, 40, 64, .76) !important; color: var(--primary-ink) !important;
+}
+html .avatar { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55) !important; }
+
+/* ---- controls: confident, rounded, tactile ---- */
+html .btn {
+  border-radius: 14px !important; padding: 10px 16px;
+  font-weight: 700; letter-spacing: .01em;
+  box-shadow: 0 8px 18px -14px rgba(12, 86, 132, .8);
+}
+html .btn-primary {
+  background: var(--grad) !important; color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 12px 26px -12px rgba(24, 119, 173, .9);
+}
+html .btn-primary:hover { box-shadow: 0 16px 32px -12px rgba(24, 119, 173, .95); }
+html .btn-ghost {
+  background: rgba(255, 255, 255, .60) !important;
+  border-color: var(--ui-line) !important;
+}
+html[data-theme="dark"] .btn-ghost { background: rgba(15, 40, 64, .70) !important; }
+html .btn-danger {
+  background: rgba(196, 72, 94, .12) !important;
+  color: var(--danger) !important; border-color: rgba(196, 72, 94, .28) !important;
+}
+html .btn:focus-visible, html .icon-btn:focus-visible,
+html .input:focus-visible, html .select:focus-visible, html .cal-btn:focus-visible {
+  outline: 0; box-shadow: var(--ui-focus) !important;
+}
+html .input, html .select, html textarea.input {
+  border-radius: 12px !important; padding: 10px 12px;
+  border: 1px solid var(--ui-line) !important;
+  background: rgba(255, 255, 255, .88) !important;
+}
+html[data-theme="dark"] .input, html[data-theme="dark"] .select,
+html[data-theme="dark"] textarea.input { background: rgba(9, 26, 45, .78) !important; }
+html .field label {
+  font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: var(--text-soft);
+}
+html input[type="checkbox"], html input[type="radio"] { accent-color: var(--primary); }
+
+/* ---- surfaces: layered glass, consistent radius ---- */
+html .card, html .home-cal, html .panel, html .section, html .stat,
+html .table-wrap, html .summary-card, html .auth-card, html .track-card,
+html .track-side, html .room-card, html .filters, html .booking-cal,
+html .datepicker, html .room-filters, html dialog.modal, html .modal {
+  border-radius: 24px !important; border: 1px solid var(--ui-line) !important;
+  background: var(--ui-glass) !important; box-shadow: var(--ui-shadow) !important;
+}
+html .card-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--ui-line); }
+html .card-head h3 { font-size: 1.12rem; }
+html .stat { transition: transform .24s ease, box-shadow .24s ease; }
+html .stat:hover { transform: translateY(-3px); }
+
+/* ---- tables: readable rhythm and a clear active row ---- */
+html .table-wrap { padding: 6px; }
+html .table { border-radius: 18px; }
+html .table th {
+  text-transform: uppercase; letter-spacing: .12em; font-size: .72rem;
+  font-weight: 800; color: var(--muted);
+  background: rgba(24, 119, 173, .06) !important;
+  border-bottom-color: var(--ui-line) !important;
+}
+html .table td { border-bottom-color: var(--ui-line) !important; }
+html .table tbody tr:nth-child(even) { background: rgba(24, 119, 173, .025) !important; }
+html .table tbody tr:hover { background: rgba(24, 119, 173, .09) !important; }
+
+/* ---- status language: small pills with a colour dot ---- */
+html .badge, html .tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  font-size: .72rem; font-weight: 700;
+  border: 1px solid var(--ui-line);
+}
+html .badge::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: .85;
+}
+html .badge-pending {
+  color: var(--c-pending) !important; background: rgba(184, 121, 23, .10) !important;
+  border-color: rgba(184, 121, 23, .24) !important;
+}
+html .badge-confirmed, html .badge-available {
+  color: var(--c-confirmed) !important; background: rgba(18, 132, 111, .10) !important;
+  border-color: rgba(18, 132, 111, .24) !important;
+}
+html .badge-declined {
+  color: var(--c-declined) !important; background: rgba(196, 72, 94, .10) !important;
+  border-color: rgba(196, 72, 94, .24) !important;
+}
+html .badge-cancelled, html .badge-unavailable {
+  color: var(--c-cancelled) !important; background: rgba(125, 148, 164, .14) !important;
+  border-color: rgba(125, 148, 164, .28) !important;
+}
+html .badge-checked-in {
+  color: var(--c-checked-in) !important; background: rgba(24, 119, 173, .12) !important;
+  border-color: rgba(24, 119, 173, .26) !important;
+}
+html .badge-checked-out {
+  color: var(--c-checked-out) !important; background: rgba(116, 98, 196, .12) !important;
+  border-color: rgba(116, 98, 196, .26) !important;
+}
+html .chip, html .chip-btn { border-radius: 999px; border-color: var(--ui-line) !important; font-weight: 700; }
+html .chip-btn:hover { background: var(--grad) !important; color: #fff !important; border-color: transparent !important; }
+
+/* ---- calendar: subtle state tints, numbers stay crisp ---- */
+html .gcal .cal-nav b { font-family: var(--font-display); font-size: 1.15rem; }
+html .gcal .cal-btn { border-radius: 10px !important; border-color: var(--ui-line) !important; }
+html .gcal .legend { font-size: .72rem; font-weight: 600; }
+html .gcal .cal-day .d { font-weight: 800; font-variant-numeric: tabular-nums; }
+html .gcal .cal-day.s-free {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(223, 244, 255, .72)) !important;
+}
+html .gcal .cal-day.s-partial {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(217, 167, 74, .18)) !important;
+}
+html .gcal .cal-day.s-pending {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(24, 119, 173, .16)) !important;
+}
+html .gcal .cal-day.s-booked, html .gcal .cal-day.blocked {
+  background: linear-gradient(160deg, rgba(228, 237, 243, .88), rgba(198, 214, 224, .70)) !important;
+}
+html[data-theme="dark"] .gcal .cal-day.s-free {
+  background: linear-gradient(160deg, rgba(18, 52, 80, .82), rgba(9, 28, 48, .70)) !important;
+}
+
+/* ---- dialogs: soft entry, legible backdrop ---- */
+html dialog.modal, html .modal { border-radius: 26px !important; padding: 26px 28px; }
+html dialog.modal::backdrop { background: rgba(6, 24, 40, .52); backdrop-filter: blur(6px); }
+html dialog.modal[open] { animation: ui-pop .26s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- guest pages: polished navigation and hero rhythm ---- */
+html body.guest .g-nav {
+  border-radius: 999px !important; padding: 6px;
+  border: 1px solid var(--ui-line) !important;
+  background: rgba(255, 255, 255, .70) !important;
+  box-shadow: 0 14px 34px -26px rgba(12, 86, 132, .6) !important;
+}
+html body.guest .g-nav a { border-radius: 999px; font-weight: 700; }
+html body.guest .hero { border-radius: 28px !important; }
+html body.guest .hero h1 .hl-1 { letter-spacing: .06em; }
+html body.guest .hero h1 .hl-2 { letter-spacing: .42em; }
+html body.guest .stay.hover-lift:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg) !important; }
+html body.guest .stay-img img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+html body.guest .stay.hover-lift:hover .stay-img img { transform: scale(1.06); }
+
+/* Preserve the earlier, explicitly requested exceptions after the upgrade. */
+html .analytics-page .card,
+html .analytics-page .analytics-tile,
+html .analytics-page .chart-box,
+html .analytics-page .analytics-detail-panel,
+html .analytics-page .occ-badge,
+html .analytics-page .note,
+html .analytics-page .empty,
+html dialog.modal.analytics-detail {
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html dialog.modal.analytics-detail {
+  background: var(--bg, #eaf4fb) !important;
+  padding: 18px !important;
+}
+html.home-fixed body.guest .home-stage .gcal .cal-dow {
+  padding: 0 !important; background: transparent !important;
+  border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; backdrop-filter: none !important;
+}
+html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {
+  padding: 2px 6px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .08em; font-weight: 700;
+}
+html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }
+
+@media print {
+  html .receipt-sheet, html .receipt-sheet * {
+    background: #fff !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

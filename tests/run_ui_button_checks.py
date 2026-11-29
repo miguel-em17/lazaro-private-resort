@@ -331,6 +331,18 @@ check('Header controls remain on analytics, reports and maintenance',
       'id="rangeForm"' in headless_pages['/analytics'] and
       'Export CSV' in headless_pages['/reports'] and
       'onclick="window.print()"' in headless_pages['/reports'])
+check('Unified UI upgrade covers owner and guest shells',
+      'UI Upgrade 2.0' in glass_css and
+      'html .sidebar {' in glass_css and
+      'html .topbar {' in glass_css and
+      'html .btn-primary {' in glass_css and
+      'html .table th {' in glass_css and
+      'html body.guest .g-nav {' in glass_css and
+      'html dialog.modal[open] { animation: ui-pop' in glass_css)
+check('Upgrade preserves flat analytics and compact guest calendar',
+      'html dialog.modal.analytics-detail {' in glass_css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass_css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass_css)
 
 pages = {
     '/': home,
