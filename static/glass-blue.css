@@ -1129,6 +1129,90 @@ html.home-fixed body.guest .home-stage .gcal .cal-day {
 }
 html body.guest .hero-inner .hero-card { animation: none !important; }
 
+/* ==========================================================================
+   Bordered Glass - user correction: bring the borders back, but not the box.
+   Visible hairline outlines return on shells, cards, calendar cells and
+   analytics surfaces. The heavy box-shadow / floating-card look stays off.
+   ========================================================================== */
+html { --ui2-line: rgba(24, 119, 173, .26); }
+html[data-theme="dark"] { --ui2-line: rgba(146, 196, 226, .28); }
+
+html .sidebar, html .topbar, html .g-nav,
+html .card, html .filters, html .table-wrap, html .summary-card, html .summary-box,
+html .pay-panel, html .booking-cal, html .auth-card, html .stay, html .room-card,
+html .panel, html .section, html .stat, html .issue, html .alert, html .empty,
+html .receipt-attachment, html dialog.modal, html .modal,
+html body.admin .page-content .card,
+html body.admin .page-content .filters,
+html body.admin .page-content .table-wrap,
+html body.admin .page-content .summary-card,
+html body.admin .page-content .summary-box,
+html body.admin .page-content .pay-panel,
+html body.admin .page-content .booking-cal,
+html body.admin .page-content .history-bubble,
+html body.guest .hero, html body.guest .hero-inner .hero-card,
+html.home-fixed body.guest .home-stage > .home-cal,
+html.home-fixed body.guest .home-stage .card {
+  border: 1px solid var(--ui2-line) !important;
+  box-shadow: none !important;
+}
+
+/* Owner booking calendar: full cell borders instead of bottom-only lines. */
+html body.admin .page-content .booking-cal .cal-dow {
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 8px !important;
+}
+html body.admin .page-content .booking-cal .cal-day {
+  background: none !important; background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html body.admin .page-content .booking-cal .cal-day.selected {
+  background: var(--dash-tint) !important;
+  box-shadow: inset 0 -2px 0 var(--primary) !important;
+}
+html body.admin .page-content .booking-cal .cal-day:hover:not(.out):not(.blocked) {
+  background: var(--dash-tint) !important;
+  box-shadow: none !important;
+}
+
+/* The guest nav has a more specific older shadow rule; restate it here. */
+html body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav {
+  border: 1px solid var(--ui2-line) !important;
+  box-shadow: none !important;
+}
+
+/* Guest calendar keeps its compact cells, now with a clear border. */
+html body.guest .gcal .cal-day,
+html.home-fixed body.guest .home-stage .gcal .cal-day {
+  border: 1px solid var(--ui2-line) !important;
+  box-shadow: none !important;
+}
+html body.guest .gcal .cal-day.selected {
+  box-shadow: inset 0 -2px 0 var(--ui2-primary) !important;
+}
+
+/* Analytics: outlined sections, still no filled card / tile / panel boxes. */
+html body.admin .page-content .analytics-page .card,
+html body.admin .page-content .analytics-page .analytics-tile,
+html body.admin .page-content .analytics-page .chart-box,
+html body.admin .page-content .analytics-page .analytics-detail-panel,
+html dialog.modal.analytics-detail {
+  background: none !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html dialog.modal.analytics-detail {
+  background: var(--bg, #eaf4fb) !important;
+  padding: 18px !important;
+}
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;

@@ -369,6 +369,14 @@ check('Clean glass removes visual noise but keeps analytics flat',
       'html[data-theme="dark"] body.guest .g-nav {' in glass_css and
       'html body.admin .page-content .analytics-page .card,' in glass_css and
       'html dialog.modal.analytics-detail {' in glass_css)
+check('Borders return on shells, calendar and analytics without box shadows',
+      'Bordered Glass' in glass_css and
+      'html { --ui2-line: rgba(24, 119, 173, .26); }' in glass_css and
+      'html body.admin .page-content .booking-cal .cal-dow {' in glass_css and
+      'html body.guest .gcal .cal-day.selected {' in glass_css and
+      'html body.admin .page-content .analytics-page .analytics-tile,' in glass_css and
+      'border: 1px solid var(--ui2-line) !important;' in glass_css and
+      'box-shadow: none !important;' in glass_css)
 
 pages = {
     '/': home,
