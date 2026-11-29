@@ -1582,6 +1582,143 @@ html.home-fixed body.guest dialog.availability-modal .day-results {
 html.home-fixed body.guest dialog.availability-modal .day-list.available-only { grid-template-columns: 1fr; gap: 6px; }
 html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px !important; }
 
+/* ==========================================================================
+   Neumorphic login - scoped to the login page only. A soft raised card with
+   paired light/dark shadows and inset field wells; no stacked borders, no
+   glass highlight hairlines. Forgot/reset pages keep the original glass look.
+   ========================================================================== */
+html body.neu-auth {
+  --neu-base: #e4edf4;
+  --neu-dark: rgba(132, 160, 180, .55);
+  --neu-light: rgba(255, 255, 255, .95);
+  --neu-ink: #16394f;
+  --neu-muted: #6b879b;
+  --neu-primary: #1877ad;
+  --neu-inset: inset 4px 4px 9px rgba(132, 160, 180, .55),
+               inset -4px -4px 9px rgba(255, 255, 255, .95);
+  --neu-raised: 7px 7px 16px rgba(132, 160, 180, .55),
+                -7px -7px 16px rgba(255, 255, 255, .95);
+  --neu-small: 3px 3px 7px rgba(132, 160, 180, .38),
+               -3px -3px 7px rgba(255, 255, 255, .85);
+  background: linear-gradient(rgba(228, 237, 244, .94), rgba(228, 237, 244, .94)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
+  color: var(--neu-ink) !important;
+}
+html[data-theme="dark"] body.neu-auth {
+  --neu-base: #1a2c3d;
+  --neu-dark: rgba(3, 12, 21, .62);
+  --neu-light: rgba(112, 158, 190, .16);
+  --neu-ink: #e7f0f6;
+  --neu-muted: #9bb7c9;
+  --neu-primary: #8ccbef;
+  --neu-inset: inset 4px 4px 9px rgba(3, 12, 21, .62),
+               inset -4px -4px 9px rgba(112, 158, 190, .16);
+  --neu-raised: 7px 7px 16px rgba(3, 12, 21, .62),
+                -7px -7px 16px rgba(112, 158, 190, .16);
+  --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
+               -3px -3px 7px rgba(112, 158, 190, .14);
+  background: linear-gradient(rgba(26, 44, 61, .95), rgba(26, 44, 61, .95)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
+}
+html body.neu-auth::before, html body.neu-auth::after,
+html body.neu-auth .jg-fx { display: none !important; }
+
+/* One surface = one edge. Remove every inherited border and highlight. */
+html body.neu-auth .glass.auth-card,
+html body.neu-auth .field,
+html body.neu-auth .input,
+html body.neu-auth .pw,
+html body.neu-auth .pw button,
+html body.neu-auth .btn,
+html body.neu-auth .icon-btn,
+html body.neu-auth .alert {
+  border: 0 !important;
+}
+html body.neu-auth .field {
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.neu-auth .glass.auth-card {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.neu-auth .auth-card h1,
+html body.neu-auth .auth-card p,
+html body.neu-auth .auth-card .muted { color: var(--neu-ink) !important; }
+html body.neu-auth .auth-card .muted,
+html body.neu-auth .field label { color: var(--neu-muted) !important; }
+html body.neu-auth .auth-logo { filter: none !important; }
+
+/* Fields sit inside the card as soft wells, not outlined boxes. */
+html body.neu-auth .input,
+html body.neu-auth .field input {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.neu-auth .input::placeholder { color: var(--neu-muted) !important; opacity: .9 !important; }
+html body.neu-auth .input:focus,
+html body.neu-auth .field input:focus {
+  outline: none !important;
+  box-shadow: var(--neu-inset), 0 0 0 3px rgba(24, 119, 173, .18) !important;
+}
+html[data-theme="dark"] body.neu-auth .input:focus,
+html[data-theme="dark"] body.neu-auth .field input:focus {
+  box-shadow: var(--neu-inset), 0 0 0 3px rgba(140, 203, 239, .22) !important;
+}
+html body.neu-auth .pw button {
+  background: var(--neu-base) !important;
+  color: var(--neu-muted) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-small) !important;
+}
+html body.neu-auth .pw button:hover { color: var(--neu-primary) !important; }
+html body.neu-auth .icon-btn {
+  background: var(--neu-base) !important;
+  color: var(--neu-muted) !important;
+  box-shadow: var(--neu-small) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The submit button is raised at rest and presses into the card on click. */
+html body.neu-auth .btn-primary {
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--neu-raised) !important;
+  font-weight: 700 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.neu-auth .btn-primary:hover {
+  transform: none !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-raised) !important;
+}
+html body.neu-auth .btn-primary:active {
+  transform: translateY(1px) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html body.neu-auth .alert {
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset) !important;
+  color: var(--neu-ink) !important;
+}
+html body.neu-auth .auth-foot a { color: var(--neu-primary) !important; }
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;
