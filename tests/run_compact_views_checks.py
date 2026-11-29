@@ -47,6 +47,10 @@ def check(name, cond, extra=''):
 
 conn = sqlite3.connect(TMP)
 conn.row_factory = sqlite3.Row
+# Live maintenance flags can block an accommodation on any date; this fixture
+# needs a controlled calendar, so open the active rooms in the throwaway copy.
+conn.execute("UPDATE accommodations SET status='Available' WHERE active=1")
+conn.execute('UPDATE maintenance SET blocks_accommodation=0 WHERE blocks_accommodation=1')
 OWNER_ID = conn.execute("SELECT id FROM users WHERE role='Owner' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
 STAFF_ID = conn.execute("SELECT id FROM users WHERE role='Staff' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
 for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check', CURRENT_MONTH + '-01 09:00:00'),

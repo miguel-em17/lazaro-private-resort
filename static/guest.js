@@ -104,3 +104,80 @@
     setTimeout(startCheck, 250);
   }
 })();
+
+/* Guest home quick plan: typed dates, stay-type filter and a guest stepper.
+   The stepper stops at 20; typing above 20 suggests the whole resort but never
+   blocks the search. */
+(function () {
+  'use strict';
+  var form = document.getElementById('quickPlan');
+  if (!form) return;
+  var checkin = document.getElementById('qpIn'),
+      checkout = document.getElementById('qpOut'),
+      guests = document.getElementById('qpGuests'),
+      suggest = document.getElementById('wholeSuggest'),
+      wholeLink = document.getElementById('wholeLink'),
+      steppers = Array.prototype.slice.call(form.querySelectorAll('[data-guest-stepper]')),
+      max = 20;
+
+  function num(value, fallback) {
+    var n = parseInt(value, 10);
+    return isFinite(n) ? n : fallback;
+  }
+  function clamp(n) { return Math.min(max, Math.max(1, n)); }
+  function nextDay(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function link() {
+    var base = wholeLink.getAttribute('data-base'), parts = [];
+    if (checkin.value) parts.push('checkin=' + encodeURIComponent(checkin.value));
+    if (checkout.value) parts.push('checkout=' + encodeURIComponent(checkout.value));
+    parts.push('guests=' + encodeURIComponent(num(guests.value, 1)));
+    return base + (base.indexOf('?') < 0 ? '?' : '&') + parts.join('&');
+  }
+  function sync() {
+    var n = num(guests.value, 1);
+    if (suggest) suggest.hidden = n <= max;
+    if (wholeLink) wholeLink.href = link();
+    steppers.forEach(function (s) {
+      s.querySelectorAll('[data-guest-step]').forEach(function (b) {
+        var step = num(b.getAttribute('data-guest-step'), 0);
+        b.disabled = step < 0 ? n <= 1 : n >= max;
+      });
+    });
+  }
+
+  steppers.forEach(function (s) {
+    var limit = num(s.getAttribute('data-max'), max);
+    if (limit > 0) max = limit;
+    s.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-guest-step]') : null;
+      if (!b || b.disabled) return;
+      e.preventDefault();
+      guests.value = clamp(num(guests.value, 1) + num(b.getAttribute('data-guest-step'), 0));
+      sync();
+    });
+  });
+  guests.addEventListener('input', sync);
+  guests.addEventListener('change', sync);
+  checkin.addEventListener('input', function () {
+    if (checkin.value) {
+      checkout.min = checkin.value;
+      if (checkout.value && checkout.value <= checkin.value) checkout.value = nextDay(checkin.value);
+    }
+    sync();
+  });
+  checkin.addEventListener('change', function () {
+    if (checkin.value) {
+      checkout.min = checkin.value;
+      if (checkout.value && checkout.value <= checkin.value) checkout.value = nextDay(checkin.value);
+    }
+    sync();
+  });
+  checkout.addEventListener('input', sync);
+  checkout.addEventListener('change', sync);
+  sync();
+})();

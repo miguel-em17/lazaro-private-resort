@@ -1145,9 +1145,11 @@ def index():
     photos = conn.execute('SELECT * FROM resort_photos WHERE category<>? ORDER BY created_at DESC LIMIT 12', (BANNER_CATEGORY,)).fetchall()
     banners = conn.execute('SELECT * FROM resort_photos WHERE category=? ORDER BY created_at DESC LIMIT 8', (BANNER_CATEGORY,)).fetchall()
     acc_id = request.args.get('acc', type=int)
+    whole_id = next((a['id'] for a in accs if a['kind'] == 'Whole Resort'), None)
     return render_template('guest_home.html', accommodations=[a for a in accs if a['kind'] != 'Package'], banners=banners,
                            packages=[a for a in accs if a['kind'] == 'Package'], photos=photos,
                            amenities=split_amenities(accs), all_accs=accs, acc_filter=acc_id,
+                           kinds=ACC_KINDS, whole_id=whole_id,
                            calendar_data=build_calendar(request.args.get('month'), acc_id))
 
 

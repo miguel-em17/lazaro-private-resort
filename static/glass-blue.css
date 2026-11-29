@@ -1229,6 +1229,116 @@ html body.admin .page-content .issue {
   border-radius: 8px !important;
 }
 
+/* Guest home quick plan: typed stay details on the resort photo. */
+html body.guest .hero-inner .hero-card .quick-plan {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .24);
+}
+html body.guest .hero-card .qp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+html body.guest .hero-card .qp-field { margin: 0; min-width: 0; }
+html body.guest .hero-card .qp-field label {
+  margin-bottom: 4px;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgba(0, 24, 44, .55);
+}
+html body.guest .hero-card .qp-field .input,
+html body.guest .hero-card .qp-field .select {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  color: #fff !important;
+  font-size: .82rem;
+  color-scheme: dark;
+  background: rgba(9, 35, 56, .42) !important;
+  border: 1px solid rgba(255, 255, 255, .32) !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .hero-card .qp-field .input:focus,
+html body.guest .hero-card .qp-field .select:focus {
+  border-color: rgba(154, 215, 255, .8) !important;
+  box-shadow: none !important;
+}
+html body.guest .hero-card .qp-stepper {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  background: rgba(9, 35, 56, .42);
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 9px;
+  overflow: hidden;
+}
+html body.guest .hero-card .qp-stepper .qp-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+html body.guest .hero-card .qp-stepper .qp-count::-webkit-outer-spin-button,
+html body.guest .hero-card .qp-stepper .qp-count::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html body.guest .hero-card .qp-step {
+  flex: 0 0 30px;
+  border: 0;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+html body.guest .hero-card .qp-step:first-child { border-right: 1px solid rgba(255, 255, 255, .22); }
+html body.guest .hero-card .qp-step:last-child { border-left: 1px solid rgba(255, 255, 255, .22); }
+html body.guest .hero-card .qp-step:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
+html body.guest .hero-card .qp-step:disabled { opacity: .4; cursor: not-allowed; }
+html body.guest .hero-card .qp-suggest {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  color: #fff;
+  font-size: .74rem;
+  line-height: 1.35;
+  background: rgba(9, 35, 56, .42);
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 9px;
+}
+html body.guest .hero-card .qp-suggest[hidden] { display: none; }
+html body.guest .hero-card .qp-suggest a { color: #9ad7ff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+html body.guest .hero-card .qp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+html body.guest .hero-card .qp-go {
+  min-height: 34px;
+  padding: 6px 16px;
+  font-size: .84rem;
+  box-shadow: none !important;
+}
+html body.guest .hero-card .qp-go:hover { box-shadow: none !important; }
+html body.guest .hero-card .qp-note { color: rgba(255, 255, 255, .82); font-size: .7rem; text-shadow: 0 1px 8px rgba(0, 24, 44, .5); }
+
+@media (max-width: 560px) {
+  html body.guest .hero-card .qp-grid { gap: 6px 8px; }
+  html body.guest .hero-card .qp-field .input,
+  html body.guest .hero-card .qp-field .select { min-height: 32px; padding: 5px 7px; font-size: .76rem; }
+  html body.guest .hero-card .qp-note { display: none; }
+}
+@media (max-height: 680px) {
+  html body.guest .hero-card .quick-plan { margin-top: 10px; padding-top: 9px; }
+  html body.guest .hero-card .qp-field label { margin-bottom: 3px; }
+  html body.guest .hero-card .qp-field .input,
+  html body.guest .hero-card .qp-field .select { min-height: 30px; padding: 4px 7px; }
+  html body.guest .hero-card .qp-actions { margin-top: 7px; }
+}
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;

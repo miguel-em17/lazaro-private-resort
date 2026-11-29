@@ -45,6 +45,10 @@ GUEST_ID = conn.execute('SELECT id FROM guests ORDER BY id LIMIT 1').fetchone()[
 RESERVATION_ID = conn.execute('SELECT id FROM reservations ORDER BY id LIMIT 1').fetchone()['id']
 today = date.today().isoformat()
 
+# Keep the room fixtures bookable in the copy even if the live DB has a room
+# flagged for maintenance right now.
+conn.execute("UPDATE accommodations SET status='Available' WHERE active=1")
+conn.execute('UPDATE maintenance SET blocks_accommodation=0 WHERE blocks_accommodation=1')
 # The live DB has no receipt fixture; create one only in the throwaway copy.
 conn.execute('''INSERT INTO payments
                 (reservation_id,amount,method,reference_note,payment_date,status,verified_by,created_at,idempotency_key)
@@ -163,6 +167,25 @@ check('Guest Home action buttons have JS hooks',
                               'id="contactDialog"', 'data-close-dialog')),
       {x: (x in home) for x in ('data-check-availability', 'data-date=',
                                'id="contactDialog"', 'data-close-dialog')})
+
+guest_js = (ROOT / 'static' / 'guest.js').read_text(encoding='utf-8')
+home_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
+check('Guest home quick plan keeps typed inputs, stay-type filter and stepper',
+      all(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'type="date"', 'id="qpOut"',
+                              'id="qpKind"', 'name="kind"', 'id="qpGuests"',
+                              'data-guest-stepper data-max="20"', 'data-guest-step="-1"',
+                              'data-guest-step="1"', 'id="wholeSuggest"', 'id="wholeLink"')))
+check('Guest stepper clamps at 20 and suggests whole resort above it',
+      'max = 20;' in guest_js and 'Math.min(max, Math.max(1, n))' in guest_js and
+      'suggest.hidden = n <= max' in guest_js and 'wholeLink.href = link()' in guest_js and
+      'guests=' in guest_js)
+check('Whole resort suggestion carries dates and guest count',
+      'data-base="/rooms/' in home and 'checkin=' in guest_js and 'checkout=' in guest_js)
+check('Quick plan uses minimal borders, no shadows and readable spacing',
+      'html body.guest .hero-card .qp-grid {' in home_css and
+      'grid-template-columns: repeat(2, minmax(0, 1fr));' in home_css and
+      'html body.guest .hero-card .qp-stepper {' in home_css and
+      'box-shadow: none !important;' in home_css and 'padding: 7px 10px;' in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 check('Availability dialog has one Close control and no top X',
