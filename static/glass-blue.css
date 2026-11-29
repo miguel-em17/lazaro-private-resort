@@ -828,3 +828,313 @@ html body.admin .page-content .issue { border-left-color: var(--c-pending) !impo
     backdrop-filter: none !important;
   }
 }
+
+/* ==========================================================================
+   Clean Glass System - final refinement pass for the whole app.
+   One calm translucent surface language for owner + guest, with consistent
+   radius, spacing, type and motion. No shimmer, no pulsing, no cluttered
+   gradients. Analytics and the compact guest calendar keep their contracts.
+   ========================================================================== */
+html {
+  --ui2-base: #eaf4fb;
+  --ui2-bg: linear-gradient(155deg, #e8f3fa 0%, #f7fbfe 46%, #e3f0f8 100%);
+  --ui2-surface: rgba(255, 255, 255, .66);
+  --ui2-surface-strong: rgba(255, 255, 255, .84);
+  --ui2-line: rgba(255, 255, 255, .78);
+  --ui2-edge: rgba(24, 119, 173, .14);
+  --ui2-text: #16394f;
+  --ui2-muted: #607f94;
+  --ui2-primary: #1877ad;
+  --ui2-primary-deep: #0b5a86;
+  --ui2-primary-soft: rgba(24, 119, 173, .10);
+  --ui2-blur: 16px;
+  --ui2-radius: 18px;
+  --ui2-shadow: 0 20px 48px -32px rgba(12, 86, 132, .58),
+                inset 0 1px 0 rgba(255, 255, 255, .92);
+  --ui2-gold: #1877ad;
+}
+html[data-theme="dark"] {
+  --ui2-base: #071725;
+  --ui2-bg: radial-gradient(1200px 600px at 12% -10%, rgba(35, 104, 148, .30), transparent 60%),
+            linear-gradient(155deg, #071725 0%, #0b2032 55%, #061320 100%);
+  --ui2-surface: rgba(13, 35, 55, .66);
+  --ui2-surface-strong: rgba(12, 30, 48, .86);
+  --ui2-line: rgba(146, 196, 226, .20);
+  --ui2-edge: rgba(146, 196, 226, .14);
+  --ui2-text: #eaf5fb;
+  --ui2-muted: #9bb7c9;
+  --ui2-primary: #63bdf0;
+  --ui2-primary-deep: #8fd3f6;
+  --ui2-primary-soft: rgba(99, 188, 233, .14);
+  --ui2-shadow: 0 22px 52px -32px rgba(0, 0, 0, .76),
+                inset 0 1px 0 rgba(190, 224, 246, .10);
+  --ui2-gold: #63bdf0;
+}
+
+html body {
+  background-color: var(--ui2-base) !important; background-image: var(--ui2-bg) !important;
+  color: var(--ui2-text) !important;
+}
+html::before, html body::before {
+  background: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+html h1, html h2, html h3 { letter-spacing: -.02em; }
+html .eyebrow, html .side-label {
+  text-transform: uppercase; letter-spacing: .16em; font-weight: 800;
+}
+
+/* One glass surface recipe, applied everywhere it matters. */
+html .sidebar, html .topbar, html .g-nav,
+html .card, html .filters, html .table-wrap, html .summary-card, html .summary-box,
+html .pay-panel, html .booking-cal, html .auth-card, html .stay, html .room-card,
+html .panel, html .section, html .stat, html .issue, html .alert, html .empty,
+html .receipt-attachment, html dialog.modal, html .modal,
+html body.admin .page-content .card,
+html body.admin .page-content .filters,
+html body.admin .page-content .table-wrap,
+html body.admin .page-content .summary-card,
+html body.admin .page-content .summary-box,
+html body.admin .page-content .pay-panel,
+html body.admin .page-content .booking-cal,
+html body.admin .page-content .history-bubble {
+  background-color: var(--ui2-surface) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+  backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: var(--ui2-radius) !important;
+  box-shadow: var(--ui2-shadow) !important;
+}
+html dialog.modal, html .modal { padding: 24px 26px; }
+
+/* Shell: quiet glass, no stacked borders or glow. */
+html .sidebar, html .topbar { border-radius: 22px !important; }
+html .nav-item {
+  border: 0 !important; border-radius: 12px !important;
+  background: transparent !important; color: var(--ui2-muted) !important;
+  transition: background .2s ease, color .2s ease;
+}
+html .nav-item:hover {
+  transform: none !important;
+  background-color: var(--ui2-primary-soft) !important;
+  color: var(--ui2-text) !important;
+}
+html .nav-item.active {
+  background: linear-gradient(100deg, var(--ui2-primary-soft), transparent) !important;
+  color: var(--ui2-primary) !important;
+  box-shadow: inset 3px 0 0 var(--ui2-primary) !important;
+}
+html .nav-item.active .ic { color: var(--ui2-primary) !important; }
+html .role-pill {
+  background: linear-gradient(135deg, var(--ui2-primary), var(--ui2-primary-deep)) !important;
+  border: 0 !important; border-radius: 999px !important;
+  box-shadow: 0 10px 22px -14px rgba(24, 119, 173, .85) !important;
+}
+html .icon-btn, html .sb-toggle {
+  background-color: var(--ui2-surface-strong) !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  color: var(--ui2-primary) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+html .icon-btn:hover, html .sb-toggle:hover { transform: none !important; }
+
+/* Controls: tactile but not noisy. */
+html .btn, html .cal-btn {
+  background-color: var(--ui2-surface-strong) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  color: var(--ui2-text) !important;
+  font-weight: 700;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+html .btn:hover, html .cal-btn:hover:not(:disabled) {
+  transform: none !important;
+  border-color: var(--ui2-primary) !important;
+  color: var(--ui2-primary) !important;
+}
+html .btn-primary {
+  background: linear-gradient(135deg, var(--ui2-primary), var(--ui2-primary-deep)) !important;
+  color: #fff !important; border-color: transparent !important;
+  box-shadow: 0 12px 24px -14px rgba(24, 119, 173, .88) !important;
+}
+html .btn-primary:hover { color: #fff !important; filter: brightness(1.06); }
+html .btn-primary::after, html .sb-toggle::after { display: none !important; }
+html .btn-danger {
+  color: #c4485e !important; border-color: rgba(196, 72, 94, .28) !important;
+}
+html .btn:focus-visible, html .icon-btn:focus-visible, html .cal-btn:focus-visible,
+html .input:focus-visible, html .select:focus-visible {
+  outline: 2px solid var(--ui2-primary) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+html .input, html .select, html textarea.input {
+  background-color: var(--ui2-surface-strong) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-edge) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html .field label {
+  color: var(--ui2-muted); font-size: .74rem; font-weight: 800;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+
+/* Tables: glass header, hairline rows. */
+html .table th {
+  background-color: var(--ui2-primary-soft) !important;
+  border-bottom: 1px solid var(--ui2-edge) !important;
+  box-shadow: none !important;
+  color: var(--ui2-muted);
+}
+html[data-theme="dark"] .table th {
+  background: rgba(99, 188, 233, .10) !important;
+}
+html .table td { border-bottom-color: var(--ui2-edge) !important; }
+
+/* Badges stay small and clear; status colour remains the only emphasis. */
+html .badge, html .tag {
+  border: 1px solid var(--ui2-edge) !important;
+  box-shadow: none !important;
+}
+
+/* Guest hero becomes a single elegant glass panel over the photo. */
+html body.guest .hero {
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--ui2-shadow) !important;
+  overflow: hidden;
+}
+html body.guest .hero-slide.on { animation: none !important; }
+html body.guest .hero-inner .hero-card {
+  background: linear-gradient(135deg, rgba(9, 35, 56, .66), rgba(9, 35, 56, .44)) !important;
+  border: 1px solid rgba(255, 255, 255, .24) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 22px 50px -30px rgba(0, 24, 44, .82) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
+  backdrop-filter: blur(14px) saturate(135%) !important;
+  padding: 22px !important;
+}
+html body.guest .hero h1,
+html body.guest .hero .hero-tag,
+html body.guest .hero p { color: #fff !important; text-shadow: 0 2px 12px rgba(0, 24, 44, .35) !important; }
+html body.guest .g-nav a { border-radius: 999px; color: var(--ui2-muted) !important; }
+html body.guest .g-nav a:hover,
+html body.guest .g-nav a.active {
+  background-color: var(--ui2-primary-soft) !important;
+  color: var(--ui2-primary) !important;
+}
+html body.guest .stay.hover-lift:hover {
+  transform: none !important;
+  border-color: var(--ui2-primary) !important;
+  box-shadow: 0 22px 46px -30px rgba(12, 86, 132, .72) !important;
+}
+html body.guest .stay-img img { transition: transform .35s ease; }
+html body.guest .stay.hover-lift:hover .stay-img img { transform: scale(1.035); }
+
+/* Calendar: glass cells with crisp numbers; day-label decision preserved. */
+html body.guest .gcal .cal-day {
+  background-color: var(--ui2-surface-strong) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  animation: none !important;
+}
+html body.guest .gcal .cal-day:hover:not(.out):not(.blocked) {
+  transform: none !important;
+  border-color: var(--ui2-primary) !important;
+  box-shadow: 0 10px 22px -14px rgba(24, 119, 173, .75) !important;
+}
+html body.guest .gcal .cal-day.selected {
+  background-color: var(--ui2-primary-soft) !important;
+  box-shadow: inset 0 -2px 0 var(--ui2-primary) !important;
+}
+html body.guest .gcal .cal-day .d { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Remove leftover decorative motion except the quiet dialog entry. */
+html .card, html .summary-card, html .analytics-tile, html .stat,
+html .table-wrap, html .topbar, html .g-nav,
+html body.guest .home-stage > .hero,
+html body.guest .home-stage > .home-cal { animation: none !important; }
+html dialog.modal[open] { animation: ui-pop .22s ease both !important; }
+
+/* Analytics stays intentionally flat after every glass rule above. */
+html body.admin .page-content .analytics-page .card,
+html body.admin .page-content .analytics-page .analytics-tile,
+html body.admin .page-content .analytics-page .chart-box,
+html body.admin .page-content .analytics-page .analytics-detail-panel,
+html body.admin .page-content .analytics-page .occ-badge,
+html body.admin .page-content .analytics-page .note,
+html body.admin .page-content .analytics-page .empty,
+html dialog.modal.analytics-detail {
+  background: none !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html dialog.modal.analytics-detail {
+  background: var(--bg, #eaf4fb) !important;
+  padding: 18px !important;
+}
+
+/* Final guest overrides: the compact home layout still uses older, more
+   specific rules, so restate the same calm glass recipe here. */
+html body.guest { background-color: var(--ui2-base) !important; background-image: var(--ui2-bg) !important; }
+html body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav {
+  background-color: var(--ui2-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  box-shadow: var(--ui2-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+  backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+}
+html.home-fixed body.guest .home-stage > .home-cal,
+html.home-fixed body.guest .home-stage .card {
+  background-color: var(--ui2-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--ui2-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+  backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;
+}
+html.home-fixed body.guest .home-stage .gcal .cal-day {
+  background-color: var(--ui2-surface-strong) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  transition: none !important;
+  animation: none !important;
+}
+html body.guest .hero-inner .hero-card { animation: none !important; }
+
+@media print {
+  html .receipt-sheet, html .receipt-sheet * {
+    background: #fff !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

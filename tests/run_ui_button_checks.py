@@ -355,6 +355,20 @@ check('Dashboard cleanup keeps controls, tabs and status bubbles usable',
       'html .input, html .select, html textarea.input {' in glass_css and
       'html .badge, html .tag {' in glass_css and
       'html body.admin .page-content .pay-tab.active,' in glass_css)
+check('Clean glass system unifies surfaces across owner and guest',
+      'Clean Glass System' in glass_css and
+      '--ui2-surface:' in glass_css and
+      'html .sidebar, html .topbar, html .g-nav,' in glass_css and
+      'backdrop-filter: blur(var(--ui2-blur)) saturate(135%) !important;' in glass_css and
+      'html body.guest .hero-inner .hero-card {' in glass_css)
+check('Clean glass removes visual noise but keeps analytics flat',
+      'html .btn-primary::after, html .sb-toggle::after { display: none !important; }' in glass_css and
+      'html body.guest .hero-slide.on { animation: none !important; }' in glass_css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day {' in glass_css and
+      'transition: none !important;' in glass_css and
+      'html[data-theme="dark"] body.guest .g-nav {' in glass_css and
+      'html body.admin .page-content .analytics-page .card,' in glass_css and
+      'html dialog.modal.analytics-detail {' in glass_css)
 
 pages = {
     '/': home,
