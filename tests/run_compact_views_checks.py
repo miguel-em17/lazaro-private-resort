@@ -161,8 +161,8 @@ check('Cover photo fills the viewport with centered copy and no page scroll',
 
 check('Hero copy sits in translucent glass panels',
       'html.home-fixed body.guest .hero-inner .hero-card {' in glass and
-      'background: linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .08)) !important;' in glass and
-      'backdrop-filter: blur(14px) saturate(140%) !important;' in glass and
+      'background: linear-gradient(135deg, rgba(9, 35, 56, .42), rgba(9, 35, 56, .24)) !important;' in glass and
+      'backdrop-filter: blur(6px) saturate(120%) !important;' in glass and
       'html.home-fixed body.guest .hero-card .quick-plan {' in glass and
       'max-width: 620px;' in glass)
 
@@ -171,11 +171,12 @@ check('Hero logo replaces the resort name text',
       'lazaro-logo.png' in home and 'class="hl-1"' not in home and
       'width: min(300px, 72vw);' in glass)
 
-check('Quick plan is one slim row without field boxes',
+check('Quick plan is one slim row of small glass fields',
       'html body.guest .hero-card .qp-grid {' in glass and
       'grid-template-columns: repeat(4, minmax(0, 1fr));' in glass and
-      'border-bottom: 1px solid rgba(255, 255, 255, .32) !important;' in glass and
-      'background: transparent !important;' in glass and
+      'border: 1px solid rgba(255, 255, 255, .22) !important;' in glass and
+      'border-radius: 8px !important;' in glass and
+      'backdrop-filter: blur(4px) !important;' in glass and
       'html body.guest .hero-card .qp-stepper {' in glass)
 
 check('Menu is a compact centered rectangle over the photo',
@@ -189,6 +190,14 @@ check('Menu is a compact centered rectangle over the photo',
       'visibility: hidden !important;' in glass and
       'justify-self: end;' in glass and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
+
+check('Nav links use small hairline-bordered boxes',
+      'html.home-fixed body.guest .g-nav .g-links a:not(.btn) {' in glass and
+      'min-height: 0 !important;' in glass and
+      'padding: 4px 9px !important;' in glass and
+      'font-size: .74rem !important;' in glass and
+      'border: 1px solid rgba(255, 255, 255, .14) !important;' in glass and
+      'border-radius: 6px !important;' in glass)
 
 check('Quick plan drops the submit button and guest note',
       'class="qp-actions"' not in home and 'Find a stay' not in home and

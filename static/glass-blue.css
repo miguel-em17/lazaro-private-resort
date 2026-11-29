@@ -1229,10 +1229,10 @@ html body.admin .page-content .issue {
   border-radius: 8px !important;
 }
 
-/* Guest home quick plan: one slim row of borderless stay details. */
+/* Guest home quick plan: four slim glass fields on one row. */
 html body.guest .hero-inner .hero-card .quick-plan {
   margin-top: 16px;
-  padding: 4px 2px 0;
+  padding: 0;
   border: 0 !important;
   background: none !important;
   -webkit-backdrop-filter: none !important;
@@ -1241,12 +1241,12 @@ html body.guest .hero-inner .hero-card .quick-plan {
 html body.guest .hero-card .qp-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 html body.guest .hero-card .qp-field { margin: 0; min-width: 0; }
 html body.guest .hero-card .qp-field label {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   color: rgba(255, 255, 255, .82);
   font-size: .64rem;
   font-weight: 700;
@@ -1258,45 +1258,55 @@ html body.guest .hero-card .qp-field .input,
 html body.guest .hero-card .qp-field .select,
 html body.guest .hero-card .qp-stepper {
   width: 100%;
-  height: 26px !important;
-  min-height: 26px;
-  padding: 3px 2px;
+  height: 28px !important;
+  min-height: 28px;
+  padding: 4px 8px;
   color: #fff !important;
-  font-size: .84rem;
+  font-size: .8rem;
   color-scheme: dark;
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, .32) !important;
-  border-radius: 0 !important;
+  background: rgba(9, 35, 56, .22) !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+html[data-theme="dark"] body.guest .hero-card .qp-field .input,
+html[data-theme="dark"] body.guest .hero-card .qp-field .select,
+html[data-theme="dark"] body.guest .hero-card .qp-stepper {
+  background: rgba(7, 24, 38, .34) !important;
+  border-color: rgba(146, 196, 226, .20) !important;
 }
 html body.guest .hero-card .qp-field .input:focus,
 html body.guest .hero-card .qp-field .select:focus,
 html body.guest .hero-card .qp-stepper:focus-within {
-  border-bottom-color: rgba(154, 215, 255, .9) !important;
+  border-color: rgba(154, 215, 255, .85) !important;
   box-shadow: none !important;
 }
 html body.guest .hero-card .qp-stepper {
   display: flex;
   align-items: center;
   gap: 2px;
+  padding: 0 4px !important;
+  overflow: hidden;
 }
 html body.guest .hero-card .qp-stepper .qp-count {
   flex: 1 1 auto;
   min-width: 0;
   padding: 0;
   text-align: center;
+  background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
 }
 html body.guest .hero-card .qp-stepper .qp-count::-webkit-outer-spin-button,
 html body.guest .hero-card .qp-stepper .qp-count::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 html body.guest .hero-card .qp-step {
-  flex: 0 0 20px;
+  flex: 0 0 18px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1341,7 +1351,7 @@ html body.guest .hero-card .qp-note { color: rgba(255, 255, 255, .82); font-size
   html body.guest .hero-card .qp-field label { margin-bottom: 2px; }
   html body.guest .hero-card .qp-field .input,
   html body.guest .hero-card .qp-field .select,
-  html body.guest .hero-card .qp-stepper { height: 24px !important; min-height: 24px; }
+  html body.guest .hero-card .qp-stepper { height: 26px !important; min-height: 26px; }
 }
 
 /* Full-viewport resort cover: compact centered glass menu and glass copy;
@@ -1382,16 +1392,16 @@ html.home-fixed body.guest .hero-inner {
 html.home-fixed body.guest .hero-inner .hero-card {
   max-width: 680px;
   text-align: center !important;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .08)) !important;
+  background: linear-gradient(135deg, rgba(9, 35, 56, .42), rgba(9, 35, 56, .24)) !important;
   border: 0 !important;
   border-radius: 22px !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+  backdrop-filter: blur(6px) saturate(120%) !important;
   padding: 18px 22px !important;
 }
 html.home-fixed[data-theme="dark"] body.guest .hero-inner .hero-card {
-  background: linear-gradient(135deg, rgba(7, 24, 38, .66), rgba(7, 24, 38, .42)) !important;
+  background: linear-gradient(135deg, rgba(7, 24, 38, .58), rgba(7, 24, 38, .38)) !important;
 }
 html.home-fixed body.guest .hero .hero-brand { margin: 0 0 10px !important; line-height: 1; }
 html.home-fixed body.guest .hero .hero-logo {
@@ -1431,12 +1441,12 @@ html.home-fixed body.guest .g-nav {
   align-items: center !important;
   gap: 4px !important;
   padding: 7px 10px !important;
-  border: 1px solid rgba(255, 255, 255, .20) !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
   border-radius: 12px !important;
-  background: rgba(255, 255, 255, .14) !important;
+  background: rgba(9, 35, 56, .28) !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
-  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+  backdrop-filter: blur(6px) saturate(120%) !important;
 }
 html.home-fixed[data-theme="dark"] body.guest .g-nav {
   background: rgba(7, 24, 38, .48) !important;
@@ -1460,11 +1470,21 @@ html.home-fixed body.guest .g-nav .g-links {
   gap: 2px !important;
 }
 html.home-fixed body.guest .g-nav .g-links a:not(.btn) {
-  padding: 7px 13px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 4px 9px !important;
   color: #fff !important;
-  font-size: .84rem !important;
+  font-size: .74rem !important;
+  line-height: 1.2 !important;
   white-space: nowrap !important;
+  background: rgba(255, 255, 255, .05) !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 6px !important;
   text-shadow: 0 1px 6px rgba(0, 24, 44, .45) !important;
+}
+html.home-fixed body.guest .g-nav .g-links a.active {
+  background: rgba(154, 215, 255, .16) !important;
+  border-color: rgba(154, 215, 255, .32) !important;
 }
 html.home-fixed body.guest .g-nav .g-theme {
   grid-column: 3;
@@ -1478,7 +1498,7 @@ html.home-fixed body.guest .g-nav .g-theme {
     grid-template-columns: 0 minmax(0, 1fr) 34px !important;
   }
   html.home-fixed body.guest .g-nav .brand { display: none !important; }
-  html.home-fixed body.guest .g-nav .g-links a:not(.btn) { padding: 6px 7px !important; font-size: .72rem !important; }
+  html.home-fixed body.guest .g-nav .g-links a:not(.btn) { padding: 4px 6px !important; font-size: .68rem !important; }
 }
 html.home-fixed body.guest .g-footer { display: none !important; }
 html.home-fixed body.guest dialog.availability-modal {
