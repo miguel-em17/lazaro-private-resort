@@ -145,13 +145,24 @@ check('Home drops the long gallery and about sections',
       'id="gallery"' not in home and 'id="about"' not in home and
       'Around the resort' not in home)
 
-check('Hero fills the fixed one-column home with no page scroll',
+check('Cover photo is full-bleed with centered copy and no page scroll',
       'html.home-fixed,html.home-fixed body.guest{height:100%;overflow:hidden}' in css and
       'html.home-fixed body.guest .home-stage {' in glass and
-      'grid-template-columns: minmax(0, 1fr) !important;' in glass and
-      'grid-template-areas: "hero" !important;' in glass and
-      'html.home-fixed body.guest .home-stage > .hero { width: 100% !important; }' in glass and
+      'display: block !important;' in glass and
+      'padding: 0 !important;' in glass and
+      'html.home-fixed body.guest .home-stage > .hero {' in glass and
+      'border-radius: 0 !important;' in glass and
+      'html.home-fixed body.guest .hero-inner {' in glass and
+      'align-items: center !important;' in glass and
+      'justify-content: center !important;' in glass and
+      'text-align: center !important;' in glass and
       '<section class="card home-cal"' not in stage)
+
+check('Hero copy sits directly on the cover photo',
+      'html.home-fixed body.guest .hero-inner .hero-card {' in glass and
+      'background: none !important;' in glass and
+      'box-shadow: none !important;' in glass and
+      '-webkit-backdrop-filter: none !important;' in glass)
 
 check('Popup uses a theme-aware glass surface with a hairline border',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and
