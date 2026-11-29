@@ -164,16 +164,30 @@ check('Hero copy sits in translucent glass panels',
       'background: linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .08)) !important;' in glass and
       'backdrop-filter: blur(14px) saturate(140%) !important;' in glass and
       'html.home-fixed body.guest .hero-card .quick-plan {' in glass and
-      'background: rgba(255, 255, 255, .10) !important;' in glass)
+      'max-width: 620px;' in glass)
+
+check('Hero logo replaces the resort name text',
+      '<h1 class="hero-brand"><img class="hero-logo"' in home and
+      'lazaro-logo.png' in home and 'class="hl-1"' not in home and
+      'width: min(300px, 72vw);' in glass)
+
+check('Quick plan is one slim row without field boxes',
+      'html body.guest .hero-card .qp-grid {' in glass and
+      'grid-template-columns: repeat(4, minmax(0, 1fr));' in glass and
+      'border-bottom: 1px solid rgba(255, 255, 255, .32) !important;' in glass and
+      'background: transparent !important;' in glass and
+      'html body.guest .hero-card .qp-stepper {' in glass)
 
 check('Menu is a compact centered rectangle over the photo',
       'html.home-fixed body.guest .g-nav {' in glass and
       'position: fixed !important;' in glass and
       'left: 50% !important;' in glass and
       'transform: translateX(-50%) !important;' in glass and
-      'width: min(760px, calc(100vw - 24px)) !important;' in glass and
+      'width: min(820px, calc(100vw - 24px)) !important;' in glass and
+      'grid-template-columns: 36px minmax(0, 1fr) 36px !important;' in glass and
       'border-radius: 12px !important;' in glass and
-      'html.home-fixed body.guest .g-nav .brand { display: none !important; }' in glass and
+      'visibility: hidden !important;' in glass and
+      'justify-self: end;' in glass and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
 
 check('Quick plan drops the submit button and guest note',

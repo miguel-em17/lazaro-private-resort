@@ -183,9 +183,11 @@ check('Whole resort suggestion carries dates and guest count',
       'data-base="/rooms/' in home and 'checkin=' in guest_js and 'checkout=' in guest_js)
 check('Quick plan uses minimal borders, no shadows and readable spacing',
       'html body.guest .hero-card .qp-grid {' in home_css and
-      'grid-template-columns: repeat(2, minmax(0, 1fr));' in home_css and
+      'grid-template-columns: repeat(4, minmax(0, 1fr));' in home_css and
       'html body.guest .hero-card .qp-stepper {' in home_css and
-      'box-shadow: none !important;' in home_css and 'padding: 7px 10px;' in home_css)
+      'box-shadow: none !important;' in home_css and
+      'padding: 3px 2px;' in home_css and
+      'border-bottom: 1px solid rgba(255, 255, 255, .32) !important;' in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 check('Availability dialog has one Close control and no top X',
