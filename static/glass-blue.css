@@ -1477,14 +1477,14 @@ html.home-fixed body.guest .g-nav .g-links a:not(.btn) {
   font-size: .74rem !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
-  background: rgba(255, 255, 255, .05) !important;
-  border: 1px solid rgba(255, 255, 255, .14) !important;
+  background: rgba(255, 255, 255, .10) !important;
+  border: 0 !important;
   border-radius: 6px !important;
   text-shadow: 0 1px 6px rgba(0, 24, 44, .45) !important;
 }
 html.home-fixed body.guest .g-nav .g-links a.active {
-  background: rgba(154, 215, 255, .16) !important;
-  border-color: rgba(154, 215, 255, .32) !important;
+  background: rgba(154, 215, 255, .20) !important;
+  border: 0 !important;
 }
 html.home-fixed body.guest .g-nav .g-theme {
   grid-column: 3;
@@ -1588,7 +1588,7 @@ html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px
    glass highlight hairlines. Forgot/reset pages keep the original glass look.
    ========================================================================== */
 html body.neu-auth {
-  --neu-base: #e4edf4;
+  --neu-base: #dceefa;
   --neu-dark: rgba(132, 160, 180, .55);
   --neu-light: rgba(255, 255, 255, .95);
   --neu-ink: #16394f;
@@ -1600,12 +1600,12 @@ html body.neu-auth {
                 -7px -7px 16px rgba(255, 255, 255, .95);
   --neu-small: 3px 3px 7px rgba(132, 160, 180, .38),
                -3px -3px 7px rgba(255, 255, 255, .85);
-  background: linear-gradient(rgba(228, 237, 244, .94), rgba(228, 237, 244, .94)),
+  background: linear-gradient(rgba(214, 236, 250, .72), rgba(214, 236, 250, .72)),
               url('resort-hero.jpg') center / cover no-repeat fixed !important;
   color: var(--neu-ink) !important;
 }
 html[data-theme="dark"] body.neu-auth {
-  --neu-base: #1a2c3d;
+  --neu-base: #1b3a55;
   --neu-dark: rgba(3, 12, 21, .62);
   --neu-light: rgba(112, 158, 190, .16);
   --neu-ink: #e7f0f6;
@@ -1617,7 +1617,7 @@ html[data-theme="dark"] body.neu-auth {
                 -7px -7px 16px rgba(112, 158, 190, .16);
   --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
                -3px -3px 7px rgba(112, 158, 190, .14);
-  background: linear-gradient(rgba(26, 44, 61, .95), rgba(26, 44, 61, .95)),
+  background: linear-gradient(rgba(27, 58, 85, .78), rgba(27, 58, 85, .78)),
               url('resort-hero.jpg') center / cover no-repeat fixed !important;
 }
 html body.neu-auth::before, html body.neu-auth::after,
@@ -1718,6 +1718,83 @@ html body.neu-auth .alert {
   color: var(--neu-ink) !important;
 }
 html body.neu-auth .auth-foot a { color: var(--neu-primary) !important; }
+
+/* ==========================================================================
+   Glass buttons - the same translucent surface on every button in the app.
+   One hairline border, a soft lift on hover and a pressed inset on click.
+   ========================================================================== */
+html .btn, html .icon-btn, html .cal-btn, html .sb-toggle, html .chip-btn,
+html .g-nav .icon-btn, html body.neu-auth .btn-primary, html body.neu-auth .icon-btn {
+  background-color: rgba(255, 255, 255, .26) !important;
+  background-image: none !important;
+  color: var(--ui2-text) !important;
+  border: 1px solid rgba(255, 255, 255, .52) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 8px 20px -12px rgba(14, 92, 138, .50),
+              inset 0 1px 0 rgba(255, 255, 255, .72) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+}
+html[data-theme="dark"] .btn, html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .cal-btn, html[data-theme="dark"] .sb-toggle,
+html[data-theme="dark"] .chip-btn, html[data-theme="dark"] .g-nav .icon-btn,
+html[data-theme="dark"] body.neu-auth .btn-primary, html[data-theme="dark"] body.neu-auth .icon-btn {
+  background-color: rgba(11, 32, 54, .46) !important;
+  border-color: rgba(146, 196, 226, .30) !important;
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .65),
+              inset 0 1px 0 rgba(190, 224, 246, .14) !important;
+}
+html .btn-primary, html .sb-toggle,
+html body.neu-auth .btn-primary {
+  background-color: rgba(24, 119, 173, .58) !important;
+  border-color: rgba(255, 255, 255, .55) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .btn-primary, html[data-theme="dark"] .sb-toggle,
+html[data-theme="dark"] body.neu-auth .btn-primary {
+  background-color: rgba(99, 188, 233, .32) !important;
+  color: #eaf6fd !important;
+}
+html .btn:hover, html .icon-btn:hover, html .cal-btn:hover:not(:disabled),
+html .sb-toggle:hover, html .chip-btn:hover, html .g-nav .icon-btn:hover,
+html body.neu-auth .btn-primary:hover, html body.neu-auth .icon-btn:hover {
+  background-color: rgba(255, 255, 255, .40) !important;
+  box-shadow: 0 12px 24px -12px rgba(14, 92, 138, .55),
+              inset 0 1px 0 rgba(255, 255, 255, .82) !important;
+  transform: translateY(-1px) !important;
+}
+html .btn-primary:hover, html .sb-toggle:hover,
+html body.neu-auth .btn-primary:hover {
+  background-color: rgba(24, 119, 173, .70) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .btn:hover, html[data-theme="dark"] .icon-btn:hover,
+html[data-theme="dark"] .cal-btn:hover:not(:disabled), html[data-theme="dark"] .sb-toggle:hover,
+html[data-theme="dark"] .chip-btn:hover, html[data-theme="dark"] .g-nav .icon-btn:hover,
+html[data-theme="dark"] body.neu-auth .btn-primary:hover, html[data-theme="dark"] body.neu-auth .icon-btn:hover {
+  background-color: rgba(99, 188, 233, .22) !important;
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, .70),
+              inset 0 1px 0 rgba(190, 224, 246, .18) !important;
+}
+html[data-theme="dark"] .btn-primary:hover, html[data-theme="dark"] .sb-toggle:hover,
+html[data-theme="dark"] body.neu-auth .btn-primary:hover {
+  background-color: rgba(99, 188, 233, .42) !important;
+  color: #eaf6fd !important;
+}
+html .btn:active, html .icon-btn:active, html .cal-btn:active,
+html .sb-toggle:active, html .chip-btn:active, html .g-nav .icon-btn:active,
+html body.neu-auth .btn-primary:active, html body.neu-auth .icon-btn:active {
+  transform: translateY(0) !important;
+  box-shadow: inset 0 2px 6px rgba(14, 92, 138, .28),
+              inset 0 -1px 0 rgba(255, 255, 255, .45) !important;
+}
+html[data-theme="dark"] .btn:active, html[data-theme="dark"] .icon-btn:active,
+html[data-theme="dark"] .cal-btn:active, html[data-theme="dark"] .sb-toggle:active,
+html[data-theme="dark"] .chip-btn:active, html[data-theme="dark"] .g-nav .icon-btn:active,
+html[data-theme="dark"] body.neu-auth .btn-primary:active, html[data-theme="dark"] body.neu-auth .icon-btn:active {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .55),
+              inset 0 -1px 0 rgba(190, 224, 246, .16) !important;
+}
 
 @media print {
   html .receipt-sheet, html .receipt-sheet * {

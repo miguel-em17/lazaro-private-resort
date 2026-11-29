@@ -472,6 +472,20 @@ check('Login uses a borderless neumorphic surface',
       'box-shadow: var(--neu-inset) !important;' in glass_css and
       'html body.neu-auth .input:focus,' in glass_css)
 
+check('Login background is light blue with the resort photo still visible',
+      '--neu-base: #dceefa;' in glass_css and
+      'rgba(214, 236, 250, .72)' in glass_css and
+      'rgba(27, 58, 85, .78)' in glass_css and
+      "url('resort-hero.jpg') center / cover no-repeat fixed !important;" in glass_css)
+
+check('All buttons share one glass style with no stacked borders',
+      'Glass buttons - the same translucent surface on every button in the app.' in glass_css and
+      'html .btn, html .icon-btn, html .cal-btn, html .sb-toggle, html .chip-btn,' in glass_css and
+      'background-color: rgba(255, 255, 255, .26) !important;' in glass_css and
+      'border: 1px solid rgba(255, 255, 255, .52) !important;' in glass_css and
+      'backdrop-filter: blur(10px) saturate(140%) !important;' in glass_css and
+      'html .btn:active, html .icon-btn:active' in glass_css)
+
 print('%d/%d UI/button checks passed' % (sum(results), len(results)))
 if not all(results):
     raise SystemExit(1)

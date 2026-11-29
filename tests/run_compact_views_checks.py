@@ -191,12 +191,13 @@ check('Menu is a compact centered rectangle over the photo',
       'justify-self: end;' in glass and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
 
-check('Nav links use small hairline-bordered boxes',
+check('Guest nav links are borderless glass pills',
       'html.home-fixed body.guest .g-nav .g-links a:not(.btn) {' in glass and
       'min-height: 0 !important;' in glass and
       'padding: 4px 9px !important;' in glass and
       'font-size: .74rem !important;' in glass and
-      'border: 1px solid rgba(255, 255, 255, .14) !important;' in glass and
+      'border: 0 !important;' in glass and
+      'background: rgba(255, 255, 255, .10) !important;' in glass and
       'border-radius: 6px !important;' in glass)
 
 check('Quick plan drops the submit button and guest note',
