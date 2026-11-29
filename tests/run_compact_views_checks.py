@@ -171,13 +171,14 @@ check('Hero logo replaces the resort name text',
       'lazaro-logo.png' in home and 'class="hl-1"' not in home and
       'width: min(300px, 72vw);' in glass)
 
-check('Quick plan is one slim row of small glass fields',
+check('Quick plan is one slim row of neumorphic inset wells',
       'html body.guest .hero-card .qp-grid {' in glass and
       'grid-template-columns: repeat(4, minmax(0, 1fr));' in glass and
-      'border: 1px solid rgba(255, 255, 255, .22) !important;' in glass and
-      'border-radius: 8px !important;' in glass and
-      'backdrop-filter: blur(4px) !important;' in glass and
-      'html body.guest .hero-card .qp-stepper {' in glass)
+      'Neumorphic quick plan - the four guest home fields' in glass and
+      '--qp-inset:' in glass and
+      'border: 0 !important;' in glass and
+      'box-shadow: var(--qp-inset) !important;' in glass and
+      'html body.guest .hero-card .qp-step {' in glass)
 
 check('Menu is a compact centered rectangle over the photo',
       'html.home-fixed body.guest .g-nav {' in glass and

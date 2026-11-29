@@ -1796,6 +1796,62 @@ html[data-theme="dark"] body.neu-auth .btn-primary:active, html[data-theme="dark
               inset 0 -1px 0 rgba(190, 224, 246, .16) !important;
 }
 
+/* ==========================================================================
+   Neumorphic quick plan - the four guest home fields become soft inset wells
+   with paired light/dark shadows. No borders, no blur, same sizes and hooks.
+   ========================================================================== */
+html body.guest .hero-inner .hero-card {
+  --qp-well: rgba(9, 35, 56, .38);
+  --qp-inset: inset 3px 3px 7px rgba(2, 16, 28, .58),
+              inset -3px -3px 7px rgba(178, 218, 244, .16);
+  --qp-raised: 2px 2px 5px rgba(2, 16, 28, .50),
+               -2px -2px 5px rgba(178, 218, 244, .14);
+}
+html[data-theme="dark"] body.guest .hero-inner .hero-card {
+  --qp-well: rgba(7, 24, 38, .48);
+  --qp-inset: inset 3px 3px 7px rgba(0, 8, 15, .70),
+              inset -3px -3px 7px rgba(120, 170, 200, .12);
+  --qp-raised: 2px 2px 5px rgba(0, 8, 15, .62),
+               -2px -2px 5px rgba(120, 170, 200, .10);
+}
+html body.guest .hero-card .qp-field .input,
+html body.guest .hero-card .qp-field .select,
+html body.guest .hero-card .qp-stepper,
+html[data-theme="dark"] body.guest .hero-card .qp-field .input,
+html[data-theme="dark"] body.guest .hero-card .qp-field .select,
+html[data-theme="dark"] body.guest .hero-card .qp-stepper {
+  background: var(--qp-well) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: var(--qp-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .hero-card .qp-field .input:focus,
+html body.guest .hero-card .qp-field .select:focus,
+html body.guest .hero-card .qp-stepper:focus-within {
+  border: 0 !important;
+  box-shadow: var(--qp-inset), 0 0 0 2px rgba(154, 215, 255, .40) !important;
+}
+html body.guest .hero-card .qp-step {
+  background: var(--qp-well) !important;
+  color: #eaf6fd !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  box-shadow: var(--qp-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] body.guest .hero-card .qp-step {
+  background: var(--qp-well) !important;
+  box-shadow: var(--qp-raised) !important;
+}
+html body.guest .hero-card .qp-step:hover:not(:disabled) { color: #fff !important; }
+html body.guest .hero-card .qp-step:active:not(:disabled) { box-shadow: var(--qp-inset) !important; }
+html body.guest .hero-card .qp-step:disabled { box-shadow: none !important; }
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;

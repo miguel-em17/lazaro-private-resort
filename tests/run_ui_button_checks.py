@@ -186,13 +186,15 @@ check('Guest stepper clamps at 100 and suggests whole resort above it',
       'guests=' in guest_js and 'More than 100 guests?' in home)
 check('Whole resort suggestion carries dates and guest count',
       'data-base="/rooms/' in home and 'checkin=' in guest_js and 'checkout=' in guest_js)
-check('Quick plan uses slim glass borders, no shadows and readable spacing',
+check('Quick plan uses neumorphic inset wells, no borders and readable spacing',
       'html body.guest .hero-card .qp-grid {' in home_css and
       'grid-template-columns: repeat(4, minmax(0, 1fr));' in home_css and
+      'Neumorphic quick plan - the four guest home fields' in home_css and
       'html body.guest .hero-card .qp-stepper {' in home_css and
-      'box-shadow: none !important;' in home_css and
       'padding: 4px 8px;' in home_css and
-      'border: 1px solid rgba(255, 255, 255, .22) !important;' in home_css and
+      'border: 0 !important;' in home_css and
+      'box-shadow: var(--qp-inset) !important;' in home_css and
+      '-webkit-backdrop-filter: none !important;' in home_css and
       'border-radius: 8px !important;' in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
