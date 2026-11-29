@@ -1,7 +1,8 @@
-"""Compact-view verification for v17.
+"""Compact-view verification for v20.
 
 Activity logs are scoped to one month at a time, and the guest availability
-picker never scrolls the page. Uses a throwaway copy of the live DB.
+calendar opens only as a compact centered popup. Uses a throwaway copy of the
+live DB.
 Run: python tests/run_compact_views_checks.py
 """
 import os
@@ -127,73 +128,74 @@ check('Staff still has no activity month selector',
 check('Activity page size is capped to keep the list short',
       'act-month-note' in hub_default and 'record' in hub_default)
 
-# --- Guest home: one screen, half hero + half calendar, popup room list ----
+# --- Guest home: full-width hero, compact calendar popup --------------------
+stage = home.split('<main class="container home-stage" id="top">', 1)[-1].split('</main>', 1)[0]
+dialog_home = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
+
 check('Guest hero exposes the availability action on a fixed home',
-      'class="home-fixed"' in home and 'data-check-availability' in home and
-      'id="dayResults"' in home and 'id="availability"' in home)
+      'class="home-fixed"' in home and 'data-check-availability' in stage and
+      'id="dayResults"' in dialog_home and 'id="availability"' in dialog_home)
+
+check('Side calendar is gone; the calendar lives inside the popup',
+      '<section class="card home-cal"' not in stage and 'class="gcal"' not in stage and
+      'id="availability"' not in stage and
+      '<section class="card home-cal"' in dialog_home and 'class="gcal"' in dialog_home)
 
 check('Home drops the long gallery and about sections',
       'id="gallery"' not in home and 'id="about"' not in home and
       'Around the resort' not in home)
 
-check('Hero and calendar are equal halves with no page scroll',
+check('Hero fills the fixed one-column home with no page scroll',
       'html.home-fixed,html.home-fixed body.guest{height:100%;overflow:hidden}' in css and
-      'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' in css and
-      'grid-template-areas:"hero cal"' in css and
-      'html.home-fixed body.guest .g-nav{' not in css and
-      'html.home-fixed body.guest .g-logo{' not in css and
-      'html.home-fixed body.guest .home-stage .card-head{flex:0 0 auto;align-items:center;gap:6px;margin-bottom:0!important}' in css and
-      'html.home-fixed body.guest .home-stage .day-results{display:none}' in css)
+      'html.home-fixed body.guest .home-stage {' in glass and
+      'grid-template-columns: minmax(0, 1fr) !important;' in glass and
+      'grid-template-areas: "hero" !important;' in glass and
+      'html.home-fixed body.guest .home-stage > .hero { width: 100% !important; }' in glass and
+      '<section class="card home-cal"' not in stage)
 
-check('Book Now calendar card uses a theme-aware glass surface',
-      'html.home-fixed body.guest .home-stage>.home-cal{' in css and
-      'radial-gradient(220px 140px at 0 0,rgba(91,187,232,.16),transparent 70%)' in css and
-      'linear-gradient(145deg,var(--glass-strong),var(--glass) 52%,var(--glass-strong))' in css and
-      'border:1px solid var(--glass-border)!important' in css and
-      'box-shadow:var(--shadow-lg),var(--glass-hi)!important' in css and
-      'backdrop-filter:blur(16px) saturate(160%)' in css and
-      'html.home-fixed[data-theme="dark"] body.guest .home-stage .card-head h2{text-shadow:0 1px 0 rgba(0,0,0,.35)}' in css)
+check('Popup uses a theme-aware glass surface with a hairline border',
+      'html.home-fixed body.guest dialog.availability-modal {' in glass and
+      'background-color: var(--ui2-surface) !important;' in glass and
+      'border: 1px solid var(--ui2-line) !important;' in glass and
+      'box-shadow: none !important;' in glass and
+      'html.home-fixed body.guest dialog.availability-modal::backdrop {' in glass and
+      'backdrop-filter: blur(3px);' in glass and
+      'html { --ui2-line: rgba(24, 119, 173, .14); }' in glass)
 
-check('Expanded month grid uses the space below without scrolling',
-      'html.home-fixed body.guest .home-stage .gcal{display:flex;flex-direction:column;flex:1 1 auto;justify-content:flex-start' in css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-grid{flex:1 1 auto;grid-auto-rows:minmax(34px,1fr);max-height:440px' in css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day{height:100%;min-height:34px' in css and
-      'html.home-fixed body.guest .home-stage .gcal .legend{display:none}' in css and
-      '@media(max-width:860px)' not in css and
-      'grid-template-areas:"hero" "cal"' not in css)
+check('Popup stays compact and scrolls only when the list is long',
+      'width: min(560px, calc(100vw - 24px)) !important;' in glass and
+      'max-height: min(82dvh, 700px) !important;' in glass and
+      'overflow-y: auto !important;' in glass and
+      'grid-auto-rows: minmax(30px, 1fr);' in glass and
+      'max-height: 240px !important;' in glass and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .legend,' in glass and
+      '.gcal .hint { display: none; }' in glass)
 
 guest_tpl = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
-check('Calendar days use a small highlight instead of a full cell box',
+check('Calendar cells stay compact inside the popup',
       '<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>' in guest_tpl and
-      'html.home-fixed body.guest .home-stage .gcal .cal-dow {' in glass and
-      'background: transparent !important;' in glass and
-      'border: 0 !important; border-radius: 0 !important;' in glass and
-      'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass and
-      'padding: 2px 6px; border-radius: 999px;' in glass and
-      'font-size: .64rem; letter-spacing: .08em; font-weight: 700;' in glass and
-      'display: flex; align-items: center; justify-content: center;' in glass and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day { justify-content: center !important; }' in glass)
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-dow {' in glass and
+      'border: 1px solid var(--ui2-line) !important;' in glass and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {' in glass and
+      'min-height: 30px !important;' in glass and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important;' in glass)
 
 check('Book Now stays on one line in the resort display font',
-      '<h2 id="availTitle">Book Now</h2>' in home and
-      'id="availability" aria-label="Book Now"' in home and
-      'html.home-fixed body.guest .home-stage .card-head h2{font-family:var(--font-display' in css and
-      'font-size:clamp(1.35rem,3.6vw,1.9rem)' in css and
-      'letter-spacing:.02em' in css and
-      'line-height:1.05' in css and
-      'white-space:nowrap' in css and
-      'text-transform:uppercase' in css and
-      'color:var(--primary-deep,#165079)' in css and
-      'html.home-fixed body.guest .home-stage .card-head h2::after{content:""' in css and
-      'background:linear-gradient(90deg,var(--gold,#c9a449),rgba(201,164,73,0))' in css and
-      '@media(max-height:680px)' in css and
-      'max-height:340px' in css)
+      '<h2 id="availTitle">Book Now</h2>' in dialog_home and
+      'id="availability" aria-label="Book Now"' in dialog_home and
+      'html.home-fixed body.guest dialog.availability-modal .home-cal .card-head h2 {' in glass and
+      "font-family: var(--font-display, 'Playfair Display', Georgia, serif);" in glass and
+      'font-size: 1rem;' in glass and
+      'letter-spacing: .02em;' in glass and
+      'line-height: 1.05;' in glass and
+      'white-space: nowrap;' in glass and
+      'text-transform: uppercase;' in glass and
+      'color: var(--primary-deep, #165079);' in glass)
 
 check('Adjacent-month dates stay selectable and bookable',
       "blocked = day.past or day.state=='booked'" in guest_tpl and
       'class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}' in guest_tpl and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day.out:not(.blocked){opacity:.85}' in css)
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day.out:not(.blocked) { opacity: .85; }' in glass)
 
 check('Rooms page drops the oversized heading and compacts its filter card',
       'Rooms, cottages &amp; packages' not in (ROOT / 'templates' / 'guest_rooms.html').read_text(encoding='utf-8') and
@@ -232,6 +234,18 @@ check('Availability opens a popup and fetches rooms',
       'id="availabilityDialog"' in home and 'dialog.showModal();' in js and
       'fetch(api' in js and 'function render(' in js and 'startCheck();' in js and
       "window.history.replaceState(null, '', location.pathname + location.search)" in js)
+
+check('Check Availability only opens the calendar popup',
+      'Select a date above to see the available rooms, cottages and villas.' in js and
+      "var first = section.querySelector('button.cal-day.today') || cells[0];" not in js and
+      'pick(first)' not in js)
+
+check('Month and accommodation changes reopen the compact popup',
+      "sessionStorage.setItem('lz-availability-open', '1')" in js and
+      "sessionStorage.getItem('lz-availability-open') === '1'" in js and
+      "sessionStorage.removeItem('lz-availability-open')" in js and
+      "accPick.addEventListener('change', function () { rememberOpen(); accPick.form.submit(); });" in js and
+      "section.querySelectorAll('.cal-nav a').forEach(function (a) {" in js)
 
 check('Date clicks explicitly prevent default navigation',
       'if (e && e.cancelable) e.preventDefault();' in js)

@@ -1339,6 +1339,95 @@ html body.guest .hero-card .qp-note { color: rgba(255, 255, 255, .82); font-size
   html body.guest .hero-card .qp-actions { margin-top: 7px; }
 }
 
+/* The side calendar is gone: the hero fills the screen and a compact dialog
+   opens the calendar only when Check Availability is pressed. */
+html.home-fixed body.guest .home-stage {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "hero" !important;
+}
+html.home-fixed body.guest .home-stage > .hero { width: 100% !important; }
+html.home-fixed body.guest .hero-inner .hero-card { max-width: 680px; }
+html.home-fixed body.guest dialog.availability-modal {
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-height: min(82dvh, 700px) !important;
+  padding: 14px 16px !important;
+  overflow-y: auto !important;
+  background-color: var(--ui2-surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+html.home-fixed body.guest dialog.availability-modal::backdrop {
+  background: rgba(4, 18, 30, .55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+html.home-fixed body.guest dialog.availability-modal .dialog-intro { padding: 0 0 8px !important; }
+html.home-fixed body.guest dialog.availability-modal .home-cal {
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.home-fixed body.guest dialog.availability-modal .home-cal .card-head {
+  margin: 0 0 8px !important;
+  padding: 0 0 8px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui2-line) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .home-cal .card-head .eyebrow,
+html.home-fixed body.guest dialog.availability-modal .home-cal .card-head p { display: none; }
+html.home-fixed body.guest dialog.availability-modal .home-cal .card-head h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--primary-deep, #165079);
+}
+html.home-fixed body.guest dialog.availability-modal .gcal { display: block; }
+html.home-fixed body.guest dialog.availability-modal .gcal .row.mb-2 { margin-bottom: 6px; }
+html.home-fixed body.guest dialog.availability-modal .gcal .legend,
+html.home-fixed body.guest dialog.availability-modal .gcal .hint { display: none; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-nav b { font-size: .78rem; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-btn { min-height: 24px; padding: 1px 7px; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-grid {
+  gap: 3px !important;
+  grid-auto-rows: minmax(30px, 1fr);
+  max-height: 240px !important;
+}
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-dow {
+  padding: 3px 2px !important;
+  font-size: .58rem !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 6px !important;
+}
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {
+  height: 30px;
+  min-height: 30px !important;
+  padding: 4px 3px !important;
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important; font-size: .72rem !important; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day small { font-size: .5rem !important; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day.out:not(.blocked) { opacity: .85; }
+html.home-fixed body.guest dialog.availability-modal .day-results {
+  margin-top: 10px !important;
+  padding: 10px 0 0 !important;
+  border-top: 1px solid var(--ui2-line) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .day-list.available-only { grid-template-columns: 1fr; gap: 6px; }
+html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px !important; }
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;

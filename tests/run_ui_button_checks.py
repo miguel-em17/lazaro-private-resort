@@ -362,10 +362,10 @@ check('Unified UI upgrade covers owner and guest shells',
       'html .table th {' in glass_css and
       'html body.guest .g-nav {' in glass_css and
       'html dialog.modal[open] { animation: ui-pop' in glass_css)
-check('Upgrade preserves flat analytics and compact guest calendar',
+check('Upgrade preserves flat analytics and compact popup calendar',
       'html dialog.modal.analytics-detail {' in glass_css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {' in glass_css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }' in glass_css)
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-dow {' in glass_css and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important;' in glass_css)
 check('Dashboard cleanup flattens decorative boxes on owner pages',
       'Dashboard Cleanup' in glass_css and
       'html body.admin .page-content .card,' in glass_css and
@@ -387,7 +387,7 @@ check('Clean glass system unifies surfaces across owner and guest',
 check('Clean glass removes visual noise but keeps analytics flat',
       'html .btn-primary::after, html .sb-toggle::after { display: none !important; }' in glass_css and
       'html body.guest .hero-slide.on { animation: none !important; }' in glass_css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day {' in glass_css and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {' in glass_css and
       'transition: none !important;' in glass_css and
       'html[data-theme="dark"] body.guest .g-nav {' in glass_css and
       'html body.admin .page-content .analytics-page .card,' in glass_css and
@@ -403,7 +403,8 @@ check('Borders return on shells, calendar and analytics without box shadows',
 check('Minimal borders keep text and numbers away from edges',
       'Breathing room: no text or number should touch a hairline border.' in glass_css and
       'html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 14px !important; }' in glass_css and
-      'html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 6px 5px !important; }' in glass_css and
+      'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {' in glass_css and
+      'padding: 4px 3px !important;' in glass_css and
       'html body.admin .page-content .booking-cal .cal-day { padding: 10px 8px !important; }' in glass_css and
       'html body.admin .page-content .analytics-page .analytics-tile { padding: 14px 16px !important; }' in glass_css and
       'html body.admin .page-content .analytics-page .chart-box,' in glass_css and

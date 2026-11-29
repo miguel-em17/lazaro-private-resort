@@ -1,6 +1,6 @@
-/* Guest home: half-and-half hero + calendar on one screen.
-   v20: Check Availability and calendar days open a popup with the rooms that
-   can be requested on that date; the page itself never moves. */
+/* Guest home: a full-width resort hero.
+   v20: Check Availability opens a compact centered calendar popup; picking a
+   day in that popup shows the rooms that can be requested on that date. */
 (function () {
   'use strict';
   var box = document.getElementById('dayResults'),
@@ -28,6 +28,19 @@
   function openDialog() {
     if (dialog && !dialog.open && dialog.showModal) dialog.showModal();
   }
+
+  /* Month and accommodation changes reload the page; remember to reopen the
+     compact calendar popup afterwards. */
+  function rememberOpen() {
+    try { sessionStorage.setItem('lz-availability-open', '1'); } catch (e) { /* storage disabled */ }
+  }
+  var accPick = document.getElementById('gacc');
+  if (accPick && accPick.form) {
+    accPick.addEventListener('change', function () { rememberOpen(); accPick.form.submit(); });
+  }
+  section.querySelectorAll('.cal-nav a').forEach(function (a) {
+    a.addEventListener('click', rememberOpen);
+  });
 
   function render(d, r, showAll) {
     openDialog();
@@ -82,10 +95,8 @@
   });
 
   function startCheck() {
-    var first = section.querySelector('button.cal-day.today') || cells[0];
     openDialog();
-    if (first) pick(first);
-    else box.innerHTML = '<p class="muted small">No open dates this month. Use the arrows to check another month.</p>';
+    box.innerHTML = '<p class="muted small">Select a date above to see the available rooms, cottages and villas.</p>';
   }
 
   document.querySelectorAll('[data-check-availability], .g-links a[href$="#availability"]').forEach(function (a) {
@@ -103,6 +114,12 @@
     }
     setTimeout(startCheck, 250);
   }
+  try {
+    if (sessionStorage.getItem('lz-availability-open') === '1') {
+      sessionStorage.removeItem('lz-availability-open');
+      openDialog();
+    }
+  } catch (e) { /* storage disabled */ }
 })();
 
 /* Guest home quick plan: typed dates, stay-type filter and a guest stepper.
