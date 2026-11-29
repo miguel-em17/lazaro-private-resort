@@ -187,6 +187,8 @@ check('Menu is a compact centered rectangle over the photo',
       'width: min(820px, calc(100vw - 24px)) !important;' in glass and
       'grid-template-columns: 36px minmax(0, 1fr) 36px !important;' in glass and
       'border-radius: 12px !important;' in glass and
+      'html.home-fixed[data-theme="dark"] body.guest .g-nav {' in glass and
+      'border: 0 !important;' in glass and
       'visibility: hidden !important;' in glass and
       'justify-self: end;' in glass and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)

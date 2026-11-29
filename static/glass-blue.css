@@ -1441,7 +1441,7 @@ html.home-fixed body.guest .g-nav {
   align-items: center !important;
   gap: 4px !important;
   padding: 7px 10px !important;
-  border: 1px solid rgba(255, 255, 255, .18) !important;
+  border: 0 !important;
   border-radius: 12px !important;
   background: rgba(9, 35, 56, .28) !important;
   box-shadow: none !important;
@@ -1450,7 +1450,7 @@ html.home-fixed body.guest .g-nav {
 }
 html.home-fixed[data-theme="dark"] body.guest .g-nav {
   background: rgba(7, 24, 38, .48) !important;
-  border-color: rgba(146, 196, 226, .16) !important;
+  border: 0 !important;
 }
 html.home-fixed body.guest .g-nav .brand {
   display: block !important;
@@ -1583,9 +1583,9 @@ html.home-fixed body.guest dialog.availability-modal .day-list.available-only { 
 html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px !important; }
 
 /* ==========================================================================
-   Neumorphic login - scoped to the login page only. A soft raised card with
-   paired light/dark shadows and inset field wells; no stacked borders, no
-   glass highlight hairlines. Forgot/reset pages keep the original glass look.
+   Neumorphic auth pages - login and forgot password only. A soft raised card
+   with paired light/dark shadows and inset field wells; no stacked borders,
+   no glass highlight hairlines. Reset password keeps the original glass look.
    ========================================================================== */
 html body.neu-auth {
   --neu-base: #dceefa;

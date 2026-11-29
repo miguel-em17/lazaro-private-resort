@@ -462,10 +462,12 @@ check('Forgot password link sits on the right of the auth footer',
       'html .auth-foot .auth-forgot{margin-left:auto' in auth_css)
 
 forgot_page = html(anon, '/forgot-password')
-check('Login uses a borderless neumorphic surface',
+reset_tpl = (ROOT / 'templates' / 'reset_password.html').read_text(encoding='utf-8')
+check('Login and forgot password use a borderless neumorphic surface',
       'class="auth-bg neu-auth"' in login_page and
-      'class="auth-bg"' in forgot_page and
-      'Neumorphic login - scoped to the login page only.' in glass_css and
+      'class="auth-bg neu-auth"' in forgot_page and
+      '<body class="auth-bg">' in reset_tpl and
+      'Neumorphic auth pages - login and forgot password only.' in glass_css and
       'html body.neu-auth .glass.auth-card,' in glass_css and
       'border: 0 !important;' in glass_css and
       'box-shadow: var(--neu-raised) !important;' in glass_css and
