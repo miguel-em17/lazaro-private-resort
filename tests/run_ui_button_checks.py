@@ -194,6 +194,13 @@ check('Quick plan uses slim glass borders, no shadows and readable spacing',
       'padding: 4px 8px;' in home_css and
       'border: 1px solid rgba(255, 255, 255, .22) !important;' in home_css and
       'border-radius: 8px !important;' in home_css)
+check('Guest surfaces and controls use solid navy cards',
+      'html body.guest .card,' in home_css and
+      'html body.guest .input,' in home_css and
+      'background-color: var(--ui2-surface) !important;' in home_css and
+      'background-color: var(--ui2-surface-strong) !important;' in home_css and
+      'backdrop-filter: none !important;' in home_css and
+      'html body.guest .btn-primary {' in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 check('Availability dialog has one Close control and no top X',

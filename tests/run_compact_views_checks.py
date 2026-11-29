@@ -166,6 +166,17 @@ check('Hero copy sits in translucent glass panels',
       'html.home-fixed body.guest .hero-card .quick-plan {' in glass and
       'max-width: 620px;' in glass)
 
+check('Guest UI uses the dark navy card palette',
+      'Dark navy card UI - guest pages.' in glass and
+      '--ui2-base: #20354a;' in glass and
+      '--ui2-surface: #2a445d;' in glass and
+      '--ui2-surface-strong: #243c53;' in glass and
+      '--ui2-muted: #a9bdcb;' in glass and
+      '--text: #e7f0f6;' in glass and
+      '--muted: #a9bdcb;' in glass and
+      'background: linear-gradient(160deg, #1b2f42 0%, #20354a 52%, #182a3b 100%) !important;' in glass and
+      '--glass-blur: 0px;' in glass)
+
 check('Hero logo replaces the resort name text',
       '<h1 class="hero-brand"><img class="hero-logo"' in home and
       'lazaro-logo.png' in home and 'class="hl-1"' not in home and
