@@ -379,8 +379,10 @@ res_before_delete = conn.execute('SELECT COUNT(*) FROM reservations').fetchone()
 r = post(owner, '/admin/accommodations', {'action': 'delete', 'id': str(del_acc['id'])})
 check('10. Delete deactivates the accommodation',
       r.status_code == 302 and conn.execute('SELECT active FROM accommodations WHERE id=?', (del_acc['id'],)).fetchone()[0] == 0)
+guest_rooms = guest.get('/rooms').get_data(as_text=True)
+guest_cards = guest_rooms.split('<div class="grid g3', 1)[-1]
 check('10. Deleted accommodation disappears from the guest room list',
-      del_acc['name'] not in guest.get('/rooms').get_data(as_text=True), del_acc['name'])
+      del_acc['name'] not in guest_cards, del_acc['name'])
 check('10. Delete keeps existing reservations',
       conn.execute('SELECT COUNT(*) FROM reservations').fetchone()[0] == res_before_delete)
 check('10. Delete is reversible in the owner edit form',

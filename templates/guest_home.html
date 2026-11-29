@@ -17,14 +17,14 @@
           <div class="field qp-field"><label for="qpOut">Check-out</label><input class="input" type="date" id="qpOut" name="checkout" min="{{ today }}" value="{{ request.args.get('checkout') or '' }}"></div>
           <div class="field qp-field"><label for="qpKind">Stay type</label><select class="select" id="qpKind" name="kind"><option value="">All types</option>{% for k in kinds %}<option value="{{ k }}" {% if request.args.get('kind')==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
           <div class="field qp-field"><label for="qpGuests">Guests</label>
-            <div class="qp-stepper" data-guest-stepper data-max="20">
+            <div class="qp-stepper" data-guest-stepper data-max="100">
               <button class="qp-step" type="button" data-guest-step="-1" aria-label="Fewer guests">−</button>
               <input class="input qp-count" type="number" id="qpGuests" name="guests" min="1" step="1" inputmode="numeric" value="{{ request.args.get('guests') or '2' }}">
               <button class="qp-step" type="button" data-guest-step="1" aria-label="More guests">+</button>
             </div>
           </div>
         </div>
-        <p class="qp-suggest" id="wholeSuggest" hidden>More than 20 guests? We suggest booking the whole resort. <a id="wholeLink" href="{{ whole_url }}" data-base="{{ whole_url }}">View Whole Resort</a></p>
+        <p class="qp-suggest" id="wholeSuggest" hidden>More than 100 guests? We suggest booking the whole resort. <a id="wholeLink" href="{{ whole_url }}" data-base="{{ whole_url }}">View Whole Resort</a></p>
       </form>
     </div></div>
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}

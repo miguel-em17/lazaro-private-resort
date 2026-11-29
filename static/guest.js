@@ -123,8 +123,8 @@
 })();
 
 /* Guest home quick plan: typed dates, stay-type filter and a guest stepper.
-   The stepper stops at 20; typing above 20 suggests the whole resort but never
-   blocks the search. */
+   The stepper stops at 100; typing above 100 suggests the whole resort but
+   never blocks the search. */
 (function () {
   'use strict';
   var form = document.getElementById('quickPlan');
@@ -135,7 +135,7 @@
       suggest = document.getElementById('wholeSuggest'),
       wholeLink = document.getElementById('wholeLink'),
       steppers = Array.prototype.slice.call(form.querySelectorAll('[data-guest-stepper]')),
-      max = 20;
+      max = 100;
 
   function num(value, fallback) {
     var n = parseInt(value, 10);

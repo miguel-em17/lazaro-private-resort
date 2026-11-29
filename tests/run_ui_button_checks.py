@@ -173,12 +173,17 @@ home_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 check('Guest home quick plan keeps typed inputs, stay-type filter and stepper',
       all(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'type="date"', 'id="qpOut"',
                               'id="qpKind"', 'name="kind"', 'id="qpGuests"',
-                              'data-guest-stepper data-max="20"', 'data-guest-step="-1"',
+                              'data-guest-stepper data-max="100"', 'data-guest-step="-1"',
                               'data-guest-step="1"', 'id="wholeSuggest"', 'id="wholeLink"')))
-check('Guest stepper clamps at 20 and suggests whole resort above it',
-      'max = 20;' in guest_js and 'Math.min(max, Math.max(1, n))' in guest_js and
+kind_selector = home.split('id="qpKind"', 1)[-1].split('</select>', 1)[0]
+stay_opts = re.findall(r'<option value="([^"]*)"[^>]*>(.*?)</option>', kind_selector)
+check('Stay types list only the three real accommodations',
+      [v for v, _ in stay_opts if v] == lz.GUEST_STAY_TYPES and
+      [t for v, t in stay_opts if v] == lz.GUEST_STAY_TYPES)
+check('Guest stepper clamps at 100 and suggests whole resort above it',
+      'max = 100;' in guest_js and 'Math.min(max, Math.max(1, n))' in guest_js and
       'suggest.hidden = n <= max' in guest_js and 'wholeLink.href = link()' in guest_js and
-      'guests=' in guest_js)
+      'guests=' in guest_js and 'More than 100 guests?' in home)
 check('Whole resort suggestion carries dates and guest count',
       'data-base="/rooms/' in home and 'checkin=' in guest_js and 'checkout=' in guest_js)
 check('Quick plan uses minimal borders, no shadows and readable spacing',
@@ -230,6 +235,18 @@ check('Amenities are exposed on guest room pages',
 check('Room filter and reset buttons are wired',
       '<button class="btn btn-primary">Search</button>' in rooms and
       'href="/rooms">Reset</a>' in rooms)
+
+type_selector = rooms.split('id="rk"', 1)[-1].split('</select>', 1)[0]
+stay_macro = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
+check('Rooms type filter lists only the three stays',
+      re.findall(r'<option[^>]*>(.*?)</option>', type_selector) ==
+      ['All types'] + lz.GUEST_STAY_TYPES and
+      'id="rk" name="kind"' in rooms and 'max="100"' in rooms)
+check('Guest request ceiling is 100',
+      lz.MAX_GUESTS == 100 and 'data-max="100"' in home)
+check('Stay cards drop description paragraphs',
+      'a.description or' not in stay_macro and
+      'Contact the resort for details.' not in rooms)
 
 # --- v18 room-detail redesign, blue guest theme and booking modal ----------
 css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')

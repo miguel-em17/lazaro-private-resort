@@ -135,10 +135,11 @@ MAINT_STATUSES = ['Pending', 'In Progress', 'Completed']
 PRIORITIES = ['Low', 'Normal', 'High', 'Urgent']
 MAINT_CATEGORIES = ['Room/Cottage', 'Facility', 'Pool', 'Equipment', 'Electrical', 'Plumbing', 'Other']
 ACC_KINDS = ['Whole Resort', 'Floor', 'Room', 'Cottage', 'Villa', 'Package', 'Other']
+GUEST_STAY_TYPES = ['Whole Resort', 'Ground floor', '2nd floor']
 PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Pools', 'Facilities', 'Homepage Banner']
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
-MAX_GUESTS = 500          # safety ceiling for "no guest limit" requests
+MAX_GUESTS = 100          # safety ceiling for "no guest limit" requests
 RESET_TOKEN_AGE = 1800    # password-reset links expire after 30 minutes
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
 
@@ -1149,7 +1150,7 @@ def index():
     return render_template('guest_home.html', accommodations=[a for a in accs if a['kind'] != 'Package'], banners=banners,
                            packages=[a for a in accs if a['kind'] == 'Package'], photos=photos,
                            amenities=split_amenities(accs), all_accs=accs, acc_filter=acc_id,
-                           kinds=ACC_KINDS, whole_id=whole_id,
+                           kinds=GUEST_STAY_TYPES, whole_id=whole_id,
                            calendar_data=build_calendar(request.args.get('month'), acc_id))
 
 
@@ -1215,13 +1216,17 @@ def guest_accommodations():
     guests = parse_guests(request.args.get('guests'))
     if not valid_guest_count(guests):
         guests = None
-    accs = [a for a in active_accommodations(conn) if (not kind or a['kind'] == kind)
-            and (not q or q in (a['name'] + ' ' + (a['description'] or '') + ' ' + (a['amenities'] or '')).lower())]
+    base = active_accommodations(conn)
+    if kind in GUEST_STAY_TYPES:
+        base = [a for a in base if a['name'] == kind]
+    elif kind:
+        base = [a for a in base if a['kind'] == kind]
+    accs = [a for a in base if not q or q in (a['name'] + ' ' + (a['description'] or '') + ' ' + (a['amenities'] or '')).lower()]
     avail = availability_for(conn, accs, checkin, checkout, guests)
     if request.args.get('only_available'):
         avail = [x for x in avail if x['state'] in ('open', 'pending')]
     return render_template('guest_rooms.html', items=avail, q=q, kind=kind, checkin=checkin, checkout=checkout,
-                           guests=guests or '', kinds=ACC_KINDS, only_available=bool(request.args.get('only_available')))
+                           guests=guests or '', kinds=GUEST_STAY_TYPES, only_available=bool(request.args.get('only_available')))
 
 
 @app.route('/rooms/<int:aid>')
