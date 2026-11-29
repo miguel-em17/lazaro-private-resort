@@ -145,11 +145,12 @@ check('Home drops the long gallery and about sections',
       'id="gallery"' not in home and 'id="about"' not in home and
       'Around the resort' not in home)
 
-check('Cover photo is full-bleed with centered copy and no page scroll',
+check('Cover photo fills the viewport with centered copy and no page scroll',
       'html.home-fixed,html.home-fixed body.guest{height:100%;overflow:hidden}' in css and
       'html.home-fixed body.guest .home-stage {' in glass and
-      'display: block !important;' in glass and
-      'padding: 0 !important;' in glass and
+      'position: fixed !important;' in glass and
+      'inset: 0 !important;' in glass and
+      'height: 100dvh !important;' in glass and
       'html.home-fixed body.guest .home-stage > .hero {' in glass and
       'border-radius: 0 !important;' in glass and
       'html.home-fixed body.guest .hero-inner {' in glass and
@@ -158,11 +159,27 @@ check('Cover photo is full-bleed with centered copy and no page scroll',
       'text-align: center !important;' in glass and
       '<section class="card home-cal"' not in stage)
 
-check('Hero copy sits directly on the cover photo',
+check('Hero copy sits in translucent glass panels',
       'html.home-fixed body.guest .hero-inner .hero-card {' in glass and
-      'background: none !important;' in glass and
-      'box-shadow: none !important;' in glass and
-      '-webkit-backdrop-filter: none !important;' in glass)
+      'background: linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .08)) !important;' in glass and
+      'backdrop-filter: blur(14px) saturate(140%) !important;' in glass and
+      'html.home-fixed body.guest .hero-card .quick-plan {' in glass and
+      'background: rgba(255, 255, 255, .10) !important;' in glass)
+
+check('Menu is a compact centered rectangle over the photo',
+      'html.home-fixed body.guest .g-nav {' in glass and
+      'position: fixed !important;' in glass and
+      'left: 50% !important;' in glass and
+      'transform: translateX(-50%) !important;' in glass and
+      'width: min(760px, calc(100vw - 24px)) !important;' in glass and
+      'border-radius: 12px !important;' in glass and
+      'html.home-fixed body.guest .g-nav .brand { display: none !important; }' in glass and
+      'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
+
+check('Quick plan drops the submit button and guest note',
+      'class="qp-actions"' not in home and 'Find a stay' not in home and
+      'Up to 20 guests per room' not in home and
+      'id="qpIn"' in home and 'id="qpGuests"' in home)
 
 check('Popup uses a theme-aware glass surface with a hairline border',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and

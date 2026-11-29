@@ -26,7 +26,6 @@
           </div>
         </div>
         <p class="qp-suggest" id="wholeSuggest" hidden>More than 20 guests? We suggest booking the whole resort. <a id="wholeLink" href="{{ whole_url }}" data-base="{{ whole_url }}">View Whole Resort</a></p>
-        <div class="qp-actions"><button class="btn btn-primary qp-go" type="submit">Find a stay</button><span class="qp-note">Up to 20 guests per room</span></div>
       </form>
     </div></div>
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
