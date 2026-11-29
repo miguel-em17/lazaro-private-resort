@@ -38,6 +38,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # Configuration
 # --------------------------------------------------------------------------
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+_MAIL_ENV_KEYS = set()  # keys that came from .env; safe to refresh on edits
+_ENV_FILE_SIGNATURE = None
 
 # Real resort contact details. These are the guest-facing fallbacks when the
 # Profile -> Resort information fields are blank, and the destination for
@@ -47,25 +49,38 @@ RESORT_PHONE = '09228141255'
 RESORT_FACEBOOK = 'https://www.facebook.com/share/1Ci8Sp4JdK/'
 
 
-def _load_env_file(path):
-    """Populate os.environ from a KEY=VALUE .env file. Existing variables win."""
+def _load_env_file(path, refresh=False, remember=False):
+    """Populate os.environ from a KEY=VALUE .env file. Existing variables win.
+
+    refresh=True re-applies keys that came from .env only when the file itself
+    changed, so edited credentials take effect without restarting Flask while
+    runtime environment overrides (and test stubs) are left alone.
+    """
+    global _ENV_FILE_SIGNATURE
     if not os.path.exists(path):
         return
     try:
         with open(path, encoding='utf-8') as fh:
-            for raw in fh:
-                line = raw.strip()
-                if not line or line.startswith('#') or '=' not in line:
-                    continue
-                key, _, value = line.partition('=')
-                key, value = key.strip(), value.strip().strip('"').strip("'")
-                if key and key not in os.environ:
-                    os.environ[key] = value
+            lines = fh.readlines()
     except OSError:
-        pass
+        return
+    signature = hash(tuple(lines))
+    if refresh and signature == _ENV_FILE_SIGNATURE:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, _, value = line.partition('=')
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and (key not in os.environ or (refresh and key in _MAIL_ENV_KEYS)):
+            os.environ[key] = value
+            if remember:
+                _MAIL_ENV_KEYS.add(key)
+    _ENV_FILE_SIGNATURE = signature
 
 
-_load_env_file(os.path.join(BASE_DIR, '.env'))
+_load_env_file(os.path.join(BASE_DIR, '.env'), remember=True)
 DB_PATH = os.environ.get('LAZARO_DB') or os.path.join(BASE_DIR, 'lazaro_resort.db')
 DATA_DIR = os.path.dirname(os.path.abspath(DB_PATH))
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
@@ -653,6 +668,7 @@ def housekeeping():
 # Email (sent when a client books)
 # --------------------------------------------------------------------------
 def mail_config():
+    _load_env_file(os.path.join(BASE_DIR, '.env'), refresh=True)
     try:
         port = int((os.environ.get('MAIL_PORT') or '587').strip() or 587)
     except ValueError:

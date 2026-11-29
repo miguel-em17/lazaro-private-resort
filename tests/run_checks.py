@@ -4,8 +4,10 @@ Run from the project folder:   python tests/run_checks.py
 Uses a throw-away database (your real lazaro_resort.db is never touched).
 """
 import io
-import os, re, shutil, sys, tempfile
+import os, pathlib, re, shutil, sys, tempfile
 from datetime import date, timedelta
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 tmp = tempfile.mkdtemp(prefix='lazaro_test_')
 db_copy = os.path.join(tmp, 'lazaro_resort.db')
@@ -428,8 +430,33 @@ try:
           post(fresh_login, '/login', {'email': 'owner@lazaro.local', 'password': 'ResetOwner123!'}).status_code == 302)
     check('11. Password reset is written to the audit log',
           conn.execute("SELECT COUNT(*) FROM activity_logs WHERE action='Password reset via email'").fetchone()[0] >= 1)
+
+    sent.clear()
+    ts_client = client()
+    with ts_client.session_transaction(base_url='https://resort.example.ts.net') as s:
+        s['_csrf'] = TOKEN
+    ts_client.post('/forgot-password',
+                   data={'email': 'owner@lazaro.local', '_csrf': TOKEN},
+                   base_url='https://resort.example.ts.net',
+                   headers={'X-Forwarded-Proto': 'https'})
+    check('11. Reset link uses the public Tailscale host over HTTPS',
+          len(sent) == 1 and 'https://resort.example.ts.net/reset-password/' in sent[0][2])
 finally:
     lz.send_email = original_send_email
+
+app_src = (ROOT / 'app.py').read_text(encoding='utf-8')
+startup_ps = (ROOT / 'scripts' / 'start_lazaro_tailscale.ps1').read_text(encoding='utf-8')
+startup_bat = (ROOT / 'scripts' / 'start_lazaro_tailscale.bat').read_text(encoding='utf-8')
+check('Mail settings refresh from .env without restarting Flask',
+      'def _load_env_file(path, refresh=False, remember=False):' in app_src and
+      "_load_env_file(os.path.join(BASE_DIR, '.env'), remember=True)" in app_src and
+      "_load_env_file(os.path.join(BASE_DIR, '.env'), refresh=True)" in app_src)
+check('Tailscale startup uses this checkout, not a hard-coded path',
+      '$root    = Split-Path -Parent $PSScriptRoot' in startup_ps and
+      r'C:\Projects\lazaro-private-resort' not in startup_ps and
+      '%~dp0start_lazaro_tailscale.ps1' in startup_bat)
+check('Tailscale startup logs email readiness',
+      "print('MAIL_CONFIGURED', app.mail_configured())" in startup_ps)
 
 failed = [n for n, ok in results if not ok]
 print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')
