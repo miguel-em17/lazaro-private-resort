@@ -371,12 +371,20 @@ check('Clean glass removes visual noise but keeps analytics flat',
       'html dialog.modal.analytics-detail {' in glass_css)
 check('Borders return on shells, calendar and analytics without box shadows',
       'Bordered Glass' in glass_css and
-      'html { --ui2-line: rgba(24, 119, 173, .26); }' in glass_css and
+      'html { --ui2-line: rgba(24, 119, 173, .14); }' in glass_css and
       'html body.admin .page-content .booking-cal .cal-dow {' in glass_css and
       'html body.guest .gcal .cal-day.selected {' in glass_css and
       'html body.admin .page-content .analytics-page .analytics-tile,' in glass_css and
       'border: 1px solid var(--ui2-line) !important;' in glass_css and
       'box-shadow: none !important;' in glass_css)
+check('Minimal borders keep text and numbers away from edges',
+      'Breathing room: no text or number should touch a hairline border.' in glass_css and
+      'html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 14px !important; }' in glass_css and
+      'html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 6px 5px !important; }' in glass_css and
+      'html body.admin .page-content .booking-cal .cal-day { padding: 10px 8px !important; }' in glass_css and
+      'html body.admin .page-content .analytics-page .analytics-tile { padding: 14px 16px !important; }' in glass_css and
+      'html body.admin .page-content .analytics-page .chart-box,' in glass_css and
+      'html body.admin .page-content .issue {' in glass_css)
 
 pages = {
     '/': home,

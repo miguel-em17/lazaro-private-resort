@@ -1134,8 +1134,8 @@ html body.guest .hero-inner .hero-card { animation: none !important; }
    Visible hairline outlines return on shells, cards, calendar cells and
    analytics surfaces. The heavy box-shadow / floating-card look stays off.
    ========================================================================== */
-html { --ui2-line: rgba(24, 119, 173, .26); }
-html[data-theme="dark"] { --ui2-line: rgba(146, 196, 226, .28); }
+html { --ui2-line: rgba(24, 119, 173, .14); }
+html[data-theme="dark"] { --ui2-line: rgba(146, 196, 226, .18); }
 
 html .sidebar, html .topbar, html .g-nav,
 html .card, html .filters, html .table-wrap, html .summary-card, html .summary-box,
@@ -1211,6 +1211,22 @@ html dialog.modal.analytics-detail {
 html dialog.modal.analytics-detail {
   background: var(--bg, #eaf4fb) !important;
   padding: 18px !important;
+}
+
+/* Breathing room: no text or number should touch a hairline border. */
+html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 14px !important; }
+html body.guest .gcal .cal-day,
+html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 6px 5px !important; }
+html body.admin .page-content .booking-cal .cal-dow { padding: 8px 6px !important; }
+html body.admin .page-content .booking-cal .cal-day { padding: 10px 8px !important; }
+html body.admin .page-content .analytics-page .card { padding: 20px 22px !important; }
+html body.admin .page-content .analytics-page .analytics-tile { padding: 14px 16px !important; }
+html body.admin .page-content .analytics-page .chart-box,
+html body.admin .page-content .analytics-page .analytics-detail-panel { padding: 14px !important; }
+html body.admin .page-content .analytics-page .filters { padding: 12px !important; }
+html body.admin .page-content .issue {
+  border: 1px solid var(--ui2-line) !important;
+  border-radius: 8px !important;
 }
 
 @media print {
