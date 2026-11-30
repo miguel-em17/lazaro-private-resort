@@ -1,11 +1,43 @@
-{% extends 'guest_base.html' %}{% from '_macros.html' import icon %}{% from '_guest.html' import stay_card with context %}
+{% extends 'guest_base.html' %}{% from '_macros.html' import icon %}
 {% block title %}{{ a.name }}{% endblock %}
 {% block body %}
 {% set bookable = a.status == 'Available' %}
-<main class="container rd" id="room" data-api="{{ url_for('api_availability') }}" data-acc="{{ a.id }}" data-cap="{{ a.capacity }}" data-max-guests="{{ max_guests }}" data-bookable="{{ 1 if bookable else 0 }}">
-
+<style>
+  /* Detail page is an image + information layout, not two boxed cards. */
+  html body.guest .rd { max-width: 1320px; margin: 0 auto; padding: 26px 28px 40px; }
+  html body.guest .rd-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  html body.guest .rd-gallery, html body.guest .rd-info { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; min-width: 0; }
+  html body.guest .rd-gallery { display: block; margin: 0; }
+  html body.guest .rd-gallery .rd-stage { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; box-shadow: none !important; }
+  html body.guest .rd-info { padding-top: 6px !important; }
+  html body.guest .rd-info h1 { margin: 8px 0 16px; }
+  html body.guest .rd-facts > div { box-shadow: none !important; }
+  html body.guest .rd-amen-toggle { margin: 14px 0 8px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+  html body.guest .rd-amen-toggle::marker { color: var(--primary); }
+  html body.guest .rd-amen[open] .rd-amen-list li:nth-child(n+4), html body.guest .rd-amen:not([open]) .rd-amen-list li:nth-child(n+4) { display: none; }
+  html body.guest .rd-amen-list { margin: 0; }
+  html body.guest .rd-detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+  html body.guest .rd-book-link { margin-top: 4px; }
+  html body.guest .rd-other-link { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); font-weight: 700; text-decoration: none; }
+  html body.guest .rd-other-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  /* Room-list surfaces have no heavy shadow; retain only a small hover lift. */
+  html.rooms-page-shell body.guest .rooms-page .stay,
+  html.rooms-page-shell body.guest .rooms-page .table-wrap,
+  html.guest-page-shell body.guest .rd-booking-wrap { box-shadow: none !important; }
+  html.rooms-page-shell body.guest .rooms-page .stay:hover { transform: translateY(-2px); box-shadow: none !important; }
+  @media (max-width: 960px) {
+    html body.guest .rd { padding: 20px 20px 32px; }
+    html body.guest .rd-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    html body.guest .rd-gallery .rd-stage { aspect-ratio: 16 / 10; }
+  }
+  @media (max-width: 560px) {
+    html body.guest .rd { padding: 16px 14px 28px; }
+    html body.guest .rd-detail-actions { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+<main class="container rd" id="room" data-acc="{{ a.id }}" data-cap="{{ a.capacity }}" data-max-guests="{{ max_guests }}" data-bookable="{{ 1 if bookable else 0 }}">
   <div class="rd-grid">
-    <section class="card hud rd-gallery" data-gallery data-count="{{ gallery|length }}" aria-label="Photos of {{ a.name }}">
+    <section class="rd-gallery" data-gallery data-count="{{ gallery|length }}" aria-label="Photos of {{ a.name }}">
       <div class="rd-stage">
         {% for g in gallery %}<img class="rd-img{% if loop.first %} on{% endif %}" src="{{ static_v(g) }}" alt="{{ a.name }} photo {{ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>{% endfor %}
         {% if gallery|length > 1 %}
@@ -15,58 +47,29 @@
       </div>
     </section>
 
-    <section class="card hud rd-info">
+    <section class="rd-info" aria-labelledby="stayTitle">
       <div class="row wrap" style="gap:8px"><span class="tag">{{ a.kind }}</span>{% if bookable %}<span class="badge badge-available">Open for booking</span>{% else %}<span class="badge badge-unavailable">{{ 'Under maintenance' if a.status=='Maintenance' else 'Currently unavailable' }}</span>{% endif %}</div>
-      <h1 class="mt-1 metal-blue">{{ a.name }}</h1>
+      <h1 class="mt-1 metal-blue" id="stayTitle">{{ a.name }}</h1>
       <div class="rd-facts">
         <div>{{ icon('person') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
         <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
         <div>{{ icon('bed') }}<span><small>Type</small><b>{{ a.kind }}</b></span></div>
         {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
       </div>
-      <h3>{% if a.kind == 'Floor' %}About this floor{% else %}About this {{ a.kind|lower }}{% endif %}</h3>
       <p class="rd-desc">{{ a.description or 'Contact the resort for more details about this accommodation.' }}</p>
-      {% if amenities %}<h3>What it offers</h3><ul class="rd-amen">{% for t in amenities %}<li>{{ icon('check','ic-sm') }}{{ t }}</li>{% endfor %}</ul>{% endif %}
+      {% if amenities %}
+      <details class="rd-amen" id="rdAmenities">
+        <summary class="rd-amen-toggle">What it offers <span class="rd-amen-action">· Show all</span></summary>
+        <ul class="rd-amen-list">{% for t in amenities %}<li>{{ icon('check','ic-sm') }}{{ t }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+      <div class="rd-detail-actions">
+        {% if bookable %}<a class="btn btn-primary btn-lg rd-book-link" href="{{ url_for('book', accommodation_id=a.id) }}">Book now {{ icon('arrow','ic-sm') }}</a>
+        {% else %}<span class="btn btn-lg" aria-disabled="true">Not available right now</span>{% endif %}
+        <a class="rd-other-link" href="{{ url_for('guest_accommodations') }}">{{ icon('chevl','ic-sm') }} View other stays</a>
+      </div>
     </section>
   </div>
-
-  <section class="card hud rd-book" id="rdBooking" aria-labelledby="rdBookTitle">
-    <div class="card-head"><div><p class="eyebrow">Plan your visit</p><h2 id="rdBookTitle">Check rates and dates</h2><p>Choose a stay type, then send your request. The resort confirms the final amount.</p></div></div>
-    <form method="get" action="{{ url_for('book') }}" id="rdForm" novalidate>
-      <input type="hidden" name="accommodation_id" value="{{ a.id }}">
-      <div class="rd-book-grid">
-        <div class="field"><label for="rdType">Stay type</label><select class="select" id="rdType" name="booking_type"><option value="Overnight" {% if request.args.get('booking_type','Overnight') != 'Day-use' %}selected{% endif %}>Overnight</option><option value="Day-use" {% if request.args.get('booking_type') == 'Day-use' %}selected{% endif %}>Day-use</option></select></div>
-        <div class="field"><label for="rdIn">Check-in</label><input class="input" type="date" id="rdIn" name="checkin" min="{{ today }}" value="{{ pre_checkin }}" required></div>
-        <div class="field" id="rdOutWrap"><label for="rdOut">Check-out</label><input class="input" type="date" id="rdOut" name="checkout" min="{{ today }}" value="{{ pre_checkout }}"></div>
-        <div class="field"><label for="rdGuests">Guests{% if unlimited_capacity(a.capacity) %} (no limit){% else %} (max {{ a.capacity }}){% endif %}</label><input class="input" type="number" id="rdGuests" name="guests" min="1" {% if not unlimited_capacity(a.capacity) %}max="{{ a.capacity }}"{% endif %} value="{{ pre_guests or 1 }}"><div class="hint">{% if unlimited_capacity(a.capacity) %}No per-room limit; contact the resort for groups above {{ max_guests }}.{% else %}Up to {{ a.capacity }} guests in this space.{% endif %}</div></div>
-      </div>
-      <div class="table-wrap rd-booking-wrap">
-        <table class="table rd-booking-table">
-          <thead><tr><th>Rate</th><th>Stay type</th><th>Check-in</th><th>Check-out</th><th>Guests</th><th>Estimated total</th></tr></thead>
-          <tbody><tr>
-            <td data-book-rate>{{ a.price|peso }} {{ a.price_unit }}</td>
-            <td data-book-type>{{ 'Day-use' if request.args.get('booking_type') == 'Day-use' else 'Overnight' }}</td>
-            <td data-book-in>{{ pre_checkin or '—' }}</td>
-            <td data-book-out>{{ pre_checkout or '—' }}</td>
-            <td data-book-guests>{{ pre_guests or 1 }}</td>
-            <td><b id="rdTotal">—</b></td>
-          </tr></tbody>
-        </table>
-      </div>
-      <div class="avail-msg hidden" id="rdMsg" role="status" aria-live="polite"></div>
-      <small class="hint" id="rdBreak">Choose your dates to see the estimate.</small>
-      {% if show_idv %}<small class="hint" id="rdVerifyHint">A quick, private identity check opens next. No separate signup.</small>{% endif %}
-      <div class="row end wrap mt-2">
-        {% if bookable %}<button class="btn btn-primary btn-lg" type="submit" id="rdBook">Book This Room {{ icon('arrow','ic-sm') }}</button>
-        {% else %}<button class="btn btn-lg" type="button" disabled>Not available right now</button>{% endif %}
-      </div>
-    </form>
-  </section>
-
-  {% if related %}<section class="section"><div class="section-head"><div><p class="eyebrow">More to explore</p><h2>Other places to stay</h2></div></div><div class="grid g3">{% for r in related %}{{ stay_card(r) }}{% endfor %}</div></section>{% endif %}
 </main>
 {% endblock %}
-{% block scripts %}<script src="{{ static_v('room.js') }}"></script>
-{% if show_idv %}{% with v=v, id_types=id_types, poses=poses, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=false, idv_form='#rdForm' %}
-{% include '_identity_flow.html' %}{% endwith %}{% endif %}
-{% endblock %}
+{% block scripts %}<script src="{{ static_v('room.js') }}"></script>{% endblock %}

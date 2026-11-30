@@ -1,24 +1,36 @@
 {% from '_macros.html' import icon %}<!doctype html>
-<html lang="en"{% block html_class %}{% if request.endpoint != 'index' %} class="guest-page-shell"{% endif %}{% endblock %}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f2419">
-<title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
-<meta name="description" content="{{ (site.description or '')[:150] }}">
-<style>html{scroll-behavior:auto!important}</style>
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
-{% if request.endpoint == 'guest_accommodations' %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">{% endif %}
-<link rel="stylesheet" href="{{ static_v('style.css') }}">
-<link rel="stylesheet" href="{{ static_v('theme.css') }}">
-<link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
-<link rel="stylesheet" href="{{ static_v('jungle.css') }}">
-<link rel="stylesheet" href="{{ static_v('polish.css') }}">
-<link rel="stylesheet" href="{{ static_v('refine.css') }}">
-<link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
-<link rel="stylesheet" href="{{ static_v('azure.css') }}">
-<link rel="stylesheet" href="{{ static_v('mobile.css') }}">
-<link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
-<link rel="stylesheet" href="{{ static_v('identity.css') }}">
-<link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
+<html lang="en"{% block html_class %}{% if request.endpoint != 'index' %} class="guest-page-shell"{% endif %}{% endblock %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
+  <meta name="description" content="{{ (site.description or '')[:150] }}">
+  <style>html{scroll-behavior:auto!important}</style>
+  <script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+  {% if request.endpoint == 'guest_accommodations' %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">{% endif %}
+  <link rel="stylesheet" href="{{ static_v('style.css') }}">
+  <link rel="stylesheet" href="{{ static_v('theme.css') }}">
+  <link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
+  <link rel="stylesheet" href="{{ static_v('jungle.css') }}">
+  <link rel="stylesheet" href="{{ static_v('polish.css') }}">
+  <link rel="stylesheet" href="{{ static_v('refine.css') }}">
+  <link rel="stylesheet" href="{{ static_v('enhancements.css') }}">
+  <link rel="stylesheet" href="{{ static_v('azure.css') }}">
+  <link rel="stylesheet" href="{{ static_v('mobile.css') }}">
+  <link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
+  <link rel="stylesheet" href="{{ static_v('identity.css') }}">
+  <link rel="stylesheet" href="{{ static_v('favicon.png') }}" as="image">
+  <style>
+    /* Guest room-detail refresh: keep the theme control level with the nav links. */
+    body.guest .g-nav { align-items: center; }
+    body.guest .g-nav .g-theme { align-self: center; }
+    @media (min-width: 721px) { body.guest .g-nav .g-theme { transform: translateY(-2px); } }
+    @media (max-width: 720px) { body.guest .g-nav .g-theme { transform: none; } }
+  </style>
+</head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 {% include '_intro.html' %}
@@ -27,20 +39,20 @@
   <a class="brand" href="{{ url_for('index') }}" style="padding:0"><img class="g-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></a>
   <div class="g-links">
     <a href="{{ url_for('index') }}" class="{{ 'active' if ep=='index' }}">Home</a>
-    <a href="{{ url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Rooms</a>
+    <a href="{{ url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Stays</a>
     <a href="{{ url_for('track') }}" data-open-dialog="trackDialog" class="{{ 'active' if ep=='track' }}" role="button">Track your booking</a>
     <a href="#contact" data-open-dialog="contactDialog" role="button">Contact</a>
   </div>
   <button class="icon-btn g-theme" type="button" data-theme-toggle aria-label="Toggle dark mode" data-tip="Light / dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
 </nav>
-{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="container" style="margin-top:16px"><div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}"><span class="alert-body">{{ m }}</span></div>{% endfor %}</div></div>{% endif %}{% endwith %}
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="container" style="margin-top:16px"><div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}">{{ m }}</div>{% endfor %}</div></div>{% endif %}{% endwith %}
 {% block body %}{% endblock %}
 
 <dialog class="modal contact-modal track-modal" id="trackDialog" aria-labelledby="tkTitle">
   <p class="eyebrow">No account needed</p><h3 id="tkTitle">Track your booking</h3>
   <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
-    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
-    <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
+    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off"></div></div>
+    <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off"></div></div>
     <div class="row end wrap mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
   </form>
 </dialog>
@@ -49,7 +61,7 @@
   <p class="eyebrow">Get in touch</p><h3 id="ctTitle">Contact {{ site.name }}</h3>
   <div class="contact-list">
     {% if contact.phone %}<a class="contact-row" href="tel:{{ contact.phone|replace(' ','') }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact number</small><b>{{ contact.phone }}</b></span></a>{% endif %}
-    {% if contact.facebook %}<a class="contact-row" href="{{ contact.facebook }}" target="_blank" rel="noopener"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook page</small><b>{{ contact.facebook|replace('https://','')|replace('http://','')|replace('www.','') }}</b></span></a>{% endif %}
+    {% if contact.facebook %}<a class="contact-row" href="{{ contact.facebook }}" target="_blank" rel="noopener"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook page</small><b>{{ contact.facebook }}</b></span></a>{% endif %}
     {% if contact.email %}<a class="contact-row" href="mailto:{{ contact.email }}"><span class="ic-badge">{{ icon('mail') }}</span><span><small>Email</small><b>{{ contact.email }}</b></span></a>{% endif %}
     {% if contact.address %}<div class="contact-row"><span class="ic-badge">{{ icon('pin') }}</span><span><small>Location</small><b>{{ contact.address }}</b></span></div>{% endif %}
     {% if site.hours %}<div class="contact-row"><span class="ic-badge">{{ icon('clock') }}</span><span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
@@ -60,4 +72,5 @@
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>
 {% block scripts %}{% endblock %}
-</body></html>
+</body>
+</html>
