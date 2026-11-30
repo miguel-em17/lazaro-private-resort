@@ -20,7 +20,6 @@
     <div class="summary-card"><small>Active booking balances</small><b>{{ outstanding|peso }}</b></div>
     <div class="summary-card"><small>Partially paid bookings</small><b>{{ partial }}</b></div>
   </div>
-  <p class="muted small">“Collections” uses each payment’s payment date. “Balances” uses each reservation’s check-in date. Refunds reduce collected revenue when their refund date is in range. This is cash collected, not profit.</p>
   <div class="card-inner"><h4>Collection trend</h4>
     <div class="trend-row" style="border-bottom:1px solid var(--line)"><b>Period</b><span class="muted small">Net collected</span><span class="trend-num muted small">Amount</span></div>
     {% for t in trends %}<div class="trend-row">

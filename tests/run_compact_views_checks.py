@@ -186,8 +186,8 @@ check('Staff still has no activity month selector',
 stage = home.split('<main class="container home-stage" id="top">', 1)[-1].split('</main>', 1)[0]
 dialog_home = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 
-check('Guest hero exposes the availability action on a fixed home',
-      'class="home-fixed"' in home and 'data-check-availability' in stage and
+check('Guest hero is fixed home and availability dialog remains',
+      'class="home-fixed"' in home and 'data-check-availability' not in stage and
       'id="dayResults"' in dialog_home and 'id="availability"' in dialog_home)
 
 check('Side calendar is gone; the calendar lives inside the popup',
@@ -220,21 +220,10 @@ check('Hero copy sits directly on the covered photo',
       'backdrop-filter: none !important;' in glass and
       '<p class="hero-tag">' not in home)
 
-check('Hero logo replaces the resort name text',
-      '<h1 class="hero-brand"><img class="hero-logo"' in home and
-      'lazaro-logo.png' in home and 'class="hl-1"' not in home and
-      'width: min(98vw, 980px) !important;' in glass)
-
-check('Logo outline is gone and the word glows blue',
-      'html.home-fixed body.guest .hero .hero-brand,' in glass and
-      'html.home-fixed body.guest .hero .hero-logo {' in glass and
-      'border: 0 !important;' in glass and
-      'outline: 0 !important;' in glass and
-      'image-rendering: auto !important;' in glass and
-      'filter: contrast(1.06)' in glass and
-      'hue-rotate' not in glass and
-      'drop-shadow(0 0 8px rgba(63, 169, 255, .9))' in glass and
-      'drop-shadow(0 0 20px rgba(30, 111, 217, .55))' in glass)
+check('Home hero has no resort logo or CTA buttons',
+      'class="hero-brand"' not in home and
+      'Check Availability' not in home and
+      'Explore Rooms' not in home)
 
 check('Quick-plan fields and their styles are removed',
       'id="quickPlan"' not in home and 'id="qpIn"' not in home and
@@ -306,16 +295,10 @@ check('Guest home cover and CTA buttons use the blue soft surface',
       'box-shadow: var(--neu-raised) !important;' in glass and
       'box-shadow: var(--neu-inset) !important;' in glass)
 
-check('Guest home CTA buttons stack on narrow screens',
-      '@media (max-width: 520px) {' in glass and
-      'flex-direction: column !important;' in glass and
-      'width: min(320px, 86vw) !important;' in glass and
-      '>Explore Rooms<' in home and 'class="ic ic-sm"' in home)
-
-check('Hero buttons replace the removed quick plan',
+check('Home hero has no CTA buttons or quick plan',
       'class="qp-actions"' not in home and 'Find a stay' not in home and
       'Up to 20 guests per room' not in home and
-      '>Check Availability<' in home and '>Explore Rooms<' in home)
+      'Check Availability' not in home and 'Explore Rooms' not in home)
 
 check('Popup uses a theme-aware glass surface with a hairline border',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and

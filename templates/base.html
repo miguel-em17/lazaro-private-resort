@@ -58,6 +58,7 @@
   <header class="topbar">
     <div class="row" style="min-width:0">
       <button class="sb-toggle" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar">{{ icon('menu') }}</button>
+      <span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><b>{% block crumb %}Workspace{% endblock %}</b></div>
     </div>
     <div class="top-actions">
       <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>

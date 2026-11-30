@@ -6,7 +6,7 @@
     <span class="stay-kind">{{ a.kind }}</span>
     {% if info and st == 'open' %}<span class="stay-avail"><span class="badge badge-available">Available</span></span>{% elif info and st != 'open' and info.note %}<span class="stay-avail"><span class="badge badge-{{ 'pending' if st=='pending' else 'unavailable' }}">{{ info.note }}</span></span>{% elif not info and st == 'open' %}<span class="stay-avail"><span class="badge badge-available">Available</span></span>{% elif not info and st == 'unavailable' %}<span class="stay-avail"><span class="badge badge-unavailable">Unavailable</span></span>{% endif %}</a>
   <div class="stay-body">
-    <h3>{{ a.name }}</h3>
+    <h3 class="metal-blue">{{ a.name }}</h3>
     <div class="row between wrap"><span class="price">{{ a.price|peso }} <small>{{ a.price_unit }}</small></span><span class="small muted">{{ icon('person','ic-sm') }} {{ capacity_label(a.capacity) }}</span></div>
     {% if a.amenities and a.amenities != 'Owner to configure' %}<div class="tags">{% for t in amenity_list(a.amenities)[:3] %}<span class="tag" title="{{ t }}">{{ t }}</span>{% endfor %}</div>{% endif %}
     <div class="stay-actions"><a class="btn btn-primary btn-block" href="{{ url_for('guest_accommodation_detail', aid=a.id, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">View Room {{ icon('arrow','ic-sm') }}</a></div>

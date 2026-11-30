@@ -17,7 +17,7 @@
 
     <section class="card hud rd-info">
       <div class="row wrap" style="gap:8px"><span class="tag">{{ a.kind }}</span>{% if bookable %}<span class="badge badge-available">Open for booking</span>{% else %}<span class="badge badge-unavailable">{{ 'Under maintenance' if a.status=='Maintenance' else 'Currently unavailable' }}</span>{% endif %}</div>
-      <h1 class="mt-1">{{ a.name }}</h1>
+      <h1 class="mt-1 metal-blue">{{ a.name }}</h1>
       <div class="rd-facts">
         <div>{{ icon('person') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
         <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>

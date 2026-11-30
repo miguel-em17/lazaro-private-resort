@@ -31,6 +31,7 @@
           <span class="amt-presets-label">Suggestions:</span>
           <div class="amt-presets-list" role="listbox" aria-label="Optional description starters"></div>
         </div>
+        <p class="hint">Type to see optional starters. Add one, then edit the text freely.</p>
       </div>
       <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="4" maxlength="1000">{{ edit.amenities if edit else '' }}</textarea>
         {% set chip_labels = ['Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Karaoke', 'Billiard Table', 'Table Tennis', 'Free Wi-Fi', 'Kubo', 'Tables & Chairs', 'Barbeque Griller', 'Water Dispenser - 1 Gallon', 'Clean Bathroom', '2 family rooms - 20pax AC', 'Kubo - no aircon', '2 CR', 'Towel not included', 'Veranda - with table & chairs', 'Living room', 'Dining Area', 'Refrigerator', 'Microwave', 'Rice cooker', 'Cookwares', 'Formal kitchen - induction stove', 'Dirty Kitchen'] %}
@@ -39,6 +40,7 @@
           <span class="amt-presets-label">Suggestions:</span>
           <div class="amt-presets-list" role="listbox" aria-label="Common resort amenities"></div>
         </div>
+        <p class="hint">Type to find a tag, then click to add or remove it. The full comma-separated list is saved and shown to guests.</p>
       </div>
       <label class="check"><input type="checkbox" name="active" {% if not edit or edit.active %}checked{% endif %}> Active and shown on the guest website</label>
       <p class="hint">Example: a ₱2,500 rate set to <b>per night</b> and booked for 2 nights = ₱5,000. Choose <b>per booking</b> for a flat price (day-use, events), <b>per person</b> for entrance-style rates.</p>
@@ -58,6 +60,7 @@
         <form method="post" action="{{ url_for('accommodations') }}" data-confirm="Delete {{ a.name }} from the guest list? Existing reservations, photos and history will be kept." data-title="Delete accommodation" data-ok="Delete" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-danger" type="submit">Delete</button></form>
       </div></td></tr>
     {% else %}<tr><td colspan="6"><div class="empty">No accommodations yet.</div></td></tr>{% endfor %}</tbody></table></div>
+    <p class="hint">Capacity 0 means no guest limit. Amenities shown here are the exact list guests see on the room page.</p>
   </section>
 </div>
 {% endblock %}

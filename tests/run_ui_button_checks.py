@@ -189,7 +189,7 @@ check('Guest navigation has no Verify Identity link',
       'Verify Identity' not in home.split('<nav', 1)[-1].split('</nav>', 1)[0])
 
 check('Guest Home action buttons have JS hooks',
-      all(x in home for x in ('data-check-availability', 'data-date=',
+      all(x in home for x in ('data-date=',
                               'id="contactDialog"', 'data-close-dialog')),
       {x: (x in home) for x in ('data-check-availability', 'data-date=',
                                'id="contactDialog"', 'data-close-dialog')})
@@ -199,12 +199,10 @@ home_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 check('Quick-plan fields are removed from guest home',
       not any(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'id="qpOut"',
                                   'id="qpKind"', 'id="qpGuests"', 'data-guest-stepper',
-                                  'id="wholeSuggest"', 'id="wholeLink"')) and
-      '<div class="row wrap mt-2">' in home)
-check('Hero keeps Check Availability and Explore Rooms buttons',
-      'data-check-availability' in home and '>Check Availability<' in home and
-      '>Explore Rooms<' in home and 'href="/rooms"' in home and
-      'id="availabilityDialog"' in home)
+                                  'id="wholeSuggest"', 'id="wholeLink"')))
+check('Home hero has no CTA buttons but availability dialog remains',
+      'data-check-availability' not in home and 'Check Availability' not in home and
+      'Explore Rooms' not in home and 'id="availabilityDialog"' in home)
 check('Neumorphic quick-plan styles are gone',
       'Neumorphic quick plan - the four guest home fields' not in home_css and
       '--qp-inset:' not in home_css and
@@ -700,16 +698,10 @@ check('Home hero reuses the glossy Rooms buttons',
       'border-radius: 12px !important;' in glass_css and
       'margin-top: 14px !important;' in glass_css)
 
-check('Lazaro Private Resort logo is borderless HD art with a blue glow',
-      'html.home-fixed body.guest .hero .hero-brand,' in glass_css and
-      'html.home-fixed body.guest .hero .hero-logo {' in glass_css and
-      'outline: 0 !important;' in glass_css and
-      'image-rendering: auto !important;' in glass_css and
-      'filter: contrast(1.06)' in glass_css and
-      'hue-rotate' not in glass_css and
-      'drop-shadow(0 0 8px rgba(63, 169, 255, .9))' in glass_css and
-      'drop-shadow(0 0 20px rgba(30, 111, 217, .55))' in glass_css and
-      (ROOT / 'static' / 'lazaro-logo.png').stat().st_size > 1000000)
+check('Home hero has no resort logo or CTA buttons',
+      'class="hero-brand"' not in home and
+      'Check Availability' not in home and
+      'Explore Rooms' not in home)
 
 check('Every guest button matches the home soft design',
       'Guest-wide buttons: Rooms, Track, Contact, booking forms and the shared nav' in glass_css and
@@ -729,7 +721,7 @@ check('Owner and staff menu buttons have more space',
       'margin: 7px 5px !important;' in glass_css)
 check('Rooms page follows the gradient-and-glass spec',
       'class="rooms-page-shell"' in rooms and
-      '<h1 class="rooms-title">Our Rooms</h1>' in rooms and
+      'class="rooms-title"' not in rooms and 'Our Rooms' not in rooms and
       'Rooms page spec: gradient-only night pool' in glass_css and
       'html.rooms-page-shell body.guest {' in glass_css and
       'html[data-theme="dark"].rooms-page-shell body.guest {' in glass_css and

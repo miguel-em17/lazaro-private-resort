@@ -3735,6 +3735,57 @@ html body.admin .page-content .analytics-page .neu-status-legend .hl {
   html body.admin .page-content .analytics-page .neu-donut-plate { width: min(100%, 180px) !important; }
 }
 
+/* Realistic blue metallic titles (admin crumbs + guest room names). */
+html body.admin .topbar .crumb b,
+html body.guest .metal-blue {
+  font-family: "Fraunces", Georgia, serif !important;
+  font-weight: 800 !important;
+  letter-spacing: .015em !important;
+  -webkit-text-stroke: 0.7px rgba(0, 0, 0, .78) !important;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #edf6ff 0%,
+    #a9d3ff 12%,
+    #63acef 26%,
+    #2f79c9 40%,
+    #f8fcff 50%,
+    #1d61b0 63%,
+    #428dd9 80%,
+    #c3e2ff 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.28), 0 8px 20px rgba(20, 72, 132, .26);
+  filter: drop-shadow(0 1px 1px rgba(10, 40, 80, .24)) saturate(1.14) contrast(1.08);
+}
+html body.admin .topbar .crumb b {
+  font-size: clamp(1.2rem, 1.8vw, 1.65rem) !important;
+  line-height: 1.1 !important;
+}
+html body.guest .metal-blue {
+  line-height: 1.15 !important;
+}
+html[data-theme="dark"] body.admin .topbar .crumb b,
+html[data-theme="dark"] body.guest .metal-blue {
+  -webkit-text-stroke: 0.85px rgba(0, 0, 0, .9) !important;
+  background: linear-gradient(180deg,
+    #ffffff 0%,
+    #dcf0ff 10%,
+    #9fd1ff 24%,
+    #66b0f2 38%,
+    #ffffff 50%,
+    #55a4f0 64%,
+    #bfe2ff 80%,
+    #ffffff 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(120, 190, 255, .28), 0 10px 24px rgba(0, 40, 90, .45);
+  filter: drop-shadow(0 1px 2px rgba(150, 210, 255, .35)) saturate(1.2) contrast(1.12) brightness(1.08);
+}
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;

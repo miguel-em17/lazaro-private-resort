@@ -6,10 +6,7 @@
   <header class="hero hud" id="hero">
     {% set slides = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) %}
     <div class="hero-slides" aria-hidden="true">{% for f in (slides or ['']) %}{% set bg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<div class="hero-slide{% if loop.first %} on{% endif %}" style="background-image:url('{{ bg }}')"></div>{% endfor %}</div>
-    <div class="hero-inner"><div class="hero-card anim">
-      <h1 class="hero-brand"><img class="hero-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></h1>
-      <div class="row wrap mt-2"><button class="btn btn-primary btn-lg" type="button" data-check-availability>Check Availability</button><a class="btn btn-ghost btn-lg" href="{{ url_for('guest_accommodations') }}">Explore Rooms{{ icon('arrow','ic-sm') }}</a></div>
-    </div></div>
+    <div class="hero-inner"><div class="hero-card anim"></div></div>
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
   </header>
 </main>
