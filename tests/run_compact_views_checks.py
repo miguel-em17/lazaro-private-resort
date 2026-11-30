@@ -54,7 +54,8 @@ conn.execute("UPDATE accommodations SET status='Available' WHERE active=1")
 conn.execute('UPDATE maintenance SET blocks_accommodation=0 WHERE blocks_accommodation=1')
 OWNER_ID = conn.execute("SELECT id FROM users WHERE role='Owner' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
 STAFF_ID = conn.execute("SELECT id FROM users WHERE role='Staff' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
-for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check', CURRENT_MONTH + '-01 09:00:00'),
+for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check',
+                              (NOW + timedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S')),
                              (OLD_FIXTURE, 'Old month check', OLD_MONTH + '-01 09:00:00')):
     conn.execute('INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) '
                  'VALUES(?,?,?,?,?,?)', (OWNER_ID, action, 'compact_test', 1, label, stamp))
@@ -106,6 +107,17 @@ def verify_client(c):
         s['verify_stage'] = 'verified'
 
 
+def table_rows(page):
+    body = re.search(r'<tbody>(.*?)</tbody>', page, re.S)
+    return len(re.findall(r'<tr', body.group(1))) if body else 0
+
+
+def activity_rows(page):
+    part = page.split('data-history-panel="activity"', 1)[-1].split('</section>', 1)[0]
+    body = re.search(r'<tbody>(.*?)</tbody>', part, re.S)
+    return len(re.findall(r'<tr', body.group(1))) if body else 0
+
+
 owner = client(OWNER_ID)
 staff = client(STAFF_ID)
 anon = lz.app.test_client()
@@ -115,41 +127,60 @@ glass = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 home = html(anon, '/')
 rooms_page = html(anon, '/rooms')
 hub_default = html(owner, '/booking-history?ashow=1&tab=activity')
+hub_activity_all = html(owner, '/booking-history?ashow=1&aall=1&tab=activity')
 hub_old = html(owner, '/booking-history?ashow=1&tab=activity&month=' + OLD_MONTH)
 focused = html(owner, '/activity?show=1')
 staff_hub = html(staff, '/booking-history?ashow=1&tab=activity')
+filtered = html(owner, '/booking-history?ashow=1&tab=activity&q=Login&user=%d&from=2026-11-01&to=2026-11-30' % OWNER_ID)
+reset_match = re.search(r'<a class="btn btn-ghost" data-hub-reset href="([^"]+)">Reset</a>',
+                        filtered.split('data-history-panel="activity"', 1)[-1])
+reset_page = html(owner, reset_match.group(1).replace('&amp;', '&')) if reset_match else ''
 
 # --- Activity log: one month at a time -------------------------------------
-check('History activity log has a month selector',
+check('History activity log has a month selector without a note',
       'id="aMonth"' in hub_default and 'name="month"' in hub_default and
-      'onchange="this.form.submit()"' in hub_default and 'act-month-note' in hub_default)
+      'onchange="this.form.submit()"' in hub_default and 'act-month-note' not in hub_default)
 
-check('Month options include current and older months with counts',
-      'value="' + CURRENT_MONTH + '"' in hub_default and
-      'value="' + OLD_MONTH + '"' in hub_default and
-      re.search(r'value="' + re.escape(OLD_MONTH) + r'"[^>]*>[^<]+\(\d+\)', hub_default) is not None)
+old_month_option = re.search(r'<option value="' + re.escape(OLD_MONTH) + r'"[^>]*>([^<]*)</option>', hub_default)
+check('Month options include current and older months without counts',
+      'value="' + CURRENT_MONTH + '"' in hub_default and old_month_option is not None and
+      '(' not in old_month_option.group(1),
+      old_month_option.group(1) if old_month_option else None)
 
 check('Default activity view shows only the current month',
-      CURRENT_FIXTURE in hub_default and OLD_FIXTURE not in hub_default and
-      'Showing <b>' in hub_default and 'only' in hub_default,
+      CURRENT_FIXTURE in hub_default and OLD_FIXTURE not in hub_default,
       {'current': CURRENT_FIXTURE in hub_default, 'old': OLD_FIXTURE in hub_default})
+
+check('Activity log shows five rows and six after Show all',
+      activity_rows(hub_default) == 5 and activity_rows(hub_activity_all) == 6 and
+      '>Show all<' in hub_default and 'Show all 72' not in hub_default and
+      'Show less' in hub_activity_all and
+      'Show Activity Logs' not in hub_default and 'Hide records' not in hub_default and
+      'records · page' not in hub_default and '>Next<' not in hub_default and
+      'html body.admin .page-content .act-reveal {' in glass and
+      'margin-left: auto !important;' in glass)
+
+check('Activity Reset clears filters and returns to five rows',
+      reset_match is not None and 'id="aQ" name="q" value=""' in reset_page and
+      'Show less' not in reset_page and activity_rows(reset_page) == 5 and
+      '>Show all<' in reset_page)
 
 check('Selecting another month swaps the record list',
       OLD_FIXTURE in hub_old and CURRENT_FIXTURE not in hub_old and
       'value="' + OLD_MONTH + '" selected' in hub_old,
       {'old': OLD_FIXTURE in hub_old, 'current': CURRENT_FIXTURE in hub_old})
 
-check('Focused /activity uses the same month-scoped view',
-      'id="am"' in focused and 'name="month"' in focused and 'act-month-note' in focused and
+check('Focused /activity uses the same compact month-scoped view',
+      'class="activity-page"' in focused and 'id="am"' in focused and
+      'name="month"' in focused and 'act-month-note' not in focused and
+      'Show Activity Logs' not in focused and 'Hide records' not in focused and
+      table_rows(focused) == 5 and '>Show all<' in focused and
       (CURRENT_FIXTURE in focused or OLD_FIXTURE in focused))
 
 check('Staff still has no activity month selector',
       staff.get('/booking-history?tab=activity').status_code == 200 and
       'id="aMonth"' not in staff_hub and 'act-month-note' not in staff_hub and
       CURRENT_FIXTURE not in staff_hub and OLD_FIXTURE not in staff_hub)
-
-check('Activity page size is capped to keep the list short',
-      'act-month-note' in hub_default and 'record' in hub_default)
 
 # --- Guest home: full-width hero, compact calendar popup --------------------
 stage = home.split('<main class="container home-stage" id="top">', 1)[-1].split('</main>', 1)[0]
@@ -182,16 +213,28 @@ check('Cover photo fills the viewport with centered copy and no page scroll',
       'text-align: center !important;' in glass and
       '<section class="card home-cal"' not in stage)
 
-check('Hero copy sits in a liquid glass panel',
+check('Hero copy sits directly on the covered photo',
       'html.home-fixed body.guest .hero-inner .hero-card {' in glass and
-      'background: linear-gradient(135deg, rgba(255, 255, 255, .26), rgba(9, 35, 56, .42) 38%, rgba(9, 35, 56, .28)) !important;' in glass and
-      'border: 1px solid rgba(255, 255, 255, .32) !important;' in glass and
-      'backdrop-filter: blur(16px) saturate(155%) !important;' in glass)
+      'background: none !important;' in glass and
+      'border: 0 !important;' in glass and
+      'backdrop-filter: none !important;' in glass and
+      '<p class="hero-tag">' not in home)
 
 check('Hero logo replaces the resort name text',
       '<h1 class="hero-brand"><img class="hero-logo"' in home and
       'lazaro-logo.png' in home and 'class="hl-1"' not in home and
-      'width: min(300px, 72vw);' in glass)
+      'width: min(98vw, 980px) !important;' in glass)
+
+check('Logo outline is gone and the word glows blue',
+      'html.home-fixed body.guest .hero .hero-brand,' in glass and
+      'html.home-fixed body.guest .hero .hero-logo {' in glass and
+      'border: 0 !important;' in glass and
+      'outline: 0 !important;' in glass and
+      'image-rendering: auto !important;' in glass and
+      'filter: contrast(1.06)' in glass and
+      'hue-rotate' not in glass and
+      'drop-shadow(0 0 8px rgba(63, 169, 255, .9))' in glass and
+      'drop-shadow(0 0 20px rgba(30, 111, 217, .55))' in glass)
 
 check('Quick-plan fields and their styles are removed',
       'id="quickPlan"' not in home and 'id="qpIn"' not in home and
@@ -219,11 +262,15 @@ check('Menu has no table and keeps the dashboard layout on every guest page',
       'class="g-nav" aria-label="Guest navigation"' in rooms_page and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
 
-check('Theme toggle sits at the far right outside the menu',
+check('Theme toggle is a separate soft button at the far right',
       'html body.guest .g-nav .g-theme {' in glass and
       'position: fixed !important;' in glass and
       'right: clamp(8px, 2vw, 16px) !important;' in glass and
-      'z-index: 95 !important;' in glass)
+      'z-index: 95 !important;' in glass and
+      'html.home-fixed body.guest .g-nav .g-theme {' in glass and
+      'border-radius: 12px !important;' in glass and
+      'box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;' in glass and
+      'color: var(--rooms-accent) !important;' in glass)
 
 check('Guest menu is lowered the same way on every page',
       'top: 18px !important;' in glass and
@@ -233,16 +280,37 @@ check('Guest menu is lowered the same way on every page',
       'html:not(.home-fixed) body.guest { padding-top: 92px !important; }' in glass and
       'html:not(.home-fixed) body.guest { padding-top: 124px !important; }' in glass)
 
-check('Guest nav links are larger neumorphic buttons',
-      'html body.guest .g-nav .g-links a:not(.btn) {' in glass and
-      'min-height: 34px !important;' in glass and
-      'padding: 8px 16px !important;' in glass and
+check('Guest home menu is one lowered glass pill with soft links',
+      'html.home-fixed body.guest .g-nav {' in glass and
+      'top: 60px !important;' in glass and
+      'html.home-fixed body.guest .g-nav .g-links {' in glass and
+      'background-color: var(--rooms-glass) !important;' in glass and
+      'border: 1px solid var(--rooms-glass-line) !important;' in glass and
+      'border-radius: 999px !important;' in glass and
+      'box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;' in glass and
+      'html.home-fixed body.guest .g-nav .g-links a:not(.btn) {' in glass and
+      'min-height: 36px !important;' in glass and
+      'padding: 9px 17px !important;' in glass and
       'font-size: .84rem !important;' in glass and
-      'border: 0 !important;' in glass and
+      'box-shadow: none !important;' in glass)
+
+check('Guest home cover and CTA buttons use the blue soft surface',
+      'rgba(2, 10, 36, .62)' in glass and
+      'rgba(242, 248, 255, .78)' in glass and
+      'margin-top: 14px !important;' in glass and
+      'html.home-fixed body.guest .hero-card .btn {' in glass and
       'background: var(--neu-base) !important;' in glass and
+      'color: var(--neu-primary) !important;' in glass and
+      'border: 0 !important;' in glass and
+      'border-radius: 12px !important;' in glass and
       'box-shadow: var(--neu-raised) !important;' in glass and
-      'box-shadow: var(--neu-inset) !important;' in glass and
-      'border-radius: 10px !important;' in glass)
+      'box-shadow: var(--neu-inset) !important;' in glass)
+
+check('Guest home CTA buttons stack on narrow screens',
+      '@media (max-width: 520px) {' in glass and
+      'flex-direction: column !important;' in glass and
+      'width: min(320px, 86vw) !important;' in glass and
+      '>Explore Rooms<' in home and 'class="ic ic-sm"' in home)
 
 check('Hero buttons replace the removed quick plan',
       'class="qp-actions"' not in home and 'Find a stay' not in home and
@@ -258,12 +326,12 @@ check('Popup uses a theme-aware glass surface with a hairline border',
       'backdrop-filter: blur(3px);' in glass and
       'html { --ui2-line: rgba(24, 119, 173, .14); }' in glass)
 
-check('Popup stays compact and scrolls only when the list is long',
-      'width: min(560px, calc(100vw - 24px)) !important;' in glass and
-      'max-height: min(82dvh, 700px) !important;' in glass and
-      'overflow-y: auto !important;' in glass and
-      'grid-auto-rows: minmax(30px, 1fr);' in glass and
-      'max-height: 240px !important;' in glass and
+check('Popup stays compact and never scrolls',
+      'width: min(620px, calc(100vw - 24px)) !important;' in glass and
+      'max-height: calc(100dvh - 24px) !important;' in glass and
+      'overflow: hidden !important;' in glass and
+      'grid-auto-rows: 22px !important;' in glass and
+      'max-height: none !important;' in glass and
       'html.home-fixed body.guest dialog.availability-modal .gcal .legend,' in glass and
       '.gcal .hint { display: none; }' in glass)
 
@@ -271,9 +339,9 @@ guest_tpl = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
 check('Calendar cells stay compact inside the popup',
       '<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>' in guest_tpl and
       'html.home-fixed body.guest dialog.availability-modal .gcal .cal-dow {' in glass and
-      'border: 1px solid var(--ui2-line) !important;' in glass and
+      'border: 0 !important;' in glass and
       'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {' in glass and
-      'min-height: 30px !important;' in glass and
+      'min-height: 22px !important;' in glass and
       'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important;' in glass)
 
 check('Book Now stays on one line in the resort display font',
@@ -356,6 +424,39 @@ check('Popup lists available rooms first and books from them',
       'data-day-toggle' in js and
       "open.length + ' available to request on this date.'" in js and
       '.day-list.available-only' in css)
+
+check('Availability results stay inside a non-scrolling neumorphic popup',
+      'html.home-fixed body.guest dialog.availability-modal {' in glass and
+      'overflow: hidden !important;' in glass and
+      'box-shadow: var(--neu-raised) !important;' in glass and
+      'html.home-fixed[data-theme="dark"] body.guest dialog.availability-modal {' in glass and
+      'grid-auto-rows: 22px !important;' in glass and
+      'html.home-fixed body.guest dialog.availability-modal .day-opt {' in glass and
+      'var(--neu-inset)' in glass)
+
+track_page = html(anon, '/track')
+book_page = html(anon, '/book')
+
+check('Rooms, Track, Contact and nav buttons copy the home soft design',
+      'Guest-wide buttons: Rooms, Track, Contact, booking forms and the shared nav' in glass and
+      'html body.guest .btn,' in glass and
+      'html body.guest button:not(.cal-day):not(.hero-dot),' in glass and
+      'html body.guest .g-nav .g-links a:not(.btn),' in glass and
+      'html body.guest .cal-btn,' in glass and
+      'html body.guest .rd-nav,' in glass and
+      'html body.guest .cal-day,' in glass and
+      'border-radius: 16px !important;' in glass and
+      'box-shadow: var(--neu-inset) !important;' in glass and
+      all('class="btn' in page for page in (home, rooms_page, track_page, book_page)) and
+      'data-open-dialog="contactDialog"' in home and
+      'btn btn-primary' in home.split('id="trackDialog"', 1)[-1])
+
+admin_page = html(owner, '/dashboard')
+check('No bottom footer with legal note or contact on guest or admin pages',
+      all('g-footer' not in p and 'Booking requests are subject to resort confirmation.' not in p
+          for p in (home, rooms_page, track_page, book_page, admin_page)) and
+      'rooms-page-shell' in rooms_page and
+      'html.rooms-page-shell body.guest {' in glass)
 
 check('No dead buttons introduced on the availability views',
       not [t for t in re.findall(r'<button\b[^>]*>', home, flags=re.I)

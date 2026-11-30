@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head headless">
   <div><p class="eyebrow">Facilities &amp; repairs</p><h1>Maintenance</h1>
-    <p>{% if focused and not can_manage %}This report is assigned to you. Open it from your notification to review the details.{% else %}Report issues, assign staff, and track them until the work is done.{% endif %}</p>
+    <p>{% if focused and not can_manage %}This report is assigned to you. Review it and update the status without waiting for another instruction.{% else %}Report issues, assign staff, and track them until the work is done.{% endif %}</p>
     {% if focused and not can_manage %}<a class="btn btn-ghost mt-1" href="{{ url_for('notifications') }}">{{ icon('chevl') }} Back to notifications</a>{% endif %}
   </div>
 </div>
@@ -21,8 +21,8 @@
       </div>
       <div class="field"><label for="ms">Status</label><select class="select" id="ms" name="status" data-autosubmit><option value="">All</option>{% for s in statuses %}<option {% if f.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
       <div class="field"><label for="mp">Priority</label><select class="select" id="mp" name="priority"><option value="">All</option>{% for p in priorities %}<option {% if f.get('priority')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="mf">Reported from</label><input class="input" type="date" id="mf" name="from" value="{{ f.get('from','') }}"></div>
-      <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}"></div>
+      <div class="field"><label for="mf">Reported from</label><input class="input" type="date" id="mf" name="from" value="{{ f.get('from','') }}" placeholder="mm/dd/yyyy"></div>
+      <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}" placeholder="mm/dd/yyyy"></div>
       <button class="btn btn-primary">Filter</button>
     </form>
     {% endif %}
@@ -41,15 +41,15 @@
         {% if r.accommodation %}<div><small>Accommodation availability</small><b>{{ 'Marked unavailable' if (r.blocks_accommodation and r.status!='Completed') else r.acc_status }}</b></div>{% endif %}
         {% if r.updater %}<div><small>Last updated</small><b>{{ r.updater }} · {{ r.updated_at|pdt }}</b></div>{% endif %}
       </div>
-      {% if can_manage %}<details>
+      {% if can_manage or (focused and r.assigned_to == assigned_id) %}<details>
         <summary>Update this report</summary>
         <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
           <div class="form-grid">
             <div class="field"><label for="st{{ r.id }}">Status</label><select class="select" id="st{{ r.id }}" name="status">{% for s in statuses %}<option {% if r.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
-            <div class="field"><label for="as{{ r.id }}">Assigned staff</label><select class="select" id="as{{ r.id }}" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}" {% if r.assigned_to==s.id %}selected{% endif %}>{{ s.name }} ({{ s.role }})</option>{% endfor %}</select></div>
+            {% if can_manage %}<div class="field"><label for="as{{ r.id }}">Assigned staff</label><select class="select" id="as{{ r.id }}" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}" {% if r.assigned_to==s.id %}selected{% endif %}>{{ s.name }} ({{ s.role }})</option>{% endfor %}</select></div>{% endif %}
             <div class="field full"><label for="re{{ r.id }}">Action taken</label><textarea class="input" id="re{{ r.id }}" name="resolution" rows="2" maxlength="1000" placeholder="Required when marking Completed">{{ r.resolution }}</textarea></div>
             <div class="field"><label for="cd{{ r.id }}">Completion date</label><input class="input" type="date" id="cd{{ r.id }}" name="completed_on" value="{{ r.resolved_at or today }}"></div>
-            {% if r.accommodation_id %}<div class="field"><label>Accommodation</label>
+            {% if can_manage and r.accommodation_id %}<div class="field"><label>Accommodation</label>
               <label class="check"><input type="checkbox" name="block" value="yes" {% if r.blocks_accommodation and r.status!='Completed' %}checked{% endif %}> Mark {{ r.accommodation }} unavailable while open</label></div>{% endif %}
           </div>
           <button class="btn btn-primary btn-sm">Save update</button>

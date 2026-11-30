@@ -3,7 +3,6 @@
 {% block content %}
 <div class="page-head compact headless">
   <div><p class="eyebrow">Operational reports</p><h1>Reports &amp; <span class="hl">exports</span></h1><p class="greeting">{{ period|capitalize }} summaries from saved database records · {{ start|pdate }} to {{ end|pdate }}</p></div>
-  <div class="row no-print"><button class="btn" type="button" onclick="window.print()">{{ icon('file','ic-sm') }} Print</button><a class="btn btn-primary" href="{{ url_for('reports_csv', period=period, range=rng, **({'from':start,'to':end} if rng=='custom' else {})) }}">{{ icon('arrow','ic-sm') }} Export CSV</a></div>
 </div>
 <section class="card">
   <form class="filters no-print" method="get" id="rpForm">
@@ -15,7 +14,7 @@
   <div class="table-wrap"><table class="table"><thead><tr><th>{{ period|capitalize }}</th><th>Requests</th><th>Confirmed / active / done</th><th>Cancelled / declined</th><th>Expected revenue</th><th>Verified collections</th></tr></thead><tbody>
   {% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td>{{ r.requests }}</td><td>{{ r.confirmed }}</td><td>{{ r.cancelled }}</td><td>{{ r.expected|peso }}</td><td class="gold-text">{{ r.collected|peso }}</td></tr>
   {% else %}<tr><td colspan="6"><div class="empty">No data in this period.</div></td></tr>{% endfor %}</tbody></table></div>
-  <p class="note mt-2">Requests are grouped by creation date; collections by payment date. Expected revenue and collections are not profit (no expense data is recorded).</p>
+  <div class="row no-print report-actions mt-2"><button class="btn" type="button" onclick="window.print()">{{ icon('file','ic-sm') }} Print</button><a class="btn btn-primary" href="{{ url_for('reports_csv', period=period, range=rng, **({'from':start,'to':end} if rng=='custom' else {})) }}">{{ icon('arrow','ic-sm') }} Export CSV</a></div>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ static_v('charts.js') }}"></script>{% endblock %}

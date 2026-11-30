@@ -305,8 +305,11 @@ booking = {
     'id_number': FIELDS['id_number'], 'id_expiry': FIELDS['expiry'], 'id_type': 'Passport',
 }
 booked = c.post('/book', data=booking)
+booked_location = booked.headers.get('Location', '')
+booking_ref = booked_location.split('?', 1)[0].rstrip('/').rsplit('/', 1)[-1]
 check('Booking submits after verification',
-      booked.status_code == 302 and '/booking/LZR-' in booked.headers.get('Location', ''), booked.status_code)
+      booked.status_code in (302, 303) and '/booking/' in booked_location and
+      len(booking_ref) == 5 and booking_ref.isalnum(), (booked.status_code, booked_location))
 guest = conn.execute('SELECT * FROM guests WHERE email=?', ('juan@example.com',)).fetchone()
 check('Guest personal info saved from verification',
       guest and guest['dob'] == FIELDS['dob'] and guest['address'] == FIELDS['address'] and

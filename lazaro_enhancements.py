@@ -569,7 +569,7 @@ def login_activity_detail(lid):
 # ---------------------------------------------------------------------------
 # Activity log context (shared by /activity and the combined history hub)
 # ---------------------------------------------------------------------------
-def activity_context(args, show_key='show'):
+def activity_context(args, show_key='show', all_key='all'):
     """Build the compact/on-demand activity-log view from request arguments.
 
     ``show_key`` lets the combined history hub keep the activity reveal separate
@@ -627,18 +627,22 @@ def activity_context(args, show_key='show'):
                               (lz.today().isoformat(),)).fetchone()[0],
         'users': conn.execute('SELECT COUNT(DISTINCT user_id) FROM activity_logs').fetchone()[0],
     }
-    show = args.get(show_key) == '1'
+    show = args.get(show_key, '1') == '1'
+    show_all = args.get(all_key) == '1'
     rows, page = [], {}
     if show:
         clause = ' AND '.join(where)
         total = conn.execute('SELECT COUNT(*) FROM activity_logs l WHERE ' + clause, params).fetchone()[0]
-        pg, pages, offset, limit = _page_args(total, 25)
+        # Keep only six records in the view: five compact, six when expanded.
+        display_total = min(total, 6)
+        pg, pages, offset, limit = _page_args(display_total, 6 if show_all else 5)
+        limit = min(limit, max(0, display_total - offset))
         rows = conn.execute(
             'SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id '
             'WHERE ' + clause + ' ORDER BY l.id DESC LIMIT ? OFFSET ?',
             [*params, limit, offset]).fetchall()
-        page = {'page': pg, 'pages': pages, 'total': total, 'per_page': limit}
-    return {'summary': summary, 'rows': rows, 'page': page, 'show': show,
+        page = {'page': pg, 'pages': pages, 'total': display_total, 'per_page': limit}
+    return {'summary': summary, 'rows': rows, 'page': page, 'show': show, 'show_all': show_all,
             'users': conn.execute('SELECT id,name FROM users ORDER BY name').fetchall(), 'f': args,
             'month': month, 'month_label': month_label(month), 'months': months}
 
@@ -656,6 +660,7 @@ def booking_history():
     # Records are visible by default. The show flag is kept for old bookmarked
     # URLs and for callers that intentionally pass show=0.
     show = request.args.get('show', '1') == '1'
+    history_all = request.args.get('all') == '1'
     rows, page = [], {}
     if show:
         where, params = ['1=1'], []
@@ -675,35 +680,53 @@ def booking_history():
                 'JOIN accommodations a ON a.id=r.accommodation_id WHERE ' + ' AND '.join(where))
         rows, page = _query_page(
             'SELECT r.*,g.name guest_name,a.name accommodation ' + base + ' ORDER BY r.created_at DESC,r.id DESC',
-            params, 'SELECT COUNT(*) ' + base, params)
+            params, 'SELECT COUNT(*) ' + base, params,
+            per_page=(500 if history_all else 5))
     user = lz.current_user()
     can_activity = bool(user and user['role'] == 'Owner')
     tab = request.args.get('tab', 'history')
     if tab not in ('history', 'activity') or (tab == 'activity' and not can_activity):
         tab = 'history'
-    def bubble_url(status=''):
+    def history_url(**extra):
         params = {'show': '1', 'tab': 'history'}
-        for key in ('q', 'from', 'to'):
+        for key in ('q', 'status', 'from', 'to'):
             value = request.args.get(key, '')
             if value:
                 params[key] = value
         if request.args.get('ashow') == '1':
             params['ashow'] = '1'
-        if status:
-            params['status'] = status
+        params.update(extra)
+        return url_for('enh.booking_history', **params)
+
+    def bubble_url(status=''):
+        return history_url(**({'all': '1'} if history_all else {}), **({'status': status} if status else {}))
+
+    def activity_url(**extra):
+        params = {'ashow': '1', 'tab': 'activity'}
+        if show:
+            params['show'] = '1'
+        for key in ('month', 'user', 'q', 'from', 'to'):
+            value = request.args.get(key, '')
+            if value:
+                params[key] = value
+        params.update(extra)
         return url_for('enh.booking_history', **params)
 
     ctx = {'summary': summary, 'rows': rows, 'page': page, 'show': show,
            'statuses': lz.STATUSES, 'labels': STATUS_LABELS, 'f': request.args,
            'tab': tab, 'can_activity': can_activity,
-           'bubble_url': bubble_url}
+           'bubble_url': bubble_url, 'history_all': history_all,
+           'show_all_url': history_url(all='1'),
+           'show_less_url': history_url()}
     if can_activity:
-        act = activity_context(request.args, show_key='ashow')
+        act = activity_context(request.args, show_key='ashow', all_key='aall')
         ctx.update({'activity_summary': act['summary'], 'activity_rows': act['rows'],
                     'activity_page': act['page'], 'activity_show': act['show'],
-                    'activity_users': act['users'], 'activity_f': act['f'],
-                    'activity_month': act['month'], 'activity_month_label': act['month_label'],
-                    'activity_months': act['months']})
+                    'activity_show_all': act['show_all'], 'activity_users': act['users'],
+                    'activity_f': act['f'], 'activity_month': act['month'],
+                    'activity_month_label': act['month_label'], 'activity_months': act['months'],
+                    'activity_show_all_url': activity_url(aall='1'),
+                    'activity_show_less_url': activity_url()})
     return render_template('booking_history.html', **ctx)
 
 

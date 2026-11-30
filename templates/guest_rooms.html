@@ -2,13 +2,59 @@
 {% block html_class %} class="rooms-page-shell"{% endblock %}
 {% block title %}Accommodations{% endblock %}
 {% block body %}
-<div class="container section rooms-page" style="padding-top:14px">
+<h1 class="rooms-title">Our Rooms</h1>
+<div class="container section rooms-page">
   <form class="card filters room-filters room-search" method="get" action="{{ url_for('guest_accommodations') }}">
     <label class="sr-only" for="rq">Search</label>
     <div class="search-box">{{ icon('search') }}<input class="input" id="rq" name="q" value="{{ q }}" placeholder="Search rooms by name, description or amenity" autocomplete="off"></div>
     <label class="check"><input type="checkbox" name="only_available" value="1" {% if only_available %}checked{% endif %}> Available only</label>
-    <button class="btn btn-primary">Search</button><a class="btn btn-ghost" href="{{ url_for('guest_accommodations') }}">Reset</a>
+    <button class="btn btn-primary" type="submit">Search</button><a class="btn btn-ghost" href="{{ url_for('guest_accommodations') }}">Reset</a>
   </form>
-  <div class="grid g3 mt-2">{% for x in items %}{{ stay_card(x.acc, x) }}{% else %}<div class="empty" style="grid-column:1/-1">No accommodations match your search. Try different dates or filters.</div>{% endfor %}</div>
+  <div class="grid g3 mt-2">{% for x in items %}{{ stay_card(x.acc, x) }}{% else %}<div class="empty" style="grid-column:1/-1">No rooms match your search.</div>{% endfor %}</div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var form = document.querySelector('.room-search');
+  if (!form) return;
+  var input = document.getElementById('rq');
+  var check = form.querySelector('input[name="only_available"]');
+  var reset = form.querySelector('.btn-ghost');
+  var cards = [].slice.call(document.querySelectorAll('.rooms-page > .grid > .stay'));
+  var empty = document.querySelector('.rooms-page .empty');
+  function normalise(value) { return (value || '').toLowerCase(); }
+  function apply() {
+    var q = normalise(input.value).trim();
+    var only = check.checked;
+    var shown = 0;
+    cards.forEach(function (card) {
+      var haystack = normalise(card.getAttribute('data-search') + ' ' + card.textContent);
+      var maintenance = normalise(card.getAttribute('data-status')) !== 'available';
+      var visible = (!q || haystack.indexOf(q) !== -1) && (!only || !maintenance);
+      card.hidden = !visible;
+      card.style.display = visible ? '' : 'none';
+      if (visible) shown += 1;
+    });
+    if (empty) empty.hidden = shown > 0;
+  }
+  input.addEventListener('input', apply);
+  check.addEventListener('change', apply);
+  form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
+  reset.addEventListener('click', function (e) {
+    e.preventDefault();
+    input.value = '';
+    check.checked = false;
+    apply();
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete('q');
+      url.searchParams.delete('only_available');
+      window.history.replaceState(null, '', url.pathname + url.search);
+    } catch (err) {}
+  });
+  apply();
+})();
+</script>
 {% endblock %}

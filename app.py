@@ -127,6 +127,7 @@ except ZoneInfoNotFoundError:
     # Asia/Manila is a fixed UTC+8 zone, so this is an exact equivalent.
     APP_TZ = timezone(timedelta(hours=8))
 STATUSES = ['Pending', 'Confirmed', 'Declined', 'Cancelled', 'Checked-in', 'Checked-out']
+RESERVATION_PREVIEW_LIMIT = 5   # compact table by default; "Show all" reveals the rest
 BLOCKING = ('Confirmed', 'Checked-in')               # block the calendar
 LIVE = ('Pending', 'Confirmed', 'Checked-in')         # still active requests / stays
 REVENUE_STATUSES = ('Confirmed', 'Checked-in', 'Checked-out')
@@ -1322,7 +1323,7 @@ def validate_booking(form):
 def new_reference(conn):
     alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     for _ in range(50):
-        ref = f"LZR-{datetime.now():%y%m%d}-" + ''.join(secrets.choice(alphabet) for _ in range(4))
+        ref = ''.join(secrets.choice(alphabet) for _ in range(5))
         if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
             return ref
     raise RuntimeError('Could not generate a unique booking reference')
@@ -2114,10 +2115,13 @@ def reservation_rows(conn, a):
         params.append(dto)
     base = f"FROM reservations r JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id WHERE {' AND '.join(where)}"
     total = conn.execute('SELECT COUNT(*) ' + base, params).fetchone()[0]
+    show_all = a.get('show') == 'all'
+    limit = '' if show_all else f' LIMIT {RESERVATION_PREVIEW_LIMIT}'
     rows = conn.execute(
-        f"SELECT r.*,{STAY_END_SQL} stay_end,g.name guest_name,g.email,g.phone,a.name accommodation {base} ORDER BY (r.status='Pending') DESC, r.checkin DESC, r.id DESC LIMIT 150",
+        f"SELECT r.*,{STAY_END_SQL} stay_end,g.name guest_name,g.email,g.phone,a.name accommodation {base} ORDER BY (r.status='Pending') DESC, r.checkin DESC, r.id DESC{limit}",
         params).fetchall()
-    return rows, total, {'q': q, 'status': status, 'acc': acc_id or '', 'from': dfrom, 'to': dto}
+    return rows, total, {'q': q, 'status': status, 'acc': acc_id or '', 'from': dfrom, 'to': dto,
+                         'show_all': show_all}
 
 
 @app.route('/dashboard')
@@ -2140,8 +2144,12 @@ def dashboard():
 def reservations():
     conn = db()
     rows, total, f = reservation_rows(conn, request.args)
+    kept = {k: f[k] for k in ('q', 'status', 'acc', 'from', 'to') if f[k]}
     return render_template('reservations.html', rows=rows, total=total, f=f, conflicts=conflict_map(conn, rows),
-                           accs=conn.execute('SELECT id,name FROM accommodations ORDER BY name').fetchall(), statuses=STATUSES)
+                           accs=conn.execute('SELECT id,name FROM accommodations ORDER BY name').fetchall(),
+                           statuses=STATUSES, preview_limit=RESERVATION_PREVIEW_LIMIT,
+                           show_all_url=url_for('reservations', **kept, show='all'),
+                           show_less_url=url_for('reservations', **kept))
 
 
 def get_reservation(rid):
@@ -2549,26 +2557,40 @@ def maintenance():
     return render_template('maintenance.html', rows=rows, counts=counts, accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
                            categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,
-                           focused=bool(focused), can_manage=can('maintenance'))
+                           focused=bool(focused), can_manage=can('maintenance'),
+                           assigned_id=u['id'])
 
 
 @app.route('/maintenance/<int:mid>/update', methods=['POST'])
 @login_required
-@perm_required('maintenance')
 def maintenance_update(mid):
+    """Managers may update any report; an assignee may update their own.
+
+    Either way the same row is written, so the owner dashboard always shows
+    the newest status without a second update.
+    """
+    u = current_user()
+    manager = can('maintenance')
+    if not manager and not db().execute(
+            'SELECT 1 FROM maintenance WHERE id=? AND assigned_to=?', (mid, u['id'])).fetchone():
+        abort(403)
     status = request.form.get('status')
     if status not in MAINT_STATUSES:
         flash('Choose a valid maintenance status.', 'danger')
         return redirect(url_for('maintenance'))
     action_taken = request.form.get('resolution', '').strip()[:1000]
-    assigned = request.form.get('assigned_to', type=int)
     done_date = request.form.get('completed_on', '')
     with tx() as c:
         m = c.execute('SELECT * FROM maintenance WHERE id=?', (mid,)).fetchone()
         if not m:
             abort(404)
-        if assigned and not c.execute('SELECT 1 FROM users WHERE id=? AND active=1', (assigned,)).fetchone():
-            assigned = None
+        if manager:
+            assigned = request.form.get('assigned_to', type=int)
+            if assigned and not c.execute('SELECT 1 FROM users WHERE id=? AND active=1', (assigned,)).fetchone():
+                assigned = None
+        else:
+            # An assignee keeps the current assignment and accommodation block.
+            assigned = m['assigned_to']
         if status == 'Completed':
             try:
                 done = date.fromisoformat(done_date).isoformat()
@@ -2579,11 +2601,14 @@ def maintenance_update(mid):
                 return redirect(url_for('maintenance'))
         else:
             done = ''
-        # An unchecked checkbox sends nothing, so compute from scratch: leaving
-        # the old value would make it impossible to un-block an accommodation.
-        block = 1 if (m['accommodation_id'] and request.form.getlist('block')[-1:] == ['yes']) else 0
+        # Only a manager can change the accommodation block. An assignee keeps
+        # the existing value because their form does not offer that control.
+        if manager:
+            block = 1 if (m['accommodation_id'] and request.form.getlist('block')[-1:] == ['yes']) else 0
+        else:
+            block = m['blocks_accommodation'] or 0
         c.execute('UPDATE maintenance SET status=?,assigned_to=?,resolution=?,resolved_at=?,blocks_accommodation=?,updated_by=?,updated_at=? WHERE id=?',
-                  (status, assigned, action_taken, done, block, current_user()['id'], now(), mid))
+                  (status, assigned, action_taken, done, block, u['id'], now(), mid))
         if m['accommodation_id']:
             if block and status != 'Completed':
                 c.execute("UPDATE accommodations SET status='Maintenance' WHERE id=?", (m['accommodation_id'],))
@@ -2596,9 +2621,10 @@ def maintenance_update(mid):
                 assigned, 'Maintenance', 'Maintenance assigned to you',
                 f"{m['reference']}: {m['facility']} is now {status}. Open the report to view details.",
                 'maintenance', mid)
+        skip = {u['id']} if not manager else ({assigned} if newly_assigned else None)
         notify('Maintenance', 'Maintenance update',
                f"{m['reference']} ({m['facility']}) is now {status}.", 'maintenance', mid,
-               'maintenance', skip_ids={assigned} if newly_assigned else None)
+               'maintenance', skip_ids=skip)
     notify_resort_by_email(
         'Lazaro Private Resort - maintenance update ' + m['reference'],
         f"Maintenance report {m['reference']} ({m['facility']}) is now {status}.\n\n"
@@ -2877,7 +2903,11 @@ def staff():
 @owner_required
 def activity():
     # Focused compatibility view; the combined hub lives at /booking-history.
-    return render_template('activity.html', **enhance.activity_context(request.args))
+    ctx = enhance.activity_context(request.args)
+    kept = {k: request.args[k] for k in ('month', 'user', 'q', 'from', 'to') if request.args.get(k)}
+    ctx.update(show_all_url=url_for('activity', show=1, all=1, **kept),
+               show_less_url=url_for('activity', show=1, **kept))
+    return render_template('activity.html', **ctx)
 
 
 # --------------------------------------------------------------------------

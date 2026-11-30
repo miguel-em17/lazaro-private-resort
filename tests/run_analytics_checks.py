@@ -145,7 +145,7 @@ for tag in re.findall(r'<button\b[^>]*>', owner_page, flags=re.I):
 check('No actionless buttons on the analytics dashboard', not dead, dead)
 
 glass = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
-check('Analytics cards, tiles, charts and panels have no box styling',
+check('Flat analytics base styles are still present',
       'html .analytics-page .card,' in glass and
       'html .analytics-page .analytics-tile,' in glass and
       'html .analytics-page .chart-box,' in glass and
@@ -154,6 +154,61 @@ check('Analytics cards, tiles, charts and panels have no box styling',
       'background: none !important;' in glass and
       'border: 0 !important;' in glass and
       'box-shadow: none !important;' in glass)
+
+check('Reservation status card uses the neumorphic soft-UI structure',
+      'class="card neu-status-card"' in owner_page and
+      'class="neu-donut-plate"' in owner_page and
+      'class="neu-donut-groove"' in owner_page and
+      'id="donutTotal"' in owner_page and
+      'class="legend-list neu-status-legend"' in owner_page and
+      '--neu-stat-surface: #e7ecf2;' in glass and
+      '--neu-stat-surface: #1b3249;' in glass and
+      '14px 14px 30px var(--neu-stat-dark)' in glass and
+      "font-family: 'Fraunces', 'Playfair Display', serif !important;" in glass and
+      "font-family: 'Figtree', 'DM Sans', sans-serif !important;" in glass and
+      '@media (prefers-color-scheme: dark)' in glass and
+      '@media (max-width: 360px)' in glass)
+
+charts_js = (ROOT / 'static' / 'charts.js').read_text(encoding='utf-8')
+check('Status donut keeps its data while adding gaps, caps and one-shot draw',
+      "'Rejected': '--c-declined'" in charts_js and
+      "'Completed': '--c-checked-out'" in charts_js and
+      "'stroke-linecap': 'round'" in charts_js and
+      'borderRadius: 12, spacing: 6' in charts_js and
+      'centerTarget: document.getElementById(\'donutTotal\')' in charts_js and
+      'var first = !topDrawn' in charts_js and
+      "row.className = 'neu-legend-row neu-' + slug + (live ? ' is-live' : ' is-empty');" in charts_js and
+      "class=\"neu-count\"" in charts_js and
+      "row.style.setProperty('--c', color);" in charts_js and
+      'class="neu-pct"' not in charts_js and
+      'neu-bead' not in charts_js)
+
+check('Donut chart has no boxed surface and legend has no percentages',
+      'html body.admin .page-content .analytics-page .neu-donut-groove .chart-box {' in glass and
+      'background: transparent !important;' in glass and
+      'box-shadow: none !important;' in glass and
+      'grid-template-columns: minmax(0, 1fr) auto !important;' in glass and
+      '.neu-pct' not in glass)
+
+check('Legend labels sit in soft outlines and counts sit in coloured circles',
+      '--neu-stat-line: rgba(27, 50, 73, .16);' in glass and
+      '--neu-stat-line: rgba(230, 241, 255, .16);' in glass and
+      'html body.admin .page-content .analytics-page .neu-legend-row .neu-label {' in glass and
+      'justify-self: start !important;' in glass and
+      'width: max-content !important;' in glass and
+      'border: 1px solid var(--neu-stat-line) !important;' in glass and
+      'border-radius: 999px !important;' in glass and
+      'html body.admin .page-content .analytics-page .neu-legend-row .neu-count {' in glass and
+      'border-radius: 50% !important;' in glass and
+      'background: var(--c) !important;' in glass and
+      'width: 28px !important;' in glass and
+      'height: 28px !important;' in glass and
+      'html[data-theme="dark"] body.admin .page-content .analytics-page .neu-legend-row .neu-count {' in glass)
+
+fonts = (ROOT / 'templates' / 'base.html').read_text(encoding='utf-8')
+check('Fraunces and Figtree load only on Analytics',
+      "request.endpoint == 'analytics'" in fonts and
+      'family=Fraunces' in fonts and 'family=Figtree' in fonts)
 
 print('%d/%d analytics checks passed' % (sum(results), len(results)))
 if not all(results):

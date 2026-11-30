@@ -7,9 +7,8 @@
 </div>
 <div class="dash-layout single">
   <div style="min-width:0">
-    <section class="card booking-cal" aria-labelledby="calTitle">
+    <section class="card booking-cal" aria-label="Reservation calendar">
       <div class="card-head">
-        <div class="head-ic"><span class="ic-badge">{{ icon('calendar') }}</span><div><h3 id="calTitle">Booking calendar</h3><p>Select a date to see reservations and guest details.</p></div></div>
         <div class="row wrap">
           <form method="get" class="row" action="{{ url_for('dashboard') }}">
             <input type="hidden" name="month" value="{{ cal.month_value }}">
@@ -28,7 +27,7 @@
         </div>
       </div>
       <div class="legend"><span><i class="lg-booked"></i>Booked</span><span><i class="lg-pending"></i>Pending</span><span><i class="lg-checkedin"></i>Checked-in</span><span><i class="lg-checkedout"></i>Checked-out</span><span><i class="lg-declined"></i>Rejected</span><span><i class="lg-cancelled"></i>Cancelled</span></div>
-      <div class="cal-grid" role="grid" aria-label="Booking calendar for {{ cal.month_label }}">
+      <div class="cal-grid" role="grid" aria-label="Reservation calendar for {{ cal.month_label }}">
         {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow" role="columnheader">{{ d|upper }}</div>{% endfor %}
         {% for week in cal.weeks %}{% for day in week %}
         <button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}{% if day['items'] %} has{% endif %}" data-date="{{ day.date }}" aria-pressed="false"

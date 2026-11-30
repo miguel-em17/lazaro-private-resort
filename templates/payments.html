@@ -26,18 +26,18 @@
       <div class="card" id="record-payment">
         <h3>Record verified payment</h3>
         <form method="post" enctype="multipart/form-data" action="{{ url_for('payments') }}">{{ csrf_input() }}<input type="hidden" name="payment_nonce" value="{{ payment_nonce }}">
-          <div class="field"><label for="pres">Reservation *</label>
-            <select class="select" id="pres" name="reservation_id" required><option value="">Select booking</option>
-            {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
-            {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
-          <div class="form-grid">
+          <div class="form-grid pay-record-grid">
+            <div class="field"><label for="pres">Reservation *</label>
+              <select class="select" id="pres" name="reservation_id" required><option value="">Select booking</option>
+              {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
+              {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
             <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0" step="100" placeholder="e.g. 1,000" required>{{ amount_presets('pamt') }}</div>
             <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
             <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','GCash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
             <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
-            <div class="field wide"><label for="pimage">Receipt / reference image <span class="muted">(optional)</span></label><input class="input" id="pimage" type="file" name="reference_image" accept="image/png,image/jpeg,image/webp"><div class="hint">PNG, JPG or WEBP only. It will appear on the generated receipt.</div></div>
+            <div class="field"><label for="pimage">Receipt / reference image <span class="muted">(optional)</span></label><input class="input" id="pimage" type="file" name="reference_image" accept="image/png,image/jpeg,image/webp"><div class="hint">PNG, JPG or WEBP only. It will appear on the generated receipt.</div></div>
           </div>
-          <button class="btn btn-primary">Record payment</button>
+          <div class="pay-record-actions"><button class="btn btn-primary">Record payment</button></div>
         </form>
       </div>
     </div>

@@ -664,6 +664,64 @@ html body.admin .page-content .field label {
   text-transform: uppercase; color: var(--muted);
 }
 
+/* Filter rows on Maintenance, Booking History and Activity Log keep the flat
+   editorial look, but need enough breathing room for labels, dates and hints. */
+html body.admin .page-content .filters {
+  gap: 12px 14px !important;
+  padding: 0 0 16px !important;
+  margin-bottom: 16px !important;
+}
+html body.admin .page-content .filters .field { min-width: 168px !important; }
+html body.admin .page-content .filters .field.wide { flex: 2 1 280px !important; min-width: 240px !important; }
+html body.admin .page-content .filters .input,
+html body.admin .page-content .filters .select { min-height: 38px !important; }
+html body.admin .page-content .filters > .btn {
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 8px 18px !important;
+}
+html body.admin .page-content .filters .hint {
+  margin: 5px 0 0 !important;
+  font-size: .72rem !important;
+  line-height: 1.35 !important;
+}
+html body.admin .page-content .filters .amt-presets { margin-top: 4px !important; }
+/* Maintenance filter: a quiet hairline instead of a stacked soft outline. */
+html body.admin .page-content .maint-grid form.filters.card.card-tight {
+  padding: 12px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px var(--dash-line) !important;
+  margin-bottom: 12px !important;
+}
+html body.admin .page-content .maint-grid form.filters.card.card-tight .input,
+html body.admin .page-content .maint-grid form.filters.card.card-tight .select {
+  box-shadow: inset 0 0 0 1px var(--dash-line) !important;
+}
+html body.admin .page-content .report-actions {
+  justify-content: flex-end !important;
+  padding-top: 14px !important;
+  border-top: 1px solid var(--dash-line) !important;
+}
+/* Record payment: six fields in two columns of three, action on the right. */
+html body.admin .page-content .pay-record-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px 18px !important;
+}
+html body.admin .page-content .pay-record-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  margin-top: 14px !important;
+}
+@media (max-width: 680px) {
+  html body.admin .page-content .pay-record-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 720px) {
+  html body.admin .page-content .filters { gap: 10px !important; margin-bottom: 14px !important; }
+  html body.admin .page-content .filters .field,
+  html body.admin .page-content .filters .field.wide { flex: 1 1 100% !important; min-width: 0 !important; }
+}
+
 /* Summary numbers become quiet facts, not tiles. */
 html body.admin .page-content .summary-card,
 html body.admin .page-content .summary-box {
@@ -720,15 +778,26 @@ html body.admin .page-content .hist-tabbar {
   border-radius: 0 !important; box-shadow: none !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-/* History hub: two equal halves, centred as one clean tab bar. */
+/* History hub: Booking History stays left, Activity Log sits in the middle. */
 html body.admin .page-content .hist-tabbar {
-  width: min(560px, 100%) !important;
-  margin: 0 auto 12px !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  width: 100% !important;
+  margin: 0 0 12px !important;
+  justify-content: stretch !important;
   flex-wrap: nowrap !important;
 }
 html body.admin .page-content .hist-tab {
-  flex: 1 1 0 !important;
+  flex: 0 0 auto !important;
   min-width: 0 !important;
+}
+html body.admin .page-content .hist-tab:first-child {
+  justify-self: start !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+html body.admin .page-content .hist-tab:nth-child(2) {
+  justify-self: center !important;
   text-align: center !important;
   justify-content: center !important;
 }
@@ -1555,25 +1624,59 @@ html body.guest .g-nav .g-theme {
 }
 html.home-fixed body.guest .g-footer { display: none !important; }
 html.home-fixed body.guest dialog.availability-modal {
-  width: min(560px, calc(100vw - 24px)) !important;
-  max-height: min(82dvh, 700px) !important;
-  padding: 14px 16px !important;
-  overflow-y: auto !important;
-  background-color: var(--ui2-surface) !important;
-  color: var(--text) !important;
-  border: 1px solid var(--ui2-line) !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
+  --neu-base: #dceefa;
+  --neu-dark: rgba(132, 160, 180, .42);
+  --neu-light: rgba(255, 255, 255, .62);
+  --neu-ink: #16394f;
+  --neu-muted: #6b879b;
+  --neu-primary: #1877ad;
+  --neu-raised: 6px 6px 16px rgba(132, 160, 180, .42),
+                -6px -6px 16px rgba(255, 255, 255, .62);
+  --neu-small: 3px 3px 7px rgba(132, 160, 180, .30),
+               -3px -3px 7px rgba(255, 255, 255, .50);
+  --neu-inset: inset 3px 3px 7px rgba(132, 160, 180, .32),
+               inset -3px -3px 7px rgba(255, 255, 255, .55);
+  width: min(620px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: 10px 18px !important;
+  overflow: hidden !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.home-fixed[data-theme="dark"] body.guest dialog.availability-modal {
+  --neu-base: #1b3a55;
+  --neu-dark: rgba(3, 12, 21, .62);
+  --neu-light: rgba(112, 158, 190, .16);
+  --neu-ink: #e7f0f6;
+  --neu-muted: #9bb7c9;
+  --neu-primary: #8ccbef;
+  --neu-raised: 7px 7px 16px rgba(3, 12, 21, .62),
+                -7px -7px 16px rgba(112, 158, 190, .16);
+  --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
+               -3px -3px 7px rgba(112, 158, 190, .14);
+  --neu-inset: inset 3px 3px 7px rgba(3, 12, 21, .55),
+               inset -3px -3px 7px rgba(112, 158, 190, .14);
 }
 html.home-fixed body.guest dialog.availability-modal::backdrop {
   background: rgba(4, 18, 30, .55);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
-html.home-fixed body.guest dialog.availability-modal .dialog-intro { padding: 0 0 8px !important; }
+html.home-fixed body.guest dialog.availability-modal .dialog-intro { padding: 0 0 4px !important; }
+html.home-fixed body.guest dialog.availability-modal .dialog-intro .eyebrow { display: none !important; }
+html.home-fixed body.guest dialog.availability-modal .dialog-intro h3 { margin: 0 !important; font-size: .95rem !important; }
+html.home-fixed body.guest dialog.availability-modal .dialog-intro p,
+html.home-fixed body.guest dialog.availability-modal .dialog-intro h3 { color: var(--neu-ink) !important; }
 html.home-fixed body.guest dialog.availability-modal .home-cal {
   padding: 0 !important;
-  background: none !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -1581,10 +1684,9 @@ html.home-fixed body.guest dialog.availability-modal .home-cal {
   backdrop-filter: none !important;
 }
 html.home-fixed body.guest dialog.availability-modal .home-cal .card-head {
-  margin: 0 0 8px !important;
-  padding: 0 0 8px;
+  margin: 0 0 6px !important;
+  padding: 0 0 6px;
   border: 0 !important;
-  border-bottom: 1px solid var(--ui2-line) !important;
 }
 html.home-fixed body.guest dialog.availability-modal .home-cal .card-head .eyebrow,
 html.home-fixed body.guest dialog.availability-modal .home-cal .card-head p { display: none; }
@@ -1597,43 +1699,104 @@ html.home-fixed body.guest dialog.availability-modal .home-cal .card-head h2 {
   line-height: 1.05;
   white-space: nowrap;
   text-transform: uppercase;
-  color: var(--primary-deep, #165079);
+  color: var(--neu-ink) !important;
 }
 html.home-fixed body.guest dialog.availability-modal .gcal { display: block; }
-html.home-fixed body.guest dialog.availability-modal .gcal .row.mb-2 { margin-bottom: 6px; }
+html.home-fixed body.guest dialog.availability-modal .gcal .row.mb-2 { margin-bottom: 5px !important; }
 html.home-fixed body.guest dialog.availability-modal .gcal .legend,
 html.home-fixed body.guest dialog.availability-modal .gcal .hint { display: none; }
-html.home-fixed body.guest dialog.availability-modal .gcal .cal-nav b { font-size: .78rem; }
-html.home-fixed body.guest dialog.availability-modal .gcal .cal-btn { min-height: 24px; padding: 1px 7px; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-nav b { font-size: .78rem; color: var(--neu-ink) !important; }
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-btn {
+  min-height: 22px !important;
+  padding: 1px 7px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-small) !important;
+}
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-grid {
   gap: 3px !important;
-  grid-auto-rows: minmax(30px, 1fr);
-  max-height: 240px !important;
+  grid-auto-rows: 22px !important;
+  max-height: none !important;
 }
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-dow {
-  padding: 3px 2px !important;
-  font-size: .58rem !important;
-  border: 1px solid var(--ui2-line) !important;
-  border-radius: 6px !important;
+  padding: 1px 2px !important;
+  font-size: .52rem !important;
+  color: var(--neu-muted) !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-small) !important;
 }
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {
-  height: 30px;
-  min-height: 30px !important;
-  padding: 4px 3px !important;
-  border: 1px solid var(--ui2-line) !important;
-  border-radius: 7px !important;
-  box-shadow: none !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 1px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+  box-shadow: var(--neu-small) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day.selected {
+  box-shadow: var(--neu-inset) !important;
+  color: var(--neu-primary) !important;
 }
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important; font-size: .72rem !important; }
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-day small { font-size: .5rem !important; }
 html.home-fixed body.guest dialog.availability-modal .gcal .cal-day.out:not(.blocked) { opacity: .85; }
 html.home-fixed body.guest dialog.availability-modal .day-results {
-  margin-top: 10px !important;
-  padding: 10px 0 0 !important;
-  border-top: 1px solid var(--ui2-line) !important;
+  margin-top: 6px !important;
+  padding: 6px 0 0 !important;
+  border: 0 !important;
+  color: var(--neu-ink) !important;
 }
-html.home-fixed body.guest dialog.availability-modal .day-list.available-only { grid-template-columns: 1fr; gap: 6px; }
-html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px !important; }
+html.home-fixed body.guest dialog.availability-modal .day-head h4,
+html.home-fixed body.guest dialog.availability-modal .day-head p,
+html.home-fixed body.guest dialog.availability-modal .day-head .muted { color: var(--neu-ink) !important; }
+html.home-fixed body.guest dialog.availability-modal .day-list,
+html.home-fixed body.guest dialog.availability-modal .day-list.available-only { gap: 6px !important; }
+html.home-fixed body.guest dialog.availability-modal .day-list.available-only { grid-template-columns: 1fr !important; }
+html.home-fixed body.guest dialog.availability-modal .day-opt {
+  padding: 4px 8px !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+  box-shadow: var(--neu-small) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .day-opt.off { opacity: .7 !important; }
+html.home-fixed body.guest dialog.availability-modal .day-opt .thumb {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+  font-size: 16px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .day-opt .btn {
+  min-height: 28px !important;
+  padding: 4px 10px !important;
+  font-size: .72rem !important;
+}
+html.home-fixed body.guest dialog.availability-modal .day-opt .info b { color: var(--neu-ink) !important; }
+html.home-fixed body.guest dialog.availability-modal .day-opt .info small { color: var(--neu-muted) !important; }
+html.home-fixed body.guest dialog.availability-modal .day-toggle {
+  margin-top: 6px !important;
+  min-height: 28px !important;
+  padding: 4px 12px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-small) !important;
+}
+html.home-fixed body.guest dialog.availability-modal .row.end.mt-2 { margin-top: 4px !important; }
+html.home-fixed body.guest dialog.availability-modal .row.end.mt-2 .btn { min-height: 28px !important; padding: 4px 12px !important; }
 
 /* ==========================================================================
    Neumorphic auth pages - login and forgot password only. A soft raised card
@@ -1936,6 +2099,120 @@ html body.guest .rooms-page .room-search .check {
   margin: 0 !important;
   color: var(--neu-ink) !important;
   font-size: .82rem !important;
+}
+
+/* Rooms dashboard: the contact/copyright line always sits at the very bottom. */
+html.rooms-page-shell body.guest { display: flex !important; flex-direction: column !important; min-height: 100dvh !important; }
+html.rooms-page-shell body.guest > .jg-fx,
+html.rooms-page-shell body.guest > .g-nav { flex: 0 0 auto !important; }
+html.rooms-page-shell body.guest > .rooms-page { flex: 1 0 auto !important; }
+html.rooms-page-shell body.guest .g-footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  padding-bottom: 12px !important;
+  color: var(--neu-muted) !important;
+}
+html.rooms-page-shell body.guest .g-footer a { color: var(--neu-primary) !important; }
+
+/* Rooms dashboard: a tidy, catchy catalog with no overlapping card text. */
+html.rooms-page-shell body.guest .rooms-page {
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+}
+html body.guest .rooms-page .room-search {
+  padding: 10px 14px !important;
+  margin: 0 0 14px !important;
+  border-radius: 18px !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html body.guest .rooms-page .room-search .search-box { flex: 1 1 260px !important; }
+html body.guest .rooms-page .room-search .input { min-height: 36px !important; }
+html body.guest .rooms-page .room-search .btn { min-height: 34px !important; }
+html body.guest .rooms-page .room-search .check { white-space: nowrap !important; }
+html body.guest .rooms-page .stay {
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 300px !important;
+  padding: 10px !important;
+  gap: 10px !important;
+  border-radius: 20px !important;
+  box-shadow: var(--neu-panel) !important;
+}
+html body.guest .rooms-page .stay::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0; left: 12px; right: 12px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--neu-primary), transparent);
+}
+html body.guest .rooms-page .stay-img {
+  flex: 0 0 132px !important;
+  height: 132px !important;
+  border-radius: 14px !important;
+}
+html body.guest .rooms-page .stay-kind,
+html body.guest .rooms-page .stay-avail { top: 10px !important; }
+html body.guest .rooms-page .stay-kind {
+  left: 10px !important;
+  max-width: calc(100% - 140px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: .66rem !important;
+}
+html body.guest .rooms-page .stay-avail {
+  right: 10px !important;
+  max-width: 60% !important;
+}
+html body.guest .rooms-page .stay-avail .badge {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: .62rem !important;
+}
+html body.guest .rooms-page .stay-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 0 4px 2px !important;
+  gap: 6px !important;
+}
+html body.guest .rooms-page .stay-body h3 {
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif) !important;
+  font-size: 1.05rem !important;
+  line-height: 1.15 !important;
+}
+html body.guest .rooms-page .stay-body .row { gap: 8px !important; }
+html body.guest .rooms-page .stay .price { font-size: 1rem !important; white-space: nowrap !important; }
+html body.guest .rooms-page .stay .small { font-size: .72rem !important; }
+html body.guest .rooms-page .stay-body .tags {
+  min-height: 20px !important;
+  max-height: 42px !important;
+  overflow: hidden !important;
+  flex-wrap: wrap !important;
+  align-content: flex-start !important;
+  gap: 5px !important;
+}
+html body.guest .rooms-page .stay-body .tag {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  padding: 3px 8px !important;
+  border-radius: 10px !important;
+  font-size: .66rem !important;
+}
+html body.guest .rooms-page .stay-actions {
+  margin-top: auto !important;
+  padding-top: 4px !important;
+  grid-template-columns: 1fr !important;
+}
+html body.guest .rooms-page .stay-actions .btn {
+  min-height: 34px !important;
+  border-radius: 12px !important;
 }
 
 /* ==========================================================================
@@ -2269,8 +2546,8 @@ html[data-theme="dark"] .sidebar .nav-item {
 }
 
 /* ==========================================================================
-   Rooms dashboard: available rooms fill the dashboard width with a small
-   margin, equal cards, and the same resort-photo wash as the login form.
+   Shared guest-page background; /rooms overrides this with the gradient spec
+   below so its night-pool scene stays image-free.
    ========================================================================== */
 html.rooms-page-shell body.guest,
 html.guest-page-shell body.guest {
@@ -2350,6 +2627,37 @@ html body.admin .page-content .res-search .input {
 html body.admin .page-content .res-search .ic {
   color: var(--neu-muted) !important;
 }
+/* The Search button keeps its full word inside its border. */
+html body.admin .page-content .res-search .btn {
+  padding: 8px 18px !important;
+  white-space: nowrap !important;
+}
+/* Compact table footer: reveal button sits alone on the far right. */
+html body.admin .page-content #reservations .res-reveal,
+html body.admin .page-content [data-history-panel="history"] .hist-reveal,
+html body.admin .page-content .act-reveal {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 12px 0 0 !important;
+  padding: 10px 12px 0 !important;
+  border-top: 1px solid var(--ui2-line) !important;
+}
+html body.admin .page-content #reservations .res-reveal .hint,
+html body.admin .page-content [data-history-panel="history"] .hist-reveal .hint {
+  margin: 0 !important;
+  color: var(--neu-muted) !important;
+  font-size: .8rem !important;
+}
+html body.admin .page-content #reservations .res-reveal .btn,
+html body.admin .page-content [data-history-panel="history"] .hist-reveal .btn,
+html body.admin .page-content .act-reveal .btn {
+  margin-left: auto !important;
+  min-height: 32px !important;
+  border-radius: 10px !important;
+}
 
 /* Row actions: Confirm/Decline stay together, View Details sits underneath. */
 html .table td .actions {
@@ -2365,12 +2673,16 @@ html .table td .actions .action-row {
 }
 html .table td .actions .btn { white-space: nowrap !important; }
 
-/* Period pickers start at the left edge of their panel. */
-html body.admin .page-content .analytics-head-actions {
+/* Keep the whole analytics toolbar pinned to the left edge of its panel. */
+html body.admin .page-content .analytics-head {
   justify-content: flex-start !important;
 }
+html body.admin .page-content .analytics-head-actions {
+  justify-content: flex-start !important;
+  width: 100% !important;
+}
 html body.admin .page-content .analytics-head-actions .range-form {
-  margin-right: auto !important;
+  margin-right: 0 !important;
 }
 html body.admin .page-content #revenue-dashboard form.filters {
   justify-content: flex-start !important;
@@ -2384,6 +2696,90 @@ html body.admin .page-content .table td {
   word-break: break-word !important;
   vertical-align: top !important;
 }
+/* Header labels sit on one line inside their soft cells, with no cut words. */
+html body.admin .page-content .table th {
+  padding: 8px 10px !important;
+  font-size: .68rem !important;
+  letter-spacing: .04em !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+/* History filters stay in one bordered row; no controls drop underneath. */
+html body.admin .page-content [data-history-panel] form.filters,
+html body.admin .page-content .activity-page form.filters {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-end !important;
+  gap: 5px !important;
+  padding: 0 0 8px !important;
+  overflow: hidden !important;
+}
+html body.admin .page-content [data-history-panel] form.filters > input[type="hidden"],
+html body.admin .page-content .activity-page form.filters > input[type="hidden"] { display: none !important; }
+html body.admin .page-content [data-history-panel] form.filters .field,
+html body.admin .page-content [data-history-panel] form.filters .field.wide,
+html body.admin .page-content .activity-page form.filters .field,
+html body.admin .page-content .activity-page form.filters .field.wide {
+  flex: 1 1 90px !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+html body.admin .page-content [data-history-panel="history"] form.filters .field.wide { flex: 2 1 130px !important; }
+html body.admin .page-content [data-history-panel="activity"] form.filters .field.wide,
+html body.admin .page-content .activity-page form.filters .field.wide { flex: 1.4 1 110px !important; }
+html body.admin .page-content [data-history-panel] form.filters .field label,
+html body.admin .page-content .activity-page form.filters .field label {
+  margin-bottom: 5px !important;
+  font-size: .6rem !important;
+  letter-spacing: .02em !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.admin .page-content [data-history-panel="history"] form.filters .field label[for="q"] {
+  overflow: visible !important;
+}
+html body.admin .page-content [data-history-panel] form.filters .input,
+html body.admin .page-content [data-history-panel] form.filters .select,
+html body.admin .page-content .activity-page form.filters .input,
+html body.admin .page-content .activity-page form.filters .select {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  line-height: 30px !important;
+  padding: 4px 6px !important;
+  font-size: .7rem !important;
+}
+html body.admin .page-content [data-history-panel] form.filters .btn,
+html body.admin .page-content .activity-page form.filters .btn {
+  flex: 0 0 auto !important;
+  min-height: 30px !important;
+  padding: 4px 8px !important;
+  font-size: .7rem !important;
+  white-space: nowrap !important;
+}
+/* Activity fields get enough room for their labels and selected text. */
+html body.admin .page-content [data-history-panel="activity"] form.filters,
+html body.admin .page-content .activity-page form.filters { gap: 4px !important; }
+html body.admin .page-content [data-history-panel="activity"] form.filters .field,
+html body.admin .page-content [data-history-panel="activity"] form.filters .field.wide,
+html body.admin .page-content .activity-page form.filters .field,
+html body.admin .page-content .activity-page form.filters .field.wide {
+  flex: 0 0 auto !important;
+}
+html body.admin .page-content [data-history-panel="activity"] form.filters .field:nth-of-type(1),
+html body.admin .page-content .activity-page form.filters .field:nth-of-type(1) { flex-basis: 132px !important; width: 132px !important; }
+html body.admin .page-content [data-history-panel="activity"] form.filters .field:nth-of-type(2),
+html body.admin .page-content .activity-page form.filters .field:nth-of-type(2) { flex-basis: 70px !important; width: 70px !important; }
+html body.admin .page-content [data-history-panel="activity"] form.filters .field.wide,
+html body.admin .page-content .activity-page form.filters .field.wide { flex-basis: 126px !important; width: 126px !important; }
+html body.admin .page-content [data-history-panel="activity"] form.filters .field:nth-of-type(4),
+html body.admin .page-content [data-history-panel="activity"] form.filters .field:nth-of-type(5),
+html body.admin .page-content .activity-page form.filters .field:nth-of-type(4),
+html body.admin .page-content .activity-page form.filters .field:nth-of-type(5) { flex-basis: 80px !important; width: 80px !important; }
 html body.admin .page-content .table td.nowrap { white-space: normal !important; }
 html body.admin .page-content .table td > b,
 html body.admin .page-content .table td > small { max-width: 100% !important; }
@@ -2480,6 +2876,863 @@ html.guest-page-shell body.guest .rd-booking-wrap {
   background: none !important;
   box-shadow: none !important;
   padding: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Guest home: moonlit cover, floating glass menu and borderless blue glow.
+   The logo loses its outline and turns azure; the CTAs sit a little lower and
+   use the same soft raised/inset surface as the rest of the guest buttons.
+   -------------------------------------------------------------------------- */
+html.home-fixed body.guest .hero.hud::before {
+  background:
+    linear-gradient(180deg, rgba(2, 10, 36, .62), rgba(2, 10, 36, .16) 24%, rgba(2, 10, 36, .22) 68%, rgba(2, 10, 36, .78)),
+    radial-gradient(circle at 50% 44%, rgba(10, 26, 58, .18), rgba(2, 10, 36, .68) 88%) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest .hero.hud::before {
+  background:
+    linear-gradient(180deg, rgba(242, 248, 255, .78), rgba(242, 248, 255, .30) 24%, rgba(242, 248, 255, .34) 68%, rgba(242, 248, 255, .86)),
+    radial-gradient(circle at 50% 44%, rgba(255, 255, 255, .54), rgba(205, 229, 249, .76) 88%) !important;
+}
+html.home-fixed body.guest .hero-inner { padding: 88px 20px 40px !important; }
+html.home-fixed body.guest .hero-inner .hero-card {
+  width: min(98vw, 1000px) !important;
+  max-width: min(98vw, 1000px) !important;
+  margin: 4vh auto 0 !important;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+}
+html.home-fixed body.guest .hero .hero-brand,
+html.home-fixed body.guest .hero .hero-logo {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+html.home-fixed body.guest .hero .hero-brand { margin: 0 !important; line-height: 1 !important; }
+html.home-fixed body.guest .hero .hero-logo {
+  width: min(98vw, 980px) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  image-rendering: auto !important;
+  filter: contrast(1.06)
+          drop-shadow(0 0 8px rgba(63, 169, 255, .9))
+          drop-shadow(0 0 20px rgba(30, 111, 217, .55)) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest .hero .hero-logo {
+  filter: contrast(1.04)
+          drop-shadow(0 0 8px rgba(63, 169, 255, .85))
+          drop-shadow(0 0 18px rgba(30, 111, 217, .45)) !important;
+}
+html.home-fixed body.guest .hero-card .row.wrap {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin-top: 14px !important;
+}
+html.home-fixed body.guest .hero-card .btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-width: 178px !important;
+  min-height: 50px !important;
+  height: 50px !important;
+  padding: 0 28px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  font-size: .92rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.home-fixed body.guest .hero-card .btn-primary {
+  color: #fff !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, #3d8ff0, #1a5fd8) !important;
+  box-shadow: 0 8px 18px rgba(26, 95, 216, .38) !important;
+}
+html.home-fixed body.guest .hero-card .btn-ghost {
+  color: #0a3fc0 !important;
+  background-color: rgba(214, 235, 255, .62) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .55) !important;
+  box-shadow: 0 18px 38px rgba(10, 35, 90, .20),
+              inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+}
+html.home-fixed[data-theme="dark"] body.guest .hero-card .btn-ghost {
+  color: #7cc4ff !important;
+  background-color: rgba(20, 52, 92, .62) !important;
+  border: 1px solid rgba(124, 196, 255, .24) !important;
+  box-shadow: 0 18px 42px rgba(1, 8, 26, .55),
+              inset 0 1px 0 rgba(230, 241, 255, .12) !important;
+}
+html.home-fixed body.guest .hero-card .btn:hover,
+html.home-fixed body.guest .hero-card .btn:active {
+  transform: translateY(-1px) !important;
+  filter: none !important;
+}
+html.home-fixed body.guest .hero-card .btn-primary:hover,
+html.home-fixed body.guest .hero-card .btn-primary:active {
+  background-image: linear-gradient(180deg, #3d8ff0, #1a5fd8) !important;
+  box-shadow: 0 10px 22px rgba(26, 95, 216, .48) !important;
+}
+html.home-fixed body.guest .hero-card .btn-ghost:hover,
+html.home-fixed body.guest .hero-card .btn-ghost:active {
+  background-color: rgba(214, 235, 255, .72) !important;
+  box-shadow: 0 10px 22px rgba(10, 35, 90, .24),
+              inset 0 1px 0 rgba(255, 255, 255, .65) !important;
+}
+html.home-fixed[data-theme="dark"] body.guest .hero-card .btn-ghost:hover,
+html.home-fixed[data-theme="dark"] body.guest .hero-card .btn-ghost:active {
+  background-color: rgba(20, 52, 92, .72) !important;
+  box-shadow: 0 10px 22px rgba(1, 8, 26, .60),
+              inset 0 1px 0 rgba(230, 241, 255, .16) !important;
+}
+html.home-fixed body.guest .hero-card .btn .ic-sm { width: 18px !important; height: 18px !important; margin-left: 2px !important; }
+
+/* The visible pill is the links container; the nav wrapper stays unfiltered so
+   the fixed theme toggle can sit beside it instead of inside it. */
+html.home-fixed body.guest .g-nav {
+  top: 60px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  bottom: auto !important;
+  width: max-content !important;
+  max-width: calc(100vw - 130px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html.home-fixed body.guest .g-nav .g-links {
+  width: auto !important;
+  max-width: 100% !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 7px 9px !important;
+  background-color: var(--rooms-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+}
+html.home-fixed body.guest .g-nav .g-links a:not(.btn) {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 9px 17px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rooms-text) !important;
+  font-size: .84rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.home-fixed body.guest .g-nav .g-links a.active,
+html.home-fixed body.guest .g-nav .g-links a:not(.btn):hover {
+  color: var(--rooms-accent) !important;
+  background: rgba(255, 255, 255, .30) !important;
+  background-image: none !important;
+  box-shadow: var(--rooms-inset) !important;
+  transform: none !important;
+}
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a.active,
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a:not(.btn):hover {
+  background: rgba(124, 196, 255, .16) !important;
+}
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href]:not(.btn) {
+  color: var(--rooms-text) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href].active {
+  color: var(--rooms-accent) !important;
+  background: rgba(124, 196, 255, .16) !important;
+  background-image: none !important;
+  box-shadow: var(--rooms-inset) !important;
+}
+html.home-fixed body.guest .g-nav .g-theme {
+  top: 54px !important;
+  right: clamp(8px, 2vw, 16px) !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 12px !important;
+  color: var(--rooms-accent) !important;
+  background-color: var(--rooms-glass) !important;
+  background-image: none !important;
+  box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+}
+html.home-fixed body.guest .g-nav .g-theme:hover,
+html.home-fixed body.guest .g-nav .g-theme:active {
+  color: var(--rooms-accent) !important;
+  background-color: var(--rooms-glass) !important;
+  box-shadow: var(--rooms-inset) !important;
+  transform: translateY(1px) !important;
+}
+@media (max-width: 720px) {
+  html.home-fixed body.guest .g-nav {
+    top: 58px !important;
+    left: 8px !important;
+    right: 58px !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    justify-content: flex-start !important;
+  }
+  html.home-fixed body.guest .g-nav .g-links {
+    width: auto !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    scrollbar-width: none !important;
+    padding: 5px 7px !important;
+    border-radius: 999px !important;
+  }
+  html.home-fixed body.guest .g-nav .g-links::-webkit-scrollbar { display: none !important; }
+  html.home-fixed body.guest .g-nav .g-theme {
+    top: 52px !important;
+    right: 8px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+  }
+  html.home-fixed body.guest .hero-inner { padding: 88px 12px 28px !important; }
+  html.home-fixed body.guest .hero .hero-logo { width: min(98vw, 820px) !important; }
+}
+@media (max-width: 520px) {
+  html.home-fixed body.guest .hero-inner { padding: 84px 14px 24px !important; }
+  html.home-fixed body.guest .hero-inner .hero-card { margin-top: 0 !important; }
+  html.home-fixed body.guest .hero .hero-logo { width: min(98vw, 640px) !important; }
+  html.home-fixed body.guest .hero-card .row.wrap {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    margin-top: 12px !important;
+  }
+  html.home-fixed body.guest .hero-card .btn {
+    width: min(320px, 86vw) !important;
+    min-width: 0 !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Guest-wide buttons: Rooms, Track, Contact, booking forms and the shared nav
+   use the same borderless soft surface as the home CTAs. Calendar days keep
+   their compact radius so the popup still fits, but share the same palette.
+   -------------------------------------------------------------------------- */
+html body.guest .btn,
+html body.guest button:not(.cal-day):not(.hero-dot),
+html body.guest .icon-btn,
+html body.guest .g-nav .g-links a:not(.btn),
+html body.guest .cal-btn,
+html body.guest .rd-nav,
+html body.guest .dp-btn,
+html body.guest .chip-btn,
+html[data-theme="dark"] body.guest .btn,
+html[data-theme="dark"] body.guest button:not(.cal-day):not(.hero-dot),
+html[data-theme="dark"] body.guest .icon-btn,
+html[data-theme="dark"] body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"] body.guest .g-theme,
+html[data-theme="dark"] body.guest .btn-ghost {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-primary) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--neu-raised) !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .cal-day,
+html body.guest .day-opt,
+html body.guest .hero-dot,
+html[data-theme="dark"] body.guest .cal-day,
+html[data-theme="dark"] body.guest .day-opt {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-primary) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-small) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .btn:hover:not(:disabled),
+html body.guest button:hover:not(:disabled):not(.cal-day):not(.hero-dot),
+html body.guest .g-nav .g-links a:not(.btn):hover,
+html body.guest .cal-btn:hover,
+html body.guest .rd-nav:hover {
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset) !important;
+  transform: translateY(1px) !important;
+}
+/* Keep the home primary glossy even when the dark guest-wide button rule wins. */
+html[data-theme="dark"].home-fixed body.guest .hero-card .btn-primary,
+html[data-theme="dark"].home-fixed body.guest .hero-card .btn-primary:hover,
+html[data-theme="dark"].home-fixed body.guest .hero-card .btn-primary:active {
+  color: #fff !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, #3d8ff0, #1a5fd8) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 18px rgba(26, 95, 216, .38) !important;
+}
+html body.guest .g-nav .g-links a.active,
+html body.guest .cal-day.selected,
+html body.guest .day-opt.active {
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html body.guest .btn:disabled,
+html body.guest button:disabled {
+  opacity: .45 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+}
+html body.guest .rooms-page .stay-actions .btn {
+  border-radius: 16px !important;
+}
+
+/* ==========================================================================
+   Rooms page spec: gradient-only night pool, Enchanted Land-style title, glass
+   pill nav, glass toolbar and three glass cards per row. Scoped to /rooms so
+   the home hero and the other guest views keep their current layout.
+   ========================================================================== */
+html.rooms-page-shell,
+html.home-fixed {
+  --rooms-glass: rgba(214, 235, 255, .62);
+  --rooms-glass-line: rgba(255, 255, 255, .55);
+  --rooms-text: #0b2a6b;
+  --rooms-muted: #3f5f9a;
+  --rooms-accent: #0a3fc0;
+  --rooms-price: #0a52d6;
+  --rooms-btn-a: #3d8ff0;
+  --rooms-btn-b: #1a5fd8;
+  --rooms-shadow: 0 18px 38px rgba(10, 35, 90, .20);
+  --rooms-inset: inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+html[data-theme="dark"].rooms-page-shell,
+html[data-theme="dark"].home-fixed {
+  --rooms-glass: rgba(20, 52, 92, .62);
+  --rooms-glass-line: rgba(124, 196, 255, .24);
+  --rooms-text: #e6f1ff;
+  --rooms-muted: #8fb4de;
+  --rooms-accent: #7cc4ff;
+  --rooms-price: #6fc3ff;
+  --rooms-btn-a: #4a8fe0;
+  --rooms-btn-b: #1d4fa8;
+  --rooms-shadow: 0 18px 42px rgba(1, 8, 26, .55);
+  --rooms-inset: inset 0 1px 0 rgba(230, 241, 255, .12);
+}
+html.rooms-page-shell body.guest {
+  background: radial-gradient(circle at 50% 32%, rgba(63, 169, 255, .38) 0, rgba(63, 169, 255, .10) 28%, transparent 56%),
+              linear-gradient(135deg, #3a69b5 0%, #8fb6ec 48%, #2a56a8 100%) !important;
+  color: var(--rooms-text) !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest {
+  background: radial-gradient(circle at 50% 34%, rgba(63, 169, 255, .30) 0, rgba(10, 37, 82, .10) 30%, transparent 58%),
+              linear-gradient(135deg, #030a24 0%, #0a2552 50%, #04122f 100%) !important;
+}
+html.rooms-page-shell body.guest .rooms-title {
+  position: fixed !important;
+  top: 14px !important;
+  left: 32px !important;
+  z-index: 91 !important;
+  margin: 0 !important;
+  color: var(--rooms-accent) !important;
+  font-family: 'Enchanted Land', 'Great Vibes', 'Playfair Display', cursive !important;
+  font-size: clamp(2.6rem, 4vw, 3.4rem) !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 0 8px rgba(63, 169, 255, .65), 0 0 26px rgba(10, 63, 192, .45) !important;
+  pointer-events: none !important;
+}
+html.rooms-page-shell body.guest .g-nav .g-links {
+  background-color: var(--rooms-glass) !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;
+  padding: 7px 9px !important;
+  gap: 6px !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+}
+html.rooms-page-shell body.guest .g-nav .g-links a:not(.btn) {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 9px 17px !important;
+  color: var(--rooms-text) !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  font-size: .84rem !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.rooms-page-shell body.guest .g-nav .g-links a.active,
+html.rooms-page-shell body.guest .g-nav .g-links a:not(.btn):hover {
+  color: var(--rooms-accent) !important;
+  background: rgba(255, 255, 255, .30) !important;
+  background-image: none !important;
+  box-shadow: var(--rooms-inset) !important;
+  transform: none !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links a.active,
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links a:not(.btn):hover {
+  background: rgba(124, 196, 255, .16) !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links a[href]:not(.btn) {
+  color: var(--rooms-text) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links a[href].active {
+  color: var(--rooms-accent) !important;
+  background: rgba(124, 196, 255, .16) !important;
+  background-image: none !important;
+  box-shadow: var(--rooms-inset) !important;
+}
+html.rooms-page-shell body.guest .g-nav button.g-theme {
+  top: 14px !important;
+  right: clamp(8px, 2vw, 16px) !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  color: var(--rooms-accent) !important;
+  background-color: var(--rooms-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+}
+html.rooms-page-shell body.guest .rooms-page.container {
+  width: calc(100% - 64px) !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 0 0 32px !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search {
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  color: var(--rooms-text) !important;
+  background-color: var(--rooms-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--rooms-shadow), var(--rooms-inset) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .search-box {
+  flex: 1 1 280px !important;
+  min-width: 280px !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .input {
+  min-height: 42px !important;
+  padding: 9px 12px 9px 42px !important;
+  color: var(--rooms-text) !important;
+  background: rgba(255, 255, 255, .58) !important;
+  background-image: none !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .rooms-page .room-search .input {
+  background: rgba(4, 18, 47, .42) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .input::placeholder { color: var(--rooms-muted) !important; }
+html.rooms-page-shell body.guest .rooms-page .room-search .ic { color: var(--rooms-accent) !important; }
+html.rooms-page-shell body.guest .rooms-page .room-search .check {
+  color: var(--rooms-text) !important;
+  font-size: .84rem !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .check input { accent-color: var(--rooms-accent) !important; }
+html.rooms-page-shell body.guest .rooms-page .room-search .btn {
+  min-height: 42px !important;
+  padding: 9px 20px !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-primary {
+  color: #fff !important;
+  background-image: linear-gradient(180deg, var(--rooms-btn-a), var(--rooms-btn-b)) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 18px rgba(26, 95, 216, .32) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-ghost {
+  color: var(--rooms-accent) !important;
+  background-color: var(--rooms-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--rooms-glass-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--rooms-inset) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .btn:hover {
+  transform: translateY(-1px) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-primary:hover,
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-primary:active {
+  background-image: linear-gradient(180deg, var(--rooms-btn-a), var(--rooms-btn-b)) !important;
+  box-shadow: 0 10px 22px rgba(26, 95, 216, .40) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-ghost:hover,
+html.rooms-page-shell body.guest .rooms-page .room-search .btn.btn-ghost:active {
+  background-color: var(--rooms-glass) !important;
+  box-shadow: var(--rooms-inset) !important;
+}
+html.rooms-page-shell body.guest .rooms-page > .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) !important;
+  gap: 18px !important;
+}
+html.rooms-page-shell body.guest .rooms-page > .grid > .stay[hidden],
+html.rooms-page-shell body.guest .rooms-page .empty[hidden] { display: none !important; }
+/* Room cards stay transparent and outline-free; the old card, badge and tag
+   outlines stacked into a doubled border, so only their soft fills remain. */
+html.rooms-page-shell body.guest .rooms-page .stay {
+  gap: 12px !important;
+  min-height: 320px !important;
+  padding: 12px !important;
+  color: var(--rooms-text) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay::before { display: none !important; }
+html.rooms-page-shell body.guest .rooms-page .stay-img {
+  flex: 0 0 150px !important;
+  height: 150px !important;
+  border-radius: 16px !important;
+  background: radial-gradient(circle at 50% 42%, rgba(143, 182, 236, .85) 0, rgba(58, 105, 181, .95) 72%) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay-img img { display: none !important; }
+html.rooms-page-shell body.guest .rooms-page .stay[data-room-kind="whole-resort"] .stay-img {
+  background: radial-gradient(circle at 18% 22%, rgba(255, 214, 124, .85) 0, transparent 16%),
+              radial-gradient(circle at 78% 32%, rgba(63, 169, 255, .55) 0, transparent 22%),
+              linear-gradient(160deg, #071a3a, #0a2552 52%, #04122f) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay-img .ph {
+  color: #fff !important;
+  text-shadow: 0 0 18px rgba(63, 169, 255, .8);
+}
+html.rooms-page-shell body.guest .rooms-page .stay-body h3 { color: var(--rooms-text) !important; font-size: 1.12rem !important; }
+html.rooms-page-shell body.guest .rooms-page .stay .price { color: var(--rooms-price) !important; font-size: 1.08rem !important; }
+html.rooms-page-shell body.guest .rooms-page .stay .small,
+html.rooms-page-shell body.guest .rooms-page .stay .muted { color: var(--rooms-muted) !important; }
+html.rooms-page-shell body.guest .rooms-page .stay-body .tag {
+  color: var(--rooms-text) !important;
+  background: rgba(255, 255, 255, .30) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .rooms-page .stay-body .tag {
+  background: rgba(124, 196, 255, .14) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay-avail .badge {
+  color: var(--rooms-accent) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html:not(.rooms-page-shell) body.guest .stay-avail .badge-available { display: none !important; }
+html.rooms-page-shell body.guest .rooms-page .stay-actions .btn {
+  min-height: 42px !important;
+  color: #fff !important;
+  background-image: linear-gradient(180deg, var(--rooms-btn-a), var(--rooms-btn-b)) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 18px rgba(26, 95, 216, .30) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay-actions .btn:hover,
+html.rooms-page-shell body.guest .rooms-page .stay-actions .btn:active {
+  background-image: linear-gradient(180deg, var(--rooms-btn-a), var(--rooms-btn-b)) !important;
+  box-shadow: 0 10px 22px rgba(26, 95, 216, .40) !important;
+  transform: translateY(-1px) !important;
+}
+@media (max-width: 1399px) {
+  html.rooms-page-shell body.guest { padding-top: 128px !important; }
+  html.rooms-page-shell body.guest .rooms-title { top: 10px !important; left: 16px !important; font-size: clamp(2.2rem, 5.2vw, 3rem) !important; }
+  html.rooms-page-shell body.guest .g-nav { top: 60px !important; max-width: calc(100vw - 32px) !important; }
+  html.rooms-page-shell body.guest .g-nav button.g-theme { top: 54px !important; right: 16px !important; }
+}
+@media (max-width: 560px) {
+  html.rooms-page-shell body.guest { padding-top: 150px !important; }
+  html.rooms-page-shell body.guest .g-nav { top: 58px !important; max-width: calc(100vw - 72px) !important; }
+  html.rooms-page-shell body.guest .g-nav .g-links { flex-wrap: wrap !important; padding: 5px 7px !important; gap: 4px !important; border-radius: 22px !important; }
+  html.rooms-page-shell body.guest .g-nav .g-links a:not(.btn) {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 6px 9px !important;
+    font-size: .70rem !important;
+  }
+  html.rooms-page-shell body.guest .g-nav button.g-theme { top: 52px !important; right: 8px !important; width: 38px !important; height: 38px !important; min-width: 38px !important; }
+  html.rooms-page-shell body.guest .rooms-page.container { width: calc(100% - 24px) !important; padding-bottom: 24px !important; }
+  html.rooms-page-shell body.guest .rooms-page .room-search { padding: 10px !important; gap: 8px !important; }
+  html.rooms-page-shell body.guest .rooms-page .room-search .search-box { flex: 1 1 100% !important; min-width: 0 !important; }
+  html.rooms-page-shell body.guest .rooms-page .room-search .check { flex: 1 1 100% !important; }
+  html.rooms-page-shell body.guest .rooms-page .room-search .btn { flex: 1 1 calc(50% - 4px) !important; }
+  html.rooms-page-shell body.guest .rooms-page > .grid { grid-template-columns: 1fr !important; gap: 12px !important; }
+}
+
+/* ==========================================================================
+   Reservation status card: one soft-UI surface. Depth comes only from paired
+   light/dark shadows, with a raised donut plate, inset groove and centre knob.
+   ========================================================================== */
+:root {
+  --neu-stat-surface: #e7ecf2;
+  --neu-stat-light: #ffffff;
+  --neu-stat-dark: #c2cad6;
+  --neu-stat-ink: #1b3249;
+  --neu-stat-muted: #5f7186;
+  --neu-stat-line: rgba(27, 50, 73, .16);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --neu-stat-surface: #1b3249;
+    --neu-stat-light: #27465f;
+    --neu-stat-dark: #0f2030;
+    --neu-stat-ink: #e6f1ff;
+    --neu-stat-muted: #9bb7c9;
+    --neu-stat-line: rgba(230, 241, 255, .16);
+  }
+}
+html[data-theme="dark"] {
+  --neu-stat-surface: #1b3249;
+  --neu-stat-light: #27465f;
+  --neu-stat-dark: #0f2030;
+  --neu-stat-ink: #e6f1ff;
+  --neu-stat-muted: #9bb7c9;
+  --neu-stat-line: rgba(230, 241, 255, .16);
+}
+html body.admin .page-content .analytics-page {
+  background: var(--neu-stat-surface) !important;
+  padding: 18px !important;
+  border-radius: 34px !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card {
+  background: var(--neu-stat-surface) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 34px !important;
+  box-shadow: 14px 14px 30px var(--neu-stat-dark),
+              -14px -14px 30px var(--neu-stat-light) !important;
+  padding: 24px !important;
+  color: var(--neu-stat-ink) !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card .card-head {
+  border-bottom-color: var(--neu-stat-dark) !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card h3,
+html body.admin .page-content .analytics-page .neu-status-card .neu-donut-knob b {
+  font-family: 'Fraunces', 'Playfair Display', serif !important;
+  letter-spacing: -.015em !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card .eyebrow,
+html body.admin .page-content .analytics-page .neu-status-card .card-head p {
+  color: var(--neu-stat-muted) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-wrap {
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) !important;
+  gap: 22px !important;
+  align-items: center !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-plate {
+  width: min(100%, 210px) !important;
+  aspect-ratio: 1 !important;
+  margin: 2px auto 4px !important;
+  padding: 12px !important;
+  border-radius: 50% !important;
+  background: var(--neu-stat-surface) !important;
+  box-shadow: 10px 10px 22px var(--neu-stat-dark),
+              -10px -10px 22px var(--neu-stat-light) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-groove {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  padding: 8px !important;
+  background: var(--neu-stat-surface) !important;
+  box-shadow: inset 7px 7px 14px var(--neu-stat-dark),
+              inset -7px -7px 14px var(--neu-stat-light) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-groove .chart-box {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-canvas canvas,
+html body.admin .page-content .analytics-page .neu-donut-groove svg {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .24)) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-knob {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: grid !important;
+  place-content: center !important;
+  width: 38% !important;
+  aspect-ratio: 1 !important;
+  border-radius: 50% !important;
+  background: var(--neu-stat-surface) !important;
+  box-shadow: 6px 6px 14px var(--neu-stat-dark),
+              -6px -6px 14px var(--neu-stat-light) !important;
+  text-align: center !important;
+  pointer-events: none !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-knob b {
+  display: block !important;
+  font-size: clamp(1.25rem, 2vw, 1.8rem) !important;
+  line-height: 1 !important;
+  color: var(--neu-stat-ink) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-knob small {
+  display: block !important;
+  margin-top: 3px !important;
+  font-size: .62rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--neu-stat-muted) !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend {
+  gap: 9px !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-height: 38px !important;
+  padding: 7px 11px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--neu-stat-surface) !important;
+  color: var(--neu-stat-ink) !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  font-size: .8rem !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .is-live {
+  box-shadow: 5px 5px 12px var(--neu-stat-dark),
+              -5px -5px 12px var(--neu-stat-light) !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .is-empty {
+  opacity: .7 !important;
+  box-shadow: inset 3px 3px 8px var(--neu-stat-dark),
+              inset -3px -3px 8px var(--neu-stat-light) !important;
+}
+html body.admin .page-content .analytics-page .neu-legend-row .neu-label {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  justify-self: start !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 5px 10px !important;
+  border: 1px solid var(--neu-stat-line) !important;
+  border-radius: 999px !important;
+  background: var(--neu-stat-surface) !important;
+  color: var(--neu-stat-ink) !important;
+  font-size: .72rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+html body.admin .page-content .analytics-page .neu-legend-row .neu-count {
+  display: grid !important;
+  place-items: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--c) !important;
+  color: #fff !important;
+  font-size: .72rem !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45) !important;
+  box-shadow: 2px 2px 5px var(--neu-stat-dark),
+              -2px -2px 5px var(--neu-stat-light) !important;
+}
+html[data-theme="dark"] body.admin .page-content .analytics-page .neu-legend-row .neu-count {
+  color: #0b1a2b !important;
+  text-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .hl {
+  background: var(--neu-stat-surface) !important;
+  box-shadow: 7px 7px 16px var(--neu-stat-dark),
+              -7px -7px 16px var(--neu-stat-light) !important;
+}
+@media (max-width: 720px) {
+  html body.admin .page-content .analytics-page { padding: 8px !important; border-radius: 22px !important; }
+  html body.admin .page-content .analytics-page .neu-status-card { padding: 18px !important; border-radius: 34px !important; }
+  html body.admin .page-content .analytics-page .neu-donut-wrap { grid-template-columns: 1fr !important; justify-items: center !important; gap: 16px !important; }
+  html body.admin .page-content .analytics-page .neu-status-legend { width: 100% !important; }
+}
+@media (max-width: 360px) {
+  html body.admin .page-content .analytics-page .neu-status-card { padding: 14px !important; }
+  html body.admin .page-content .analytics-page .neu-donut-plate { width: min(100%, 180px) !important; }
 }
 
 @media print {

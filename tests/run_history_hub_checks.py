@@ -97,19 +97,46 @@ check('Both in-place panels are present',
 check('Booking records open by default as status bubbles',
       'View All Bookings' not in hub and 'history-bubbles' in hub and
       'name="show" value="1"' in hub and 'All bookings' in hub and
-      'Show Activity Logs' in hub and 'Total actions' in hub)
+      'Show Activity Logs' not in hub and 'Total actions' in hub)
 
 hub_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 check('Both panel intro headers are removed like the main one',
       hub.count('page-head compact headless') >= 2 and
       'html .page-head.headless > div:first-child > h2' in hub_css)
 
+hub_all = html(owner, '/booking-history?show=1&all=1&tab=history')
+compact_rows = len(re.findall(r'href="/reservation/\d+"', hub_full))
+all_rows = len(re.findall(r'href="/reservation/\d+"', hub_all))
+check('Booking history starts compact with a right-side Show all button',
+      compact_rows == 5 and all_rows > compact_rows and
+      '>Show all<' in hub_full and 'Show less' in hub_all and
+      'html body.admin .page-content [data-history-panel="history"] .hist-reveal,' in hub_css and
+      'justify-content: space-between !important;' in hub_css and
+      'margin-left: auto !important;' in hub_css)
+
+history_panel = hub_full.split('data-history-panel="history"', 1)[-1].split('</section>', 1)[0]
+check('History table follows Guest, Reference, Accommodation, Check-in, Amount, Status, Open',
+      [h.strip() for h in re.findall(r'<th>(.*?)</th>', history_panel)] ==
+      ['Guest', 'Reference', 'Accommodation', 'Check-in', 'Amount', 'Status', ''])
+
+check('Activity pager, opener and old hints are gone',
+      'records · page' not in activity_full and '>Next<' not in activity_full and
+      'Hide records' not in activity_full and 'Show Activity Logs' not in activity_full and
+      'Show all 72' not in activity_full and 'act-month-note' not in activity_full and
+      'Showing 5 of 9 bookings' not in hub_full and
+      'Use the search to narrow the list.' not in hub_full)
+
 check('Activity summary mirrors the booking history bubbles',
       'history-bubbles activity-bubbles' in hub and 'bubble-activity' in hub and
       'Total actions' in hub and 'Accounts with activity' in hub)
 
-check('Section tabs are centred and active status bubbles are colour-coded',
-      'html .hist-tabbar { justify-content: center; }' in hub_css and
+check('Booking History stays left, Activity Log is centred, bubbles are colour-coded',
+      'html body.admin .page-content .hist-tabbar {' in hub_css and
+      'grid-template-columns: 1fr auto 1fr !important;' in hub_css and
+      'html body.admin .page-content .hist-tab:first-child {' in hub_css and
+      'justify-self: start !important;' in hub_css and
+      'html body.admin .page-content .hist-tab:nth-child(2) {' in hub_css and
+      'justify-self: center !important;' in hub_css and
       'border-color: var(--bubble-c) !important;' in hub_css and
       'html .history-bubble.active b, html .history-bubble.active small' in hub_css and
       all('bubble-' + st.lower() in hub.lower() for st in

@@ -26,9 +26,17 @@
     <div class="chart-box" id="lineChart"></div>
     {% if not metrics.total %}<p class="note mt-1">No reservation requests in this period yet. The graph fills in as guests book.</p>{% endif %}
   </section>
-  <section class="card" aria-labelledby="donutTitle">
+  <section class="card neu-status-card" aria-labelledby="donutTitle">
     <div class="card-head"><div><p class="eyebrow">Reservation status</p><h3 id="donutTitle">Status distribution</h3><p>Pending, confirmed, rejected, cancelled, checked-in and completed</p></div></div>
-    <div class="donut-wrap"><div class="chart-box" id="donutChart" style="min-height:200px"></div><div class="legend-list" id="donutLegend"></div></div>
+    <div class="donut-wrap neu-donut-wrap">
+      <div class="neu-donut-plate">
+        <div class="neu-donut-groove">
+          <div class="chart-box" id="donutChart" style="min-height:200px"></div>
+          <div class="neu-donut-knob" id="donutTotal" aria-hidden="true"><b>0</b><small>reservations</small></div>
+        </div>
+      </div>
+      <div class="legend-list neu-status-legend" id="donutLegend"></div>
+    </div>
   </section>
 </div>
 

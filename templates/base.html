@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f2419">
 <title>{% block title %}Workspace{% endblock %} · {{ site.name }}</title>
-<script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');else if(t==='light')document.documentElement.setAttribute('data-theme','light');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+{% if request.endpoint == 'analytics' %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">{% endif %}
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
 <link rel="stylesheet" href="{{ static_v('theme.css') }}">
 <link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
@@ -57,7 +58,6 @@
   <header class="topbar">
     <div class="row" style="min-width:0">
       <button class="sb-toggle" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar">{{ icon('menu') }}</button>
-      <span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><span>{{ site.name }}</span><span>/</span><b>{% block crumb %}Workspace{% endblock %}</b></div>
     </div>
     <div class="top-actions">
       <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>

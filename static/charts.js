@@ -88,22 +88,62 @@
   }
 
   /* ---------- animated doughnut with the total in the centre ---------- */
-  var STATUS_COLOR = { 'Pending': '--c-pending', 'Confirmed': '--c-confirmed', 'Declined': '--c-declined', 'Cancelled': '--c-cancelled', 'Checked-in': '--c-checked-in', 'Checked-out': '--c-checked-out' };
+  var STATUS_COLOR = {
+    'Pending': '--c-pending', 'Confirmed': '--c-confirmed',
+    'Rejected': '--c-declined', 'Declined': '--c-declined',
+    'Cancelled': '--c-cancelled', 'Checked-in': '--c-checked-in',
+    'Completed': '--c-checked-out', 'Checked-out': '--c-checked-out'
+  };
+  var STATUS_SLUG = {
+    'Pending': 'pending', 'Confirmed': 'confirmed', 'Rejected': 'rejected',
+    'Cancelled': 'cancelled', 'Checked-in': 'checked-in', 'Completed': 'completed'
+  };
   var PALETTE = ['--gold', '--primary', '--c-pending', '--c-checked-out', '--c-declined', '--c-cancelled'];
+
+  function legendRow(it, i, color, total, o, onHover, onLeave) {
+    var row = document.createElement('div');
+    var live = it.value > 0;
+    var slug = STATUS_SLUG[it.label] || 'other';
+    row.className = 'neu-legend-row neu-' + slug + (live ? ' is-live' : ' is-empty');
+    row.style.animationDelay = (i * 60) + 'ms';
+    row.style.setProperty('--c', color);
+    var shown = o.money ? peso(it.value) : String(it.value);
+    row.innerHTML = '<span class="neu-label">' + it.label + '</span>' +
+      '<b class="neu-count">' + shown + '</b>';
+    row.addEventListener('mouseenter', onHover);
+    row.addEventListener('mouseleave', onLeave);
+    return row;
+  }
+
+  function centerTarget(total, o) {
+    var node = o.centerTarget;
+    if (!node) return false;
+    var value = node.querySelector('b'), label = node.querySelector('small');
+    var fmt = function (v) { return o.money ? peso(v).replace(/\.\d+$/, '') : String(Math.round(v)); };
+    if (value) count(value, total, 900, fmt);
+    if (label) label.textContent = total ? (o.center || 'reservations') : 'No data yet';
+    return true;
+  }
   function donut(box, legend, items, o) {
     o = o || {};
     box.querySelectorAll('svg').forEach(function (s) { s.remove(); });
     var total = items.reduce(function (a, b) { return a + b.value; }, 0), R = 70, C = 2 * Math.PI * R;
+    var animate = !reduce && o.animate !== false;
+    if (o.centerTarget) box.classList.add('neu-donut-canvas');
     var colorOf = function (it, i) { return css(STATUS_COLOR[it.label] || PALETTE[i % PALETTE.length]); };
-    var svg = el('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': o.aria || 'Doughnut chart', style: 'max-width:220px;margin:auto' }, box);
-    el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: css('--line'), 'stroke-width': 26 }, svg);
+    var svg = el('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': o.aria || 'Doughnut chart', style: 'max-width:100%;height:100%;margin:auto' }, box);
+    el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: css('--line'), 'stroke-opacity': .35, 'stroke-width': 26 }, svg);
     var gr = el('g', { transform: 'rotate(-90 100 100)' }, svg), tip = tipFor(box), off = 0, segs = [], live = items.filter(function (a) { return a.value; }).length;
     items.forEach(function (it, i) {
       if (!it.value) return;
-      var len = it.value / total * C, gap = live > 1 ? 2.5 : 0, final = Math.max(len - gap, .5);
-      var c = el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: colorOf(it, i), 'stroke-width': 26, 'stroke-linecap': 'butt',
-        'stroke-dasharray': (reduce ? final : 0) + ' ' + C, 'stroke-dashoffset': -off, 'class': 'donut-seg' }, gr);
-      if (!reduce) {
+      var len = it.value / total * C;
+      // Rounded caps extend by half the stroke on each side; reserve that much
+      // plus ~6px of visible breathing room between neighbouring segments.
+      var gap = live > 1 ? Math.min(30, C / live * .35) : 0;
+      var final = Math.max(len - gap, .5);
+      var c = el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: colorOf(it, i), 'stroke-width': 26, 'stroke-linecap': 'round',
+        'stroke-dasharray': (animate ? 0 : final) + ' ' + C, 'stroke-dashoffset': -off, 'class': 'donut-seg' }, gr);
+      if (animate) {
         var t0 = performance.now() + i * 110;
         (function grow(t) {
           var k = Math.min(Math.max((t - t0) / 800, 0), 1), e = 1 - Math.pow(1 - k, 3);
@@ -112,21 +152,23 @@
         })(performance.now());
       }
       segs[i] = c; off += len;
-      c.addEventListener('mouseenter', function () { c.setAttribute('stroke-width', 31); showTip(box, tip, '<b>' + it.label + '</b><br>' + (o.money ? peso(it.value) : it.value) + ' (' + Math.round(it.value / total * 100) + '%)', box.clientWidth / 2, 70); hl(i, true); });
+      c.addEventListener('mouseenter', function () { c.setAttribute('stroke-width', 31); showTip(box, tip, '<b>' + it.label + '</b><br>' + (o.money ? peso(it.value) : it.value), box.clientWidth / 2, 70); hl(i, true); });
       c.addEventListener('mouseleave', function () { c.setAttribute('stroke-width', 26); tip.style.opacity = 0; hl(i, false); });
     });
-    var big = el('text', { x: 100, y: o.money ? 100 : 102, 'text-anchor': 'middle', 'font-size': o.money ? 17 : 30, 'font-weight': 700, fill: css('--text') }, svg);
-    count(big, total, 900, function (v) { return o.money ? peso(v).replace(/\.\d+$/, '') : Math.round(v); });
-    var sm = el('text', { x: 100, y: o.money ? 120 : 122, 'text-anchor': 'middle', 'font-size': 11, fill: css('--muted') }, svg); sm.textContent = total ? (o.center || 'reservations') : 'No data yet';
+    if (!centerTarget(total, o)) {
+      var big = el('text', { x: 100, y: o.money ? 100 : 102, 'text-anchor': 'middle', 'font-size': o.money ? 17 : 30, 'font-weight': 700, fill: css('--text') }, svg);
+      count(big, total, 900, function (v) { return o.money ? peso(v).replace(/\.\d+$/, '') : Math.round(v); });
+      var sm = el('text', { x: 100, y: o.money ? 120 : 122, 'text-anchor': 'middle', 'font-size': 11, fill: css('--muted') }, svg);
+      sm.textContent = total ? (o.center || 'reservations') : 'No data yet';
+    }
     function hl(i, on) { var r = legend && legend.children[i]; if (r) r.classList.toggle('hl', on); }
     if (legend) {
       legend.innerHTML = '';
       items.forEach(function (it, i) {
-        var row = document.createElement('div');
-        row.style.animationDelay = (i * 60) + 'ms';
-        row.innerHTML = '<span><i style="background:' + colorOf(it, i) + '"></i>' + it.label + '</span><b>' + (o.money ? peso(it.value) : it.value) + (total ? ' <span class="muted small">(' + Math.round(it.value / total * 100) + '%)</span>' : '') + '</b>';
-        row.addEventListener('mouseenter', function () { if (segs[i]) segs[i].setAttribute('stroke-width', 31); });
-        row.addEventListener('mouseleave', function () { if (segs[i]) segs[i].setAttribute('stroke-width', 26); });
+        var color = colorOf(it, i);
+        var row = legendRow(it, i, color, total, o,
+          function () { if (segs[i]) segs[i].setAttribute('stroke-width', 31); },
+          function () { if (segs[i]) segs[i].setAttribute('stroke-width', 26); });
         legend.appendChild(row);
       });
       if (!items.length) legend.innerHTML = '<div class="muted">No payments recorded in this period.</div>';
@@ -215,26 +257,35 @@
     cj[box.id] = new Chart(ctx, { type: 'bar', data: { labels: labels, datasets: [{ data: values, backgroundColor: grad(ctx, color, 'ee'), borderColor: color, borderWidth: 1.5, borderRadius: 10, borderSkipped: false, maxBarThickness: 46 }] }, options: opt });
   }
   var cjCenter = { id: 'cjCenter', afterDraw: function (ch, a, o) {
-    if (!o || o.text == null) return; var c = ch.ctx, ar = ch.chartArea, cx = (ar.left + ar.right) / 2, cy = (ar.top + ar.bottom) / 2;
-    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 17 : 30) + 'px Montserrat, sans-serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
-    c.fillStyle = css('--muted'); c.font = '12px "DM Sans", sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
+    if (!o || o.text == null) return;
+    if (o.centerTarget) {
+      var value = o.centerTarget.querySelector('b'), label = o.centerTarget.querySelector('small');
+      if (value && value.textContent !== o.text) value.textContent = o.text;
+      if (label && label.textContent !== o.sub) label.textContent = o.sub;
+      return;
+    }
+    var c = ch.ctx, ar = ch.chartArea, cx = (ar.left + ar.right) / 2, cy = (ar.top + ar.bottom) / 2;
+    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 17 : 30) + 'px Fraunces, serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
+    c.fillStyle = css('--muted'); c.font = '12px Figtree, "DM Sans", sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
   function cjDonut(box, legend, items, o) {
     o = o || {}; var total = items.reduce(function (a, b) { return a + b.value; }, 0), cv = cjCanvas(box);
     var colors = items.map(function (it, i) { return css(STATUS_COLOR[it.label] || PALETTE[i % PALETTE.length]); });
+    var animate = !reduce && o.animate !== false;
+    if (o.centerTarget) box.classList.add('neu-donut-canvas');
     cj[box.id] = new Chart(cv.getContext('2d'), { type: 'doughnut', plugins: [cjCenter],
-      data: { labels: items.map(function (i) { return i.label; }), datasets: [{ data: items.map(function (i) { return i.value; }), backgroundColor: colors, borderColor: 'rgba(8,26,16,.9)', borderWidth: 3, hoverOffset: 12 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: reduce ? false : { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' },
-        plugins: { legend: { display: false }, cjCenter: { text: o.money ? peso(total).replace(/\.\d+$/, '') : String(total), sub: total ? (o.center || 'reservations') : 'No data yet', money: o.money },
+      data: { labels: items.map(function (i) { return i.label; }), datasets: [{ data: items.map(function (i) { return i.value; }), backgroundColor: colors,
+        borderColor: 'rgba(0,0,0,0)', borderWidth: 0, borderRadius: 12, spacing: 6, hoverOffset: 8 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: animate ? { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' } : false,
+        plugins: { legend: { display: false }, cjCenter: { text: o.money ? peso(total).replace(/\.\d+$/, '') : String(total), sub: total ? (o.center || 'reservations') : 'No data yet', money: o.money, centerTarget: o.centerTarget || null },
           tooltip: { backgroundColor: 'rgba(8,26,16,.94)', borderColor: 'rgba(212,175,55,.55)', borderWidth: 1, titleColor: '#f3d98a', bodyColor: '#f4f7f1', padding: 12, cornerRadius: 12,
-            callbacks: { label: function (c) { var v = c.parsed; return ' ' + (o.money ? peso(v) : v) + (total ? ' (' + Math.round(v / total * 100) + '%)' : ''); } } } } } });
+            callbacks: { label: function (c) { var v = c.parsed; return ' ' + (o.money ? peso(v) : v); } } } } } });
     box.style.minHeight = '220px';
     if (legend) {
       legend.innerHTML = '';
       items.forEach(function (it, i) {
-        var row = document.createElement('div'); row.style.animationDelay = (i * 60) + 'ms';
-        row.innerHTML = '<span><i style="background:' + colors[i] + '"></i>' + it.label + '</span><b>' + (o.money ? peso(it.value) : it.value) + (total ? ' <span class="muted small">(' + Math.round(it.value / total * 100) + '%)</span>' : '') + '</b>';
-        row.addEventListener('mouseenter', function () { var ch = cj[box.id]; if (ch) { ch.setActiveElements([{ datasetIndex: 0, index: i }]); ch.update(); } });
-        row.addEventListener('mouseleave', function () { var ch = cj[box.id]; if (ch) { ch.setActiveElements([]); ch.update(); } });
+        var row = legendRow(it, i, colors[i], total, o,
+          function () { var ch = cj[box.id]; if (ch) { ch.setActiveElements([{ datasetIndex: 0, index: i }]); ch.update(); } },
+          function () { var ch = cj[box.id]; if (ch) { ch.setActiveElements([]); ch.update(); } });
         legend.appendChild(row);
       });
       if (!items.length) legend.innerHTML = '<div class="muted">No payments recorded in this period.</div>';
@@ -243,18 +294,23 @@
   function markStatic(boxes, drawn) {
     ['line', 'donut', 'occ', 'pay', 'meth'].forEach(function (k) { if (boxes[k]) boxes[k].classList.toggle('static', !!drawn); });
   }
-  function paintTop(d, boxes) {
+  function paintTop(d, boxes, animate) {
+    var statusOpts = {
+      aria: 'Reservation status doughnut chart',
+      animate: animate,
+      centerTarget: document.getElementById('donutTotal')
+    };
     if (window.Chart) {
       try {
         cjKill();
         if (boxes.line) cjLine(boxes.line, d.months, d.counts, hex('--blue-soft'));
-        if (boxes.donut) cjDonut(boxes.donut, boxes.legend, d.status);
+        if (boxes.donut) cjDonut(boxes.donut, boxes.legend, d.status, statusOpts);
         return true;
       } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in charts', err); cjKill(); }
     }
     [boxes.line, boxes.donut].forEach(clearGraph);
     if (boxes.line) lineChart(boxes.line, d.months, d.counts, { color: '--blue-soft', aria: 'Monthly reservations line graph' });
-    if (boxes.donut) donut(boxes.donut, boxes.legend, d.status, { aria: 'Reservation status doughnut chart' });
+    if (boxes.donut) donut(boxes.donut, boxes.legend, d.status, statusOpts);
     return false;
   }
   function paintDetail(d, boxes) {
@@ -316,7 +372,8 @@
       return b;
     }
     function redrawTop() {
-      var boxes = topBoxes(); markStatic(boxes, topDrawn); paintTop(d, boxes); topDrawn = true;
+      var first = !topDrawn, boxes = topBoxes();
+      markStatic(boxes, topDrawn); paintTop(d, boxes, first); topDrawn = true;
       lastW = lineBox ? lineBox.clientWidth : 0;
     }
     function redrawDetail() {

@@ -1,29 +1,35 @@
-{% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% extends 'base.html' %}
 {% set summary = summary|default({}) %}
 {% block title %}Activity Logs{% endblock %}{% block crumb %}Activity Logs{% endblock %}
 {% block content %}
+<div class="activity-page">
 <div class="page-head"><div><p class="eyebrow">Accountability</p><h1>Activity logs</h1><p>Important Owner and Staff actions. A compact summary is shown first; full records load only on request.</p></div></div>
 <div class="summary-grid">
   <div class="summary-card"><small>Total actions</small><b>{{ summary.total|default(0) }}</b></div>
   <div class="summary-card"><small>Today</small><b>{{ summary.today|default(0) }}</b></div>
   <div class="summary-card"><small>Accounts with activity</small><b>{{ summary.users|default(0) }}</b></div>
 </div>
-<div class="reveal-bar"><a class="btn btn-primary" href="{{ url_for('activity', show=1) }}">Show Activity Logs</a>{% if show %}<a class="btn btn-ghost" href="{{ url_for('activity') }}">Hide records</a>{% endif %}</div>
 {% if show %}
 <section class="card">
-  <form class="filters" method="get"><input type="hidden" name="show" value="1">
-    <div class="field"><label for="am">Month</label><select class="select" id="am" name="month" onchange="this.form.submit()">{% for m in months %}<option value="{{ m.value }}" {% if month==m.value %}selected{% endif %}>{{ m.label }} ({{ m.count }})</option>{% endfor %}</select></div>
+  <form class="filters" method="get"><input type="hidden" name="show" value="1">{% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+    <div class="field"><label for="am">Month</label><select class="select" id="am" name="month" onchange="this.form.submit()">{% for m in months %}<option value="{{ m.value }}" {% if month==m.value %}selected{% endif %}>{{ m.label }}</option>{% endfor %}</select></div>
     <div class="field"><label for="au">User</label><select class="select" id="au" name="user"><option value="">Everyone</option>{% for u in users %}<option value="{{ u.id }}" {% if f.get('user')==u.id|string %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></div>
     <div class="field wide"><label for="aq">Search action or details</label><input class="input" id="aq" name="q" value="{{ f.get('q','') }}"></div>
-    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
-    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
+    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}" placeholder="mm/dd/yyyy"></div>
+    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}" placeholder="mm/dd/yyyy"></div>
     <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('activity', show=1) }}">Reset</a>
   </form>
-  <p class="note act-month-note">Showing <b>{{ month_label }}</b> only · {{ page.total }} record{{ '' if page.total==1 else 's' }}. Use the month dropdown for other months.</p>
   <div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>
   {% for r in rows %}<tr><td class="nowrap">{{ r.created_at|pdt }}</td><td>{{ r.username or 'System' }}</td><td>{{ r.action }}</td><td>{{ r.related_type }} {{ r.related_id or '' }}</td><td>{{ r.details or '—' }}</td></tr>
   {% else %}<tr><td colspan="5"><div class="empty">No activity matches these filters.</div></td></tr>{% endfor %}
-  </tbody></table></div>{{ pager(page) }}
+  </tbody></table></div>
+  {% if page.total > 5 %}
+  <div class="reveal-bar act-reveal">
+    {% if show_all %}<a class="btn btn-ghost" href="{{ show_less_url }}">Show less</a>
+    {% else %}<a class="btn btn-primary" href="{{ show_all_url }}">Show all</a>{% endif %}
+  </div>
+  {% endif %}
 </section>
 {% endif %}
+</div>
 {% endblock %}

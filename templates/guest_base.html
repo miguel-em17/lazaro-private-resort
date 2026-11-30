@@ -3,9 +3,10 @@
 <title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
 <meta name="description" content="{{ (site.description or '')[:150] }}">
 <style>html{scroll-behavior:auto!important}</style>
-<script>(function(){try{if(localStorage.getItem('lazaro-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+{% if request.endpoint == 'guest_accommodations' %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">{% endif %}
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
 <link rel="stylesheet" href="{{ static_v('theme.css') }}">
 <link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
@@ -37,9 +38,8 @@
 
 <dialog class="modal contact-modal track-modal" id="trackDialog" aria-labelledby="tkTitle">
   <p class="eyebrow">No account needed</p><h3 id="tkTitle">Track your booking</h3>
-  <p class="muted small">Enter your booking reference and the email or number you used when you booked.</p>
   <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
-    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="LZR-261015-AB12" autocomplete="off" style="text-transform:uppercase"></div></div>
+    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
     <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
     <div class="row end wrap mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
   </form>
@@ -57,8 +57,6 @@
   </div>
   <div class="row end"><button class="btn btn-primary" type="button" data-close-dialog>Close</button></div>
 </dialog>
-<footer class="g-footer"><div class="container row between wrap"><span><span id="lzCopy">©</span> {{ site.name }}. Booking requests are subject to resort confirmation.</span>
-  <span>{% if contact.phone %}{{ contact.phone }}{% endif %}{% if contact.phone and contact.email %} · {% endif %}{{ contact.email }}</span></div></footer>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>
 {% block scripts %}{% endblock %}
