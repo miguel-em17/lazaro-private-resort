@@ -1953,6 +1953,22 @@ def maintenance():
                 aid = None
             if assigned and not c.execute('SELECT 1 FROM users WHERE id=? AND active=1', (assigned,)).fetchone():
                 assigned = None
+            # The same open report should not be filed twice. Compare the
+            # meaningful fields with whitespace/case normalised so a resubmit
+            # opens the existing record instead of creating a duplicate.
+            def normal(value):
+                return re.sub(r'\s+', ' ', (value or '').strip()).casefold()
+            duplicate = None
+            for row in c.execute("SELECT id, reference, facility, category, description, accommodation_id "
+                                 "FROM maintenance WHERE status<>'Completed'").fetchall():
+                if (row['category'] == category and row['accommodation_id'] == aid and
+                        normal(row['facility']) == normal(facility) and
+                        normal(row['description']) == normal(desc)):
+                    duplicate = row
+                    break
+            if duplicate:
+                flash(f'This report already exists as {duplicate["reference"]}. Opened the existing report instead.', 'info')
+                return redirect(url_for('maintenance', record=duplicate['id']))
             # Only the checkbox submits a value; the last value wins if a
             # client sends duplicates. An unchecked box means no block.
             block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0

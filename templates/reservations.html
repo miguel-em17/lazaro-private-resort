@@ -6,18 +6,14 @@
 <div class="page-head headless">
   <div><p class="eyebrow">Guest management</p><h1>Reservations &amp; <span class="hl">guest information</span></h1><p class="greeting">Guest, reference, dates, accommodation, status and actions.</p></div>
 </div>
-<section class="card mb-2" aria-label="Payment options">{% include '_pay_through.html' %}</section>
 <section class="card" id="reservations" aria-labelledby="resTitle">
   <div class="card-head">
-    <div class="head-ic"><span class="ic-badge">{{ icon('bed') }}</span><div><h3 id="resTitle">All reservations</h3><p>{{ total }} record{{ '' if total==1 else 's' }}{% if filtered %} match your filters{% endif %}. Open a row to view details, confirm, decline, cancel, check in or check out.</p></div></div>
+    <div class="head-ic"><span class="ic-badge">{{ icon('bed') }}</span><div><h3 id="resTitle">All reservations</h3><p>{{ total }} record{{ '' if total==1 else 's' }}{% if f.q %} match your search{% elif filtered %} match your filters{% endif %}. Open a row to view details, confirm, decline, cancel, check in or check out.</p></div></div>
   </div>
-  <form class="filters" method="get" action="{{ url_for('reservations') }}" id="resFilters">
-    <div class="field wide"><label for="q">Search</label><div class="search-box">{{ icon('search') }}<input class="input" id="q" name="q" value="{{ f.q }}" placeholder="Guest name or booking reference{% if can('guests') %}, phone, email{% endif %}" autocomplete="off"></div></div>
-    <div class="field"><label for="fstatus">Status</label><select class="select" id="fstatus" name="status" data-autosubmit><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.status==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="facc">Accommodation</label><select class="select" id="facc" name="acc" data-autosubmit><option value="">All accommodations</option>{% for a in accs %}<option value="{{ a.id }}" {% if f.acc==a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="ffrom">Check-in from</label><input class="input" type="date" id="ffrom" name="from" value="{{ f['from'] }}"></div>
-    <div class="field"><label for="fto">Check-in to</label><input class="input" type="date" id="fto" name="to" value="{{ f.to }}"></div>
-    <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ icon('search','ic-sm') }} Apply</button>{% if filtered %}<a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('x','ic-sm') }} Clear</a>{% endif %}</div>
+  <form class="filters room-filters res-search" method="get" action="{{ url_for('reservations') }}" id="resFilters">
+    <label class="sr-only" for="q">Search</label>
+    <div class="search-box">{{ icon('search') }}<input class="input" id="q" name="q" value="{{ f.q }}" placeholder="Guest name or booking reference{% if can('guests') %}, phone, email{% endif %}" autocomplete="off"></div>
+    <button class="btn btn-primary" type="submit">Search</button>{% if filtered %}<a class="btn btn-ghost" href="{{ url_for('reservations') }}">Reset</a>{% endif %}
   </form>
   <div class="table-wrap">
     <table class="table" id="reservationTable">
@@ -36,6 +32,6 @@
       </tbody>
     </table>
   </div>
-  {% if total > rows|length %}<p class="hint mt-1">Showing the first {{ rows|length }} of {{ total }} reservations. Use the filters to narrow the list.</p>{% endif %}
+  {% if total > rows|length %}<p class="hint mt-1">Showing the first {{ rows|length }} of {{ total }} reservations. Use the search to narrow the list.</p>{% endif %}
 </section>
 {% endblock %}

@@ -220,20 +220,203 @@
   }, true);
 })();
 
-// Quick-pick amount chips: fill the linked money field, still allow direct typing.
+// Amount suggestions: show only after the linked money field is typed in.
+// They behave like a search: filter as you type, order by how often an amount
+// was picked, then by most recent, and never block typing a custom value.
 (function () {
-  document.addEventListener('click', function (e) {
-    var chip = e.target.closest('[data-amt]');
-    if (!chip) return;
-    var wrap = chip.closest('[data-amt-target]');
-    if (!wrap) return;
+  var KEY = 'lazaro_quickpick_history';
+  var FALLBACK = ['100', '500', '1000', '2000', '5000', '8000'];
+
+  function history() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function remember(value, picked) {
+    if (!/^\d+(\.\d+)?$/.test(value)) return;
+    var data = history(), row = data[value] || { likes: 0, at: 0 };
+    row.likes = (row.likes || 0) + (picked ? 1 : 0);
+    row.at = Date.now();
+    data[value] = row;
+    store(data);
+  }
+  function suggestions(wrap) {
+    var data = history();
+    var list = (wrap.getAttribute('data-amt-values') || '').split(',').filter(Boolean);
+    if (!list.length) list = FALLBACK.slice();
+    Object.keys(data).forEach(function (v) { if (list.indexOf(v) === -1) list.push(v); });
+    return list.map(function (v) {
+      var row = data[v] || { likes: 0, at: 0 };
+      return { value: v, likes: row.likes || 0, at: row.at || 0 };
+    }).sort(function (a, b) {
+      return b.likes - a.likes || b.at - a.at || Number(a.value) - Number(b.value);
+    });
+  }
+  function render(wrap, input) {
+    var list = wrap.querySelector('.amt-presets-list');
+    if (!list) return;
+    var typed = input.value.replace(/[^0-9]/g, '');
+    list.innerHTML = '';
+    suggestions(wrap).forEach(function (item) {
+      if (typed && item.value.indexOf(typed) === -1) return;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('role', 'option');
+      chip.setAttribute('data-amt', item.value);
+      chip.textContent = '₱' + Number(item.value).toLocaleString('en-PH');
+      if (item.likes) chip.title = 'Picked ' + item.likes + ' time' + (item.likes === 1 ? '' : 's');
+      list.appendChild(chip);
+    });
+    wrap.hidden = !list.children.length;
+  }
+  document.querySelectorAll('[data-amt-target]').forEach(function (wrap) {
     var input = document.getElementById(wrap.getAttribute('data-amt-target'));
     if (!input) return;
-    input.value = chip.getAttribute('data-amt');
-    wrap.querySelectorAll('[data-amt]').forEach(function (b) { b.classList.toggle('on', b === chip); });
+    var picked = false;
+    wrap.hidden = true;
+    input.addEventListener('input', function () { render(wrap, input); });
+    input.addEventListener('change', function () {
+      if (picked) { picked = false; return; }
+      if (input.value.trim()) { remember(input.value.trim(), false); render(wrap, input); }
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') wrap.hidden = true;
+    });
+    input.addEventListener('blur', function () {
+      setTimeout(function () { wrap.hidden = true; }, 140);
+    });
+    wrap.addEventListener('mousedown', function (e) {
+      if (e.target.closest('[data-amt]')) e.preventDefault();
+    });
+    wrap.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-amt]');
+      if (!chip) return;
+      var value = chip.getAttribute('data-amt');
+      input.value = value;
+      remember(value, true);
+      picked = true;
+      render(wrap, input);
+      ['input', 'change'].forEach(function (type) {
+        if (typeof Event === 'function') input.dispatchEvent(new Event(type, { bubbles: true }));
+      });
+      input.focus();
+    });
+  });
+})();
+
+// The same search-like treatment for every other quick-pick: maintenance
+// searches, rates, description starters, amenities and guest group sizes.
+(function () {
+  var KEY = 'lazaro_quickpick_history';
+
+  function history() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function remember(value, picked) {
+    if (!value) return;
+    var data = history(), row = data[value] || { likes: 0, at: 0 };
+    row.likes = (row.likes || 0) + (picked ? 1 : 0);
+    row.at = Date.now();
+    data[value] = row;
+    store(data);
+  }
+  function items(wrap) {
+    var values = (wrap.getAttribute('data-suggest-values') || '').split('|').filter(Boolean);
+    var labels = (wrap.getAttribute('data-suggest-labels') || '').split('|');
+    var data = history();
+    return values.map(function (v, i) {
+      var row = data[v] || { likes: 0, at: 0 };
+      return { value: v, label: labels[i] || v, likes: row.likes || 0, at: row.at || 0 };
+    }).sort(function (a, b) {
+      return b.likes - a.likes || b.at - a.at || a.label.localeCompare(b.label);
+    });
+  }
+  function render(wrap, input) {
+    var list = wrap.querySelector('.amt-presets-list');
+    if (!list) return;
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    var typed = input.value.trim().toLowerCase();
+    var chosen = mode === 'toggle'
+      ? input.value.split(',').map(function (s) { return s.trim().toLowerCase(); }) : [];
+    list.innerHTML = '';
+    items(wrap).forEach(function (item) {
+      if (typed && item.label.toLowerCase().indexOf(typed) === -1 &&
+          item.value.toLowerCase().indexOf(typed) === -1) return;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip-btn';
+      chip.setAttribute('role', 'option');
+      chip.setAttribute('data-suggest-value', item.value);
+      chip.textContent = item.label;
+      if (item.likes) chip.title = 'Picked ' + item.likes + ' time' + (item.likes === 1 ? '' : 's');
+      if (mode === 'toggle') chip.setAttribute('aria-pressed',
+        chosen.indexOf(item.value.toLowerCase()) >= 0 ? 'true' : 'false');
+      if (mode === 'size' && input.max && Number(item.value) > Number(input.max)) {
+        chip.disabled = true;
+        chip.setAttribute('aria-disabled', 'true');
+      }
+      list.appendChild(chip);
+    });
+    wrap.hidden = !list.children.length;
+  }
+  function apply(wrap, input, value) {
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    if (mode === 'submit') {
+      input.value = value;
+      var form = input.closest('form');
+      if (form) form.submit();
+      return;
+    }
+    if (mode === 'append') {
+      var current = input.value.trim();
+      input.value = current ? current + (/\.$/.test(current) ? ' ' : ', ') + value : value;
+    } else if (mode === 'toggle') {
+      var list = input.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      var at = -1;
+      list.forEach(function (x, i) { if (x.toLowerCase() === value.toLowerCase()) at = i; });
+      if (at >= 0) list.splice(at, 1); else list.push(value);
+      input.value = list.join(', ');
+    } else {
+      input.value = value;
+    }
     ['input', 'change'].forEach(function (type) {
       if (typeof Event === 'function') input.dispatchEvent(new Event(type, { bubbles: true }));
     });
     input.focus();
+  }
+  document.querySelectorAll('[data-suggest-target]').forEach(function (wrap) {
+    var input = document.getElementById(wrap.getAttribute('data-suggest-target'));
+    if (!input) return;
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    var picked = false;
+    wrap.hidden = true;
+    input.addEventListener('input', function () { render(wrap, input); });
+    input.addEventListener('change', function () {
+      if (picked) { picked = false; return; }
+      if (mode === 'toggle') return;
+      if (input.value.trim()) { remember(input.value.trim(), false); render(wrap, input); }
+    });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') wrap.hidden = true; });
+    input.addEventListener('blur', function () {
+      setTimeout(function () { wrap.hidden = true; }, 140);
+    });
+    wrap.addEventListener('mousedown', function (e) {
+      if (e.target.closest('[data-suggest-value]')) e.preventDefault();
+    });
+    wrap.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-suggest-value]');
+      if (!chip || chip.disabled) return;
+      var value = chip.getAttribute('data-suggest-value');
+      remember(value, true);
+      picked = true;
+      apply(wrap, input, value);
+      render(wrap, input);
+    });
   });
 })();

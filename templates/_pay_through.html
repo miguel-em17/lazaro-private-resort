@@ -1,13 +1,9 @@
 {% set po = pay_options|default({}) %}
 <div class="pay-through">
   <p class="label mb-1">Pay through:</p>
-  <ul class="pay-option-list small mb-1">
-    <li><b>Cash</b> <span class="muted">— pay at the resort after your booking is confirmed.</span></li>
-    {% if po.bank_account_number %}<li><b>Bank transfer</b> — {% if po.bank_name %}{{ po.bank_name }} · {% endif %}Account no. <b>{{ po.bank_account_number }}</b></li>{% endif %}
-    {% if po.payment_qr %}<li><b>Bank QR</b> — scan this code:<img class="pay-qr" src="{{ static_v('uploads/' + po.payment_qr) }}" alt="Bank payment QR code" loading="lazy"></li>{% endif %}
-    {% if po.gcash_number %}<li><b>GCash</b> — {{ po.gcash_number }}</li>{% endif %}
-    {% if not po.has_configured_details %}<li class="muted">Bank, QR and e-wallet details will be posted here once the Owner configures them.</li>{% endif %}
-  </ul>
-  {% if site.payment_instructions %}<p class="small muted mb-0">{{ site.payment_instructions }}</p>
-  {% else %}<p class="small muted mb-0">Please do not send payment until the resort confirms your booking.</p>{% endif %}
+  <p class="small mb-1"><b>Cash</b> at the resort, bank transfer, or e-wallet such as GCash. Please do not send payment until the resort confirms your booking.</p>
+  {% if po.bank_account_number %}<p class="small mb-1">Bank transfer: {% if po.bank_name %}{{ po.bank_name }} · {% endif %}Account no. <b>{{ po.bank_account_number }}</b></p>{% endif %}
+  {% if po.gcash_number %}<p class="small mb-1">GCash: <b>{{ po.gcash_number }}</b></p>{% endif %}
+  {% if po.payment_qr %}<p class="small mb-1">Scan the resort payment QR below to pay:</p><img class="pay-qr" src="{{ static_v('uploads/' + po.payment_qr) }}" alt="Resort payment QR code" loading="lazy">{% endif %}
+  {% if site.payment_instructions %}<p class="small muted mb-0">{{ site.payment_instructions }}</p>{% endif %}
 </div>

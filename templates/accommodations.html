@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% from '_macros.html' import icon, badge, amount_presets %}
+{% extends 'base.html' %}{% from '_macros.html' import icon, badge %}
 {% block title %}Rooms & Cottages{% endblock %}{% block crumb %}Rooms &amp; Cottages{% endblock %}
 {% block content %}
 <div class="page-head headless"><div><p class="eyebrow">Resort inventory</p><h1>Rooms &amp; cottages</h1><p>Manage accommodations, rates, capacity, packages and availability shown to guests.</p></div></div>
@@ -10,36 +10,37 @@
       <div class="form-grid cols-4">
         <div class="field"><label for="akind">Type</label><select class="select" id="akind" name="kind">{% for k in kinds %}<option {% if edit and edit.kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
         <div class="field"><label for="acap">Max guests (0 = no limit) *</label><input class="input" id="acap" type="number" min="0" max="{{ max_guests }}" name="capacity" required value="{{ edit.capacity if edit else 1 }}"><span class="hint">Use 0 for the whole resort — guests will see “No guest limit”. Highest accepted value: {{ max_guests }}.</span></div>
-        <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="100" placeholder="e.g. 2,500" name="price" required value="{{ edit.price if edit else 0 }}">{{ amount_presets('aprice') }}</div>
+        <div class="field"><label for="aprice">Rate (₱) *</label><input class="input" id="aprice" type="number" min="0" step="100" placeholder="e.g. 2,500" name="price" required value="{{ edit.price if edit else 0 }}">
+          <div class="amt-presets" data-suggest-target="aprice" data-suggest-apply="set"
+               data-suggest-values="100|500|1000|2000|5000|8000|10000|18000|20000"
+               data-suggest-labels="₱100|₱500|₱1,000|₱2,000|₱5,000|₱8,000|₱10,000|₱18,000|₱20,000" hidden>
+            <span class="amt-presets-label">Suggestions:</span>
+            <div class="amt-presets-list" role="listbox" aria-label="Suggested rates"></div>
+          </div>
+          <p class="hint">Type a rate to see suggestions, ordered by the ones you use most. You can still enter a custom rate.</p>
+        </div>
         <div class="field"><label for="aunit">Charge the rate…</label><select class="select" id="aunit" name="price_unit">{% set cur = edit.price_unit if edit else 'per booking' %}{% set why = {'per booking':'one flat price for the whole stay','per night':'× number of nights','per person':'× number of guests','per person per night':'× guests × nights'} %}{% for u in PRICE_UNITS %}<option value="{{ u }}" {% if cur==u %}selected{% endif %}>{{ u|capitalize }} — {{ why[u] }}</option>{% endfor %}{% if cur not in PRICE_UNITS %}<option selected>{{ cur }}</option>{% endif %}</select></div>
         <div class="field"><label for="astat">Availability</label><select class="select" id="astat" name="status">{% for s in ['Available','Unavailable','Maintenance'] %}<option {% if edit and edit.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
         <div class="field"><label for="aimg">Main photo (JPG/PNG/WEBP)</label><input class="input" id="aimg" type="file" name="image" accept="image/png,image/jpeg,image/webp"></div>
         <div class="field"><label for="agal">More photos (guests see these on the room page)</label><input class="input" id="agal" type="file" name="gallery" multiple accept="image/png,image/jpeg,image/webp"></div>
       </div>
-      <div class="field"><label>Quick rates</label>
-        <div class="chips" aria-label="Suggested rates">
-          <button class="chip-btn" type="button" data-rate="8000">₱8,000</button>
-          <button class="chip-btn" type="button" data-rate="10000">₱10,000</button>
-          <button class="chip-btn" type="button" data-rate="18000">₱18,000</button>
-          <button class="chip-btn" type="button" data-rate="20000">₱20,000</button>
-        </div>
-        <p class="hint">Pick a suggested rate or type a custom amount in the Rate field above.</p>
-      </div>
       <div class="field"><label for="adesc">Description</label><textarea class="input" id="adesc" name="description" rows="3" maxlength="1000">{{ edit.description if edit else '' }}</textarea>
-        <div class="chips" aria-label="Optional description starters">
-          <button class="chip-btn" type="button" data-desc-starter="A comfortable, private space for families and small groups.">Family-friendly</button>
-          <button class="chip-btn" type="button" data-desc-starter="Perfect for barkada stays and weekend getaways.">Barkada getaway</button>
-          <button class="chip-btn" type="button" data-desc-starter="Surrounded by the resort's garden and cool native trees.">Garden view</button>
-          <button class="chip-btn" type="button" data-desc-starter="Just a short walk from the swimming pool and clubhouse.">Near the pool</button>
+        <div class="amt-presets" data-suggest-target="adesc" data-suggest-apply="append"
+             data-suggest-values="A comfortable, private space for families and small groups.|Perfect for barkada stays and weekend getaways.|Surrounded by the resort's garden and cool native trees.|Just a short walk from the swimming pool and clubhouse."
+             data-suggest-labels="Family-friendly|Barkada getaway|Garden view|Near the pool" hidden>
+          <span class="amt-presets-label">Suggestions:</span>
+          <div class="amt-presets-list" role="listbox" aria-label="Optional description starters"></div>
         </div>
-        <p class="hint">Starters are optional. Add one, then edit the text freely.</p>
+        <p class="hint">Type to see optional starters. Add one, then edit the text freely.</p>
       </div>
       <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="4" maxlength="1000">{{ edit.amenities if edit else '' }}</textarea>
-        <div class="chips" aria-label="Common resort amenities">
-          {% set chip_labels = ['Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Karaoke', 'Billiard Table', 'Table Tennis', 'Free Wi-Fi', 'Kubo', 'Tables & Chairs', 'Barbeque Griller', 'Water Dispenser - 1 Gallon', 'Clean Bathroom', '2 family rooms - 20pax AC', 'Kubo - no aircon', '2 CR', 'Towel not included', 'Veranda - with table & chairs', 'Living room', 'Dining Area', 'Refrigerator', 'Microwave', 'Rice cooker', 'Cookwares', 'Formal kitchen - induction stove', 'Dirty Kitchen'] %}
-          {% for value in chip_labels|sort %}<button class="chip-btn" type="button" data-amenity="{{ value }}">{{ value }}</button>{% endfor %}
+        {% set chip_labels = ['Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Karaoke', 'Billiard Table', 'Table Tennis', 'Free Wi-Fi', 'Kubo', 'Tables & Chairs', 'Barbeque Griller', 'Water Dispenser - 1 Gallon', 'Clean Bathroom', '2 family rooms - 20pax AC', 'Kubo - no aircon', '2 CR', 'Towel not included', 'Veranda - with table & chairs', 'Living room', 'Dining Area', 'Refrigerator', 'Microwave', 'Rice cooker', 'Cookwares', 'Formal kitchen - induction stove', 'Dirty Kitchen'] %}
+        <div class="amt-presets" data-suggest-target="aam" data-suggest-apply="toggle"
+             data-suggest-values="{{ chip_labels|sort|join('|') }}" hidden>
+          <span class="amt-presets-label">Suggestions:</span>
+          <div class="amt-presets-list" role="listbox" aria-label="Common resort amenities"></div>
         </div>
-        <p class="hint">Click to add or remove a tag. The full comma-separated list is saved and shown to guests.</p>
+        <p class="hint">Type to find a tag, then click to add or remove it. The full comma-separated list is saved and shown to guests.</p>
       </div>
       <label class="check"><input type="checkbox" name="active" {% if not edit or edit.active %}checked{% endif %}> Active and shown on the guest website</label>
       <p class="hint">Example: a ₱2,500 rate set to <b>per night</b> and booked for 2 nights = ₱5,000. Choose <b>per booking</b> for a flat price (day-use, events), <b>per person</b> for entrance-style rates.</p>
@@ -62,46 +63,4 @@
     <p class="hint">Capacity 0 means no guest limit. Amenities shown here are the exact list guests see on the room page.</p>
   </section>
 </div>
-<script>
-(function () {
-  var price = document.getElementById('aprice');
-  document.querySelectorAll('[data-rate]').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      if (!price) return;
-      price.value = chip.getAttribute('data-rate');
-      price.focus();
-    });
-  });
-
-  var desc = document.getElementById('adesc');
-  document.querySelectorAll('[data-desc-starter]').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      if (!desc) return;
-      var starter = chip.getAttribute('data-desc-starter'), current = desc.value.trim();
-      desc.value = current ? current + (/\.$/.test(current) ? ' ' : '. ') + starter : starter;
-      desc.focus();
-    });
-  });
-
-  var amenities = document.getElementById('aam');
-  function parts() { return amenities.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); }
-  function sync() {
-    document.querySelectorAll('[data-amenity]').forEach(function (chip) {
-      var value = chip.getAttribute('data-amenity').toLowerCase();
-      chip.setAttribute('aria-pressed', parts().some(function (x) { return x.toLowerCase() === value; }) ? 'true' : 'false');
-    });
-  }
-  document.querySelectorAll('[data-amenity]').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      if (!amenities) return;
-      var value = chip.getAttribute('data-amenity'), list = parts(), at = -1;
-      list.forEach(function (x, i) { if (x.toLowerCase() === value.toLowerCase()) at = i; });
-      if (at >= 0) list.splice(at, 1); else list.push(value);
-      amenities.value = list.join(', ');
-      sync();
-    });
-  });
-  if (amenities) sync();
-})();
-</script>
 {% endblock %}

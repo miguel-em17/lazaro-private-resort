@@ -267,6 +267,13 @@ check('8. Day-use visits do not consume room-nights', lz.occupancy(conn, date.fr
 r = post(owner, '/maintenance', {'facility': 'Pool pump', 'accommodation_id': str(VILLA), 'category': 'Pool', 'priority': 'High', 'description': 'Noisy motor', 'block': 'yes'})
 mid = conn.execute('SELECT id FROM maintenance ORDER BY id DESC LIMIT 1').fetchone()[0]
 check('9. Maintenance record created', conn.execute('SELECT status FROM maintenance WHERE id=?', (mid,)).fetchone()[0] == 'Pending')
+before_dup = conn.execute('SELECT COUNT(*) FROM maintenance').fetchone()[0]
+r_dup = post(owner, '/maintenance', {'facility': '  Pool   pump ', 'accommodation_id': str(VILLA), 'category': 'Pool', 'priority': 'High', 'description': ' Noisy  motor ', 'block': 'yes'})
+after_dup = conn.execute('SELECT COUNT(*) FROM maintenance').fetchone()[0]
+check('9. Same maintenance report is not created twice',
+      after_dup == before_dup and r_dup.status_code == 302 and
+      f'/maintenance?record={mid}' in r_dup.headers.get('Location', ''),
+      (before_dup, after_dup, r_dup.status_code, r_dup.headers.get('Location')))
 check('9. Accommodation auto-marked unavailable', conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Maintenance')
 r = post(guest, '/book', booking(name='Zed', email='zed@example.com', phone='09211112222', checkin=D(30), checkout=D(31)))
 check('9. Guests cannot book accommodation under maintenance', r.status_code == 422)
@@ -348,13 +355,16 @@ check('10. Owner-configurable payment details are saved', profile_post.status_co
       resort_saved['bank_name'] == 'Test Bank' and resort_saved['bank_account_number'] == '1234567890' and
       resort_saved['gcash_number'] == '09171234567' and resort_saved['payment_qr'] == 'test-payment-qr.png', tuple(resort_saved))
 res_page = owner.get('/reservations').get_data(as_text=True)
-check('10. Reservations shows Pay through with bank, QR, GCash and Cash',
-      'Pay through:' in res_page and 'Test Bank' in res_page and '1234567890' in res_page and
-      '09171234567' in res_page and 'uploads/test-payment-qr.png' in res_page and '<b>Cash</b>' in res_page)
+owner_detail_page = owner.get('/reservation/%d' % rid4).get_data(as_text=True)
+check('10. Pay-through options stay out of the owner portal',
+      all(all(text not in page for text in ('Pay through:', 'Test Bank', '1234567890',
+                                            'uploads/test-payment-qr.png', '<b>Cash</b>'))
+          for page in (res_page, owner_detail_page)))
 conf_page = guest.get('/booking/' + ref).get_data(as_text=True)
-check('10. Guest confirmation shows the same pay-through options',
+check('10. Guest confirmation keeps simple pay-through text and the resort QR',
       'Pay through:' in conf_page and '1234567890' in conf_page and '09171234567' in conf_page and
-      'uploads/test-payment-qr.png' in conf_page and '<b>Cash</b>' in conf_page)
+      'uploads/test-payment-qr.png' in conf_page and '<b>Cash</b>' in conf_page and
+      'e-wallet such as GCash' in conf_page)
 captured_mail = []
 original_booking_email = lz.send_email
 try:

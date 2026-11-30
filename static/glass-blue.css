@@ -720,6 +720,18 @@ html body.admin .page-content .hist-tabbar {
   border-radius: 0 !important; box-shadow: none !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
+/* History hub: two equal halves, centred as one clean tab bar. */
+html body.admin .page-content .hist-tabbar {
+  width: min(560px, 100%) !important;
+  margin: 0 auto 12px !important;
+  flex-wrap: nowrap !important;
+}
+html body.admin .page-content .hist-tab {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  text-align: center !important;
+  justify-content: center !important;
+}
 html body.admin .page-content .pay-tab,
 html body.admin .page-content .hist-tab {
   background: none !important; border: 0 !important;
@@ -1214,7 +1226,7 @@ html dialog.modal.analytics-detail {
 }
 
 /* Breathing room: no text or number should touch a hairline border. */
-html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 14px !important; }
+html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 16px !important; }
 html body.guest .gcal .cal-day,
 html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 6px 5px !important; }
 html body.admin .page-content .booking-cal .cal-dow { padding: 8px 6px !important; }
@@ -1392,16 +1404,18 @@ html.home-fixed body.guest .hero-inner {
 html.home-fixed body.guest .hero-inner .hero-card {
   max-width: 680px;
   text-align: center !important;
-  background: linear-gradient(135deg, rgba(9, 35, 56, .42), rgba(9, 35, 56, .24)) !important;
-  border: 0 !important;
-  border-radius: 22px !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
-  backdrop-filter: blur(6px) saturate(120%) !important;
-  padding: 18px 22px !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .26), rgba(9, 35, 56, .42) 38%, rgba(9, 35, 56, .28)) !important;
+  border: 1px solid rgba(255, 255, 255, .32) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 18px 40px -30px rgba(0, 24, 44, .78),
+              inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+  padding: 22px 26px !important;
 }
 html.home-fixed[data-theme="dark"] body.guest .hero-inner .hero-card {
-  background: linear-gradient(135deg, rgba(7, 24, 38, .58), rgba(7, 24, 38, .38)) !important;
+  background: linear-gradient(135deg, rgba(112, 158, 190, .20), rgba(7, 24, 38, .62) 40%, rgba(7, 24, 38, .44)) !important;
+  border-color: rgba(160, 205, 232, .28) !important;
 }
 html.home-fixed body.guest .hero .hero-brand { margin: 0 0 10px !important; line-height: 1; }
 html.home-fixed body.guest .hero .hero-logo {
@@ -1427,78 +1441,117 @@ html.home-fixed body.guest .hero-card .quick-plan {
 }
 html.home-fixed body.guest .hero-card .qp-suggest { text-align: center !important; }
 
-/* Compact rectangle menu: centered links, theme toggle at the far right. */
-html.home-fixed body.guest .g-nav {
-  position: fixed !important;
-  top: 12px !important;
-  left: 50% !important;
-  right: auto !important;
-  transform: translateX(-50%) !important;
-  z-index: 80 !important;
-  width: min(820px, calc(100vw - 24px)) !important;
-  display: grid !important;
-  grid-template-columns: 36px minmax(0, 1fr) 36px !important;
-  align-items: center !important;
-  gap: 4px !important;
-  padding: 7px 10px !important;
-  border: 0 !important;
-  border-radius: 12px !important;
-  background: rgba(9, 35, 56, .28) !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
-  backdrop-filter: blur(6px) saturate(120%) !important;
-}
+/* Guest navigation: one borderless, container-free menu on every page.
+   Links stay centered like the dashboard; the theme toggle is pinned to the
+   far right, outside the menu. No table, no blur, no stacked borders. */
+html body.guest .g-nav,
+html.home-fixed body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav,
 html.home-fixed[data-theme="dark"] body.guest .g-nav {
-  background: rgba(7, 24, 38, .48) !important;
-  border: 0 !important;
-}
-html.home-fixed body.guest .g-nav .brand {
-  display: block !important;
-  visibility: hidden !important;
-  width: 36px !important;
-  height: 36px !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-}
-html.home-fixed body.guest .g-nav .g-links {
-  grid-column: 2;
-  width: 100% !important;
-  min-width: 0;
-  justify-self: center !important;
-  justify-content: center !important;
-  flex-wrap: nowrap !important;
-  gap: 2px !important;
-}
-html.home-fixed body.guest .g-nav .g-links a:not(.btn) {
-  min-height: 0 !important;
+  position: fixed !important;
+  top: 18px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 90 !important;
+  width: max-content !important;
   height: auto !important;
-  padding: 4px 9px !important;
-  color: #fff !important;
-  font-size: .74rem !important;
-  line-height: 1.2 !important;
+  min-height: 0 !important;
+  max-width: calc(100vw - 120px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html:not(.home-fixed) body.guest { padding-top: 92px !important; }
+html body.guest .g-nav .brand { display: none !important; }
+html body.guest .g-nav .g-links {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body.guest .g-nav .g-links a:not(.btn) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 8px 16px !important;
+  color: var(--neu-ink) !important;
+  font-size: .84rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
   white-space: nowrap !important;
-  background: rgba(255, 255, 255, .10) !important;
+  background: var(--neu-base) !important;
   border: 0 !important;
-  border-radius: 6px !important;
-  text-shadow: 0 1px 6px rgba(0, 24, 44, .45) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-raised) !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-html.home-fixed body.guest .g-nav .g-links a.active {
-  background: rgba(154, 215, 255, .20) !important;
+html[data-theme="dark"] body.guest .g-nav .g-links a:not(.btn) {
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+}
+html body.guest .g-nav .g-links a.active,
+html[data-theme="dark"] body.guest .g-nav .g-links a.active {
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
   border: 0 !important;
+  box-shadow: var(--neu-inset) !important;
 }
-html.home-fixed body.guest .g-nav .g-theme {
-  grid-column: 3;
-  justify-self: end;
-  color: #fff !important;
+html body.guest .g-nav .g-theme {
+  position: fixed !important;
+  top: 14px !important;
+  right: clamp(8px, 2vw, 16px) !important;
+  left: auto !important;
+  z-index: 95 !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--neu-ink) !important;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
+  html:not(.home-fixed) body.guest { padding-top: 124px !important; }
+  html body.guest .g-nav,
   html.home-fixed body.guest .g-nav {
-    top: 8px !important;
-    width: calc(100vw - 16px) !important;
-    grid-template-columns: 0 minmax(0, 1fr) 34px !important;
+    top: 12px !important;
+    max-width: calc(100vw - 96px) !important;
   }
-  html.home-fixed body.guest .g-nav .brand { display: none !important; }
-  html.home-fixed body.guest .g-nav .g-links a:not(.btn) { padding: 4px 6px !important; font-size: .68rem !important; }
+  html body.guest .g-nav .g-links { gap: 4px !important; }
+  html body.guest .g-nav .g-links a:not(.btn) {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 6px 10px !important;
+    font-size: .72rem !important;
+  }
+  html body.guest .g-nav .g-theme {
+    top: 10px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+  }
 }
 html.home-fixed body.guest .g-footer { display: none !important; }
 html.home-fixed body.guest dialog.availability-modal {
@@ -1589,17 +1642,17 @@ html.home-fixed body.guest dialog.availability-modal .day-opt { padding: 7px 9px
    ========================================================================== */
 html body.neu-auth {
   --neu-base: #dceefa;
-  --neu-dark: rgba(132, 160, 180, .55);
-  --neu-light: rgba(255, 255, 255, .95);
+  --neu-dark: rgba(132, 160, 180, .42);
+  --neu-light: rgba(255, 255, 255, .52);
   --neu-ink: #16394f;
   --neu-muted: #6b879b;
   --neu-primary: #1877ad;
-  --neu-inset: inset 4px 4px 9px rgba(132, 160, 180, .55),
-               inset -4px -4px 9px rgba(255, 255, 255, .95);
-  --neu-raised: 7px 7px 16px rgba(132, 160, 180, .55),
-                -7px -7px 16px rgba(255, 255, 255, .95);
-  --neu-small: 3px 3px 7px rgba(132, 160, 180, .38),
-               -3px -3px 7px rgba(255, 255, 255, .85);
+  --neu-inset: inset 3px 3px 8px rgba(132, 160, 180, .42),
+               inset -3px -3px 8px rgba(255, 255, 255, .52);
+  --neu-raised: 5px 5px 12px rgba(132, 160, 180, .42),
+                -5px -5px 12px rgba(255, 255, 255, .52);
+  --neu-small: 2px 2px 6px rgba(132, 160, 180, .30),
+               -2px -2px 6px rgba(255, 255, 255, .45);
   background: linear-gradient(rgba(214, 236, 250, .72), rgba(214, 236, 250, .72)),
               url('resort-hero.jpg') center / cover no-repeat fixed !important;
   color: var(--neu-ink) !important;
@@ -1720,137 +1773,714 @@ html body.neu-auth .alert {
 html body.neu-auth .auth-foot a { color: var(--neu-primary) !important; }
 
 /* ==========================================================================
-   Glass buttons - the same translucent surface on every button in the app.
-   One hairline border, a soft lift on hover and a pressed inset on click.
+   Neumorphic buttons - every button in the app uses the same soft surface.
+   No borders, no glass blur: paired light/dark shadows at rest, a deeper
+   raised shadow on hover, and an inset well when pressed or selected.
    ========================================================================== */
-html .btn, html .icon-btn, html .cal-btn, html .sb-toggle, html .chip-btn,
-html .g-nav .icon-btn, html body.neu-auth .btn-primary, html body.neu-auth .icon-btn {
-  background-color: rgba(255, 255, 255, .26) !important;
+html {
+  --neu-base: #dceefa;
+  --neu-dark: rgba(132, 160, 180, .42);
+  --neu-light: rgba(255, 255, 255, .52);
+  --neu-ink: #16394f;
+  --neu-muted: #6b879b;
+  --neu-primary: #1877ad;
+  --neu-danger: #b83b32;
+  --neu-ok: #1f8a4c;
+  --neu-inset: inset 3px 3px 8px rgba(132, 160, 180, .42),
+               inset -3px -3px 8px rgba(255, 255, 255, .52);
+  --neu-raised: 5px 5px 12px rgba(132, 160, 180, .42),
+                -5px -5px 12px rgba(255, 255, 255, .52);
+  --neu-small: 2px 2px 6px rgba(132, 160, 180, .30),
+               -2px -2px 6px rgba(255, 255, 255, .45);
+}
+html[data-theme="dark"] {
+  --neu-base: #1b3a55;
+  --neu-dark: rgba(3, 12, 21, .62);
+  --neu-light: rgba(112, 158, 190, .16);
+  --neu-ink: #e7f0f6;
+  --neu-muted: #9bb7c9;
+  --neu-primary: #8ccbef;
+  --neu-danger: #ff9b8f;
+  --neu-ok: #8fd6a6;
+  --neu-inset: inset 4px 4px 9px rgba(3, 12, 21, .62),
+               inset -4px -4px 9px rgba(112, 158, 190, .16);
+  --neu-raised: 7px 7px 16px rgba(3, 12, 21, .62),
+                -7px -7px 16px rgba(112, 158, 190, .16);
+  --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
+               -3px -3px 7px rgba(112, 158, 190, .14);
+}
+
+html button, html .btn, html .icon-btn, html .cal-btn, html .sb-toggle,
+html .chip-btn, html .g-nav .g-links a:not(.btn), html .pay-tab,
+html .hist-tab, html .analytics-tile, html .day-opt, html .qp-step,
+html .hero-dot, html .rd-nav, html .np-mark,
+html .g-nav .icon-btn, html .g-nav .g-theme,
+html[data-theme="dark"] .g-nav .icon-btn, html[data-theme="dark"] .g-nav .g-theme,
+html body.guest .gcal .cal-day,
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day,
+html body.admin .page-content .booking-cal .cal-day,
+html.home-fixed body.guest dialog.availability-modal .day-opt {
+  background: var(--neu-base) !important;
   background-image: none !important;
-  color: var(--ui2-text) !important;
-  border: 1px solid rgba(255, 255, 255, .52) !important;
-  border-radius: 11px !important;
-  box-shadow: 0 8px 20px -12px rgba(14, 92, 138, .50),
-              inset 0 1px 0 rgba(255, 255, 255, .72) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
-  backdrop-filter: blur(10px) saturate(140%) !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-small) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-html[data-theme="dark"] .btn, html[data-theme="dark"] .icon-btn,
-html[data-theme="dark"] .cal-btn, html[data-theme="dark"] .sb-toggle,
-html[data-theme="dark"] .chip-btn, html[data-theme="dark"] .g-nav .icon-btn,
-html[data-theme="dark"] body.neu-auth .btn-primary, html[data-theme="dark"] body.neu-auth .icon-btn {
-  background-color: rgba(11, 32, 54, .46) !important;
-  border-color: rgba(146, 196, 226, .30) !important;
-  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .65),
-              inset 0 1px 0 rgba(190, 224, 246, .14) !important;
+html .btn, html .btn-primary, html .btn-ghost, html .btn-danger,
+html .btn-ok, html .pay-tab, html .hist-tab, html .analytics-tile,
+html .g-nav .g-links a:not(.btn), html .qp-step, html .rd-nav,
+html .np-mark {
+  box-shadow: var(--neu-raised) !important;
 }
-html .btn-primary, html .sb-toggle,
-html body.neu-auth .btn-primary {
-  background-color: rgba(24, 119, 173, .58) !important;
-  border-color: rgba(255, 255, 255, .55) !important;
-  color: #fff !important;
+html .btn-primary,
+html .g-nav .g-links a.active,
+html .pay-tab.active, html .hist-tab.active {
+  color: var(--neu-primary) !important;
 }
-html[data-theme="dark"] .btn-primary, html[data-theme="dark"] .sb-toggle,
-html[data-theme="dark"] body.neu-auth .btn-primary {
-  background-color: rgba(99, 188, 233, .32) !important;
-  color: #eaf6fd !important;
+html .btn-danger { color: var(--neu-danger) !important; }
+html .btn-ok { color: var(--neu-ok) !important; }
+html .btn-ghost { color: var(--neu-ink) !important; }
+html .btn:disabled, html button:disabled {
+  opacity: .45 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
 }
-html .btn:hover, html .icon-btn:hover, html .cal-btn:hover:not(:disabled),
-html .sb-toggle:hover, html .chip-btn:hover, html .g-nav .icon-btn:hover,
-html body.neu-auth .btn-primary:hover, html body.neu-auth .icon-btn:hover {
-  background-color: rgba(255, 255, 255, .40) !important;
-  box-shadow: 0 12px 24px -12px rgba(14, 92, 138, .55),
-              inset 0 1px 0 rgba(255, 255, 255, .82) !important;
-  transform: translateY(-1px) !important;
+html button:hover:not(:disabled), html .btn:hover, html .icon-btn:hover,
+html .cal-btn:hover:not(:disabled), html .sb-toggle:hover, html .chip-btn:hover,
+html .g-nav .g-links a:not(.btn):hover, html .pay-tab:hover, html .hist-tab:hover,
+html .analytics-tile:hover, html .day-opt:hover, html .qp-step:hover:not(:disabled),
+html .hero-dot:hover, html .rd-nav:hover, html .np-mark:hover,
+html .g-nav .icon-btn:hover, html[data-theme="dark"] .g-nav .icon-btn:hover,
+html body.guest .gcal .cal-day:hover:not(.out):not(.blocked),
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day:hover:not(.out):not(.blocked),
+html body.admin .page-content .booking-cal .cal-day:hover:not(.out):not(.blocked) {
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-raised) !important;
+  transform: none !important;
 }
-html .btn-primary:hover, html .sb-toggle:hover,
-html body.neu-auth .btn-primary:hover {
-  background-color: rgba(24, 119, 173, .70) !important;
-  color: #fff !important;
+html button:active:not(:disabled), html .btn:active, html .icon-btn:active,
+html .cal-btn:active:not(:disabled), html .sb-toggle:active, html .chip-btn:active,
+html .g-nav .g-links a:not(.btn):active, html .pay-tab:active,
+html .hist-tab:active, html .analytics-tile:active, html .day-opt:active,
+html .qp-step:active:not(:disabled), html .hero-dot:active,
+html .rd-nav:active, html .np-mark:active,
+html .g-nav .icon-btn:active, html[data-theme="dark"] .g-nav .icon-btn:active,
+html body.guest .gcal .cal-day:active,
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day:active,
+html body.admin .page-content .booking-cal .cal-day:active {
+  box-shadow: var(--neu-inset) !important;
+  transform: translateY(1px) !important;
 }
-html[data-theme="dark"] .btn:hover, html[data-theme="dark"] .icon-btn:hover,
-html[data-theme="dark"] .cal-btn:hover:not(:disabled), html[data-theme="dark"] .sb-toggle:hover,
-html[data-theme="dark"] .chip-btn:hover, html[data-theme="dark"] .g-nav .icon-btn:hover,
-html[data-theme="dark"] body.neu-auth .btn-primary:hover, html[data-theme="dark"] body.neu-auth .icon-btn:hover {
-  background-color: rgba(99, 188, 233, .22) !important;
-  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, .70),
-              inset 0 1px 0 rgba(190, 224, 246, .18) !important;
+html .cal-day, html .day-opt,
+html body.guest .gcal .cal-day,
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day,
+html body.admin .page-content .booking-cal .cal-day {
+  box-shadow: var(--neu-small) !important;
 }
-html[data-theme="dark"] .btn-primary:hover, html[data-theme="dark"] .sb-toggle:hover,
-html[data-theme="dark"] body.neu-auth .btn-primary:hover {
-  background-color: rgba(99, 188, 233, .42) !important;
-  color: #eaf6fd !important;
+html .cal-day.selected, html .day-opt.active,
+html body.guest .gcal .cal-day.selected,
+html.home-fixed body.guest dialog.availability-modal .gcal .cal-day.selected,
+html body.admin .page-content .booking-cal .cal-day.selected {
+  box-shadow: var(--neu-inset), inset 0 -2px 0 var(--neu-primary) !important;
+  color: var(--neu-primary) !important;
 }
-html .btn:active, html .icon-btn:active, html .cal-btn:active,
-html .sb-toggle:active, html .chip-btn:active, html .g-nav .icon-btn:active,
-html body.neu-auth .btn-primary:active, html body.neu-auth .icon-btn:active {
-  transform: translateY(0) !important;
-  box-shadow: inset 0 2px 6px rgba(14, 92, 138, .28),
-              inset 0 -1px 0 rgba(255, 255, 255, .45) !important;
+html button:focus-visible, html .btn:focus-visible,
+html .g-nav .g-links a:focus-visible {
+  outline: 2px solid rgba(24, 119, 173, .45) !important;
+  outline-offset: 2px !important;
 }
-html[data-theme="dark"] .btn:active, html[data-theme="dark"] .icon-btn:active,
-html[data-theme="dark"] .cal-btn:active, html[data-theme="dark"] .sb-toggle:active,
-html[data-theme="dark"] .chip-btn:active, html[data-theme="dark"] .g-nav .icon-btn:active,
-html[data-theme="dark"] body.neu-auth .btn-primary:active, html[data-theme="dark"] body.neu-auth .icon-btn:active {
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .55),
-              inset 0 -1px 0 rgba(190, 224, 246, .16) !important;
+html[data-theme="dark"] button:focus-visible, html[data-theme="dark"] .btn:focus-visible,
+html[data-theme="dark"] .g-nav .g-links a:focus-visible {
+  outline-color: rgba(140, 203, 239, .55) !important;
+}
+
+/* Rooms page: one neumorphic search bar instead of a filter panel. */
+html body.guest .rooms-page .room-search {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  padding: 12px 14px !important;
+  margin: 0 0 12px !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .rooms-page .room-search .search-box {
+  flex: 1 1 240px !important;
+  min-width: 0 !important;
+}
+html body.guest .rooms-page .room-search .input {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 8px 12px 8px 40px !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .rooms-page .room-search .ic { color: var(--neu-muted) !important; }
+html body.guest .rooms-page .room-search .check {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  color: var(--neu-ink) !important;
+  font-size: .82rem !important;
 }
 
 /* ==========================================================================
-   Neumorphic quick plan - the four guest home fields become soft inset wells
-   with paired light/dark shadows. No borders, no blur, same sizes and hooks.
+   Neumorphic tables - one soft raised surface, inset headers and no hairlines.
    ========================================================================== */
-html body.guest .hero-inner .hero-card {
-  --qp-well: rgba(9, 35, 56, .38);
-  --qp-inset: inset 3px 3px 7px rgba(2, 16, 28, .58),
-              inset -3px -3px 7px rgba(178, 218, 244, .16);
-  --qp-raised: 2px 2px 5px rgba(2, 16, 28, .50),
-               -2px -2px 5px rgba(178, 218, 244, .14);
-}
-html[data-theme="dark"] body.guest .hero-inner .hero-card {
-  --qp-well: rgba(7, 24, 38, .48);
-  --qp-inset: inset 3px 3px 7px rgba(0, 8, 15, .70),
-              inset -3px -3px 7px rgba(120, 170, 200, .12);
-  --qp-raised: 2px 2px 5px rgba(0, 8, 15, .62),
-               -2px -2px 5px rgba(120, 170, 200, .10);
-}
-html body.guest .hero-card .qp-field .input,
-html body.guest .hero-card .qp-field .select,
-html body.guest .hero-card .qp-stepper,
-html[data-theme="dark"] body.guest .hero-card .qp-field .input,
-html[data-theme="dark"] body.guest .hero-card .qp-field .select,
-html[data-theme="dark"] body.guest .hero-card .qp-stepper {
-  background: var(--qp-well) !important;
+html { --neu-row: rgba(132, 160, 180, .14); }
+html[data-theme="dark"] { --neu-row: rgba(112, 158, 190, .12); }
+
+html .table-wrap,
+html body.admin .page-content .table-wrap,
+html body.guest .table-wrap {
+  background: var(--neu-base) !important;
   background-image: none !important;
-  color: #fff !important;
   border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--neu-raised) !important;
+  padding: 8px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html .table,
+html body.admin .page-content .table {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 4px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html .table th,
+html[data-theme="dark"] .table th,
+html body.admin .page-content .table th {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-muted) !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
   border-radius: 8px !important;
-  box-shadow: var(--qp-inset) !important;
+  box-shadow: var(--neu-inset) !important;
+  text-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html body.guest .hero-card .qp-field .input:focus,
-html body.guest .hero-card .qp-field .select:focus,
-html body.guest .hero-card .qp-stepper:focus-within {
+html .table td,
+html body.admin .page-content .table td {
+  background: none !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
   border: 0 !important;
-  box-shadow: var(--qp-inset), 0 0 0 2px rgba(154, 215, 255, .40) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
 }
-html body.guest .hero-card .qp-step {
-  background: var(--qp-well) !important;
-  color: #eaf6fd !important;
+html .table tbody tr,
+html body.admin .page-content .table tbody tr {
+  background: none !important;
+  box-shadow: none !important;
+}
+html .table tbody tr:nth-child(even),
+html body.admin .page-content .table tbody tr:nth-child(even),
+html .table tbody tr:hover,
+html[data-theme="dark"] .table tbody tr:hover,
+html body.admin .page-content .table tbody tr:hover,
+html[data-theme="dark"] body.admin .page-content .table tbody tr:hover {
+  background: var(--neu-row) !important;
+}
+html .table small, html .table .sub {
+  color: var(--neu-muted) !important;
+}
+
+/* ==========================================================================
+   Full neumorphic dashboard + rooms. Soft panels replace the flat/glass boxes;
+   light mode keeps a restrained white highlight so nothing looks glowy.
+   ========================================================================== */
+html {
+  --neu-panel: 5px 5px 12px rgba(132, 160, 180, .30),
+               -5px -5px 12px rgba(255, 255, 255, .42);
+}
+html[data-theme="dark"] {
+  --neu-panel: 6px 6px 14px rgba(3, 12, 21, .45),
+               -6px -6px 14px rgba(112, 158, 190, .10);
+}
+
+html body.admin .sidebar,
+html body.admin .topbar,
+html body.admin .page-content .card,
+html body.admin .page-content .filters,
+html body.admin .page-content .summary-card,
+html body.admin .page-content .summary-box,
+html body.admin .page-content .pay-panel,
+html body.admin .page-content .booking-cal,
+html body.admin .page-content .chart-box,
+html body.admin .page-content .analytics-tile,
+html body.admin .page-content .analytics-detail-panel,
+html body.admin .page-content .history-bubble,
+html body.admin .page-content .day-results,
+html body.admin .page-content .dialog-intro,
+html body.admin .page-content .issue,
+html body.admin .page-content .alert,
+html body.admin .page-content .empty,
+html body.admin .page-content .note,
+html body.admin .page-content .receipt-attachment,
+html body.admin .page-content .analytics-page .card,
+html body.admin .page-content .analytics-page .analytics-tile,
+html body.admin .page-content .analytics-page .chart-box,
+html body.admin .page-content .analytics-page .analytics-detail-panel,
+html:not(.home-fixed) body.guest .card,
+html:not(.home-fixed) body.guest .filters,
+html:not(.home-fixed) body.guest .stay,
+html:not(.home-fixed) body.guest .summary-box,
+html:not(.home-fixed) body.guest .track-card,
+html:not(.home-fixed) body.guest .track-side,
+html:not(.home-fixed) body.guest .empty,
+html:not(.home-fixed) body.guest .issue,
+html:not(.home-fixed) body.guest .alert {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
   border: 0 !important;
-  border-radius: 6px !important;
-  box-shadow: var(--qp-raised) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neu-panel) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+}
+html .table-wrap,
+html body.admin .page-content .table-wrap,
+html body.guest .table-wrap {
+  box-shadow: var(--neu-panel) !important;
+}
+
+/* Nested parts stay inside the panel instead of becoming stacked boxes. */
+html body.admin .page-content .card-head,
+html:not(.home-fixed) body.guest .card-head,
+html:not(.home-fixed) body.guest .stay-body,
+html:not(.home-fixed) body.guest .stay-avail,
+html:not(.home-fixed) body.guest .rd-facts,
+html:not(.home-fixed) body.guest .rd-booking-wrap,
+html:not(.home-fixed) body.guest .card-inner,
+html body.admin .page-content .field,
+html:not(.home-fixed) body.guest .field {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html[data-theme="dark"] body.guest .hero-card .qp-step {
-  background: var(--qp-well) !important;
-  box-shadow: var(--qp-raised) !important;
+
+/* Inputs are inset wells; chips and badges are soft raised pieces. */
+html body.admin .page-content .input,
+html body.admin .page-content .select,
+html body.admin .page-content textarea.input,
+html:not(.home-fixed) body.guest .input,
+html:not(.home-fixed) body.guest .select,
+html:not(.home-fixed) body.guest textarea.input {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-html body.guest .hero-card .qp-step:hover:not(:disabled) { color: #fff !important; }
-html body.guest .hero-card .qp-step:active:not(:disabled) { box-shadow: var(--qp-inset) !important; }
-html body.guest .hero-card .qp-step:disabled { box-shadow: none !important; }
+html body.admin .page-content .input::placeholder,
+html:not(.home-fixed) body.guest .input::placeholder {
+  color: var(--neu-muted) !important;
+  opacity: .9 !important;
+}
+html body.admin .page-content .badge,
+html body.admin .page-content .tag,
+html:not(.home-fixed) body.guest .tag {
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-small) !important;
+}
+
+/* Sidebar / topbar controls and the nav links share the same soft surface. */
+html .sidebar .nav-item,
+html .sidebar .logout-btn,
+html .topbar .icon-btn,
+html .topbar .sb-toggle,
+html[data-theme="dark"] .sidebar .nav-item,
+html[data-theme="dark"] .sidebar .logout-btn,
+html[data-theme="dark"] .topbar .icon-btn,
+html[data-theme="dark"] .topbar .sb-toggle,
+html .role-pill,
+html[data-theme="dark"] .role-pill {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-small) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html .sidebar .nav-item.active,
+html[data-theme="dark"] .sidebar .nav-item.active {
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html .sidebar .nav-item:hover,
+html .sidebar .logout-btn:hover,
+html .topbar .icon-btn:hover,
+html .topbar .sb-toggle:hover,
+html body.guest .g-nav .g-links a:not(.btn):hover {
+  transform: none !important;
+  box-shadow: var(--neu-raised) !important;
+}
+html .brand-fixed, html .side-label, html .avatar {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"] body.guest .g-nav .g-links a:not(.btn) {
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+  box-shadow: var(--neu-raised) !important;
+  text-shadow: none !important;
+}
+html body.guest .g-nav .g-links a.active,
+html[data-theme="dark"] body.guest .g-nav .g-links a.active {
+  background: var(--neu-base) !important;
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+
+/* ==========================================================================
+   Guest Track / Contact dialogs follow the same neumorphic surface. The home
+   hero keeps its liquid glass; dialogs stay soft, borderless and calm.
+   ========================================================================== */
+html dialog.modal.track-modal,
+html dialog.modal.contact-modal,
+html[data-theme="dark"] dialog.modal.track-modal,
+html[data-theme="dark"] dialog.modal.contact-modal {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  box-shadow: var(--neu-panel) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html dialog.track-modal h3,
+html dialog.contact-modal h3 {
+  color: var(--neu-ink) !important;
+}
+html dialog.track-modal .eyebrow,
+html dialog.track-modal .muted,
+html dialog.contact-modal .eyebrow,
+html dialog.contact-modal .muted,
+html dialog.contact-modal .contact-row small {
+  color: var(--neu-muted) !important;
+}
+html dialog.track-modal .field,
+html dialog.track-modal .search-box,
+html dialog.contact-modal .contact-list {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html dialog.track-modal .input,
+html[data-theme="dark"] dialog.track-modal .input {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html dialog.track-modal .search-box .ic {
+  color: var(--neu-muted) !important;
+}
+html dialog.contact-modal .contact-row,
+html[data-theme="dark"] dialog.contact-modal .contact-row {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: var(--neu-small) !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html dialog.contact-modal .contact-row:hover {
+  transform: none !important;
+  box-shadow: var(--neu-raised) !important;
+}
+html dialog.contact-modal .ic-badge,
+html[data-theme="dark"] dialog.contact-modal .ic-badge {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-primary) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Hero buttons stay on the neumorphic system even over the glass panel. */
+html.home-fixed body.guest .hero .btn-ghost,
+html.home-fixed[data-theme="dark"] body.guest .hero .btn-ghost {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* A little more breathing room between owner/staff menu tab buttons. */
+html .sidebar .nav-item,
+html[data-theme="dark"] .sidebar .nav-item {
+  margin: 7px 5px !important;
+}
+
+/* ==========================================================================
+   Rooms dashboard: available rooms fill the dashboard width with a small
+   margin, equal cards, and the same resort-photo wash as the login form.
+   ========================================================================== */
+html.rooms-page-shell body.guest,
+html.guest-page-shell body.guest {
+  background: linear-gradient(rgba(214, 236, 250, .72), rgba(214, 236, 250, .72)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
+  color: var(--neu-ink) !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest,
+html[data-theme="dark"].guest-page-shell body.guest {
+  background: linear-gradient(rgba(27, 58, 85, .78), rgba(27, 58, 85, .78)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
+}
+html.rooms-page-shell body.guest::before,
+html.rooms-page-shell body.guest::after,
+html.rooms-page-shell body.guest .jg-fx,
+html.guest-page-shell body.guest::before,
+html.guest-page-shell body.guest::after,
+html.guest-page-shell body.guest .jg-fx {
+  display: none !important;
+}
+html.rooms-page-shell body.guest .rooms-page.container {
+  width: calc(100% - 24px) !important;
+  max-width: 1560px !important;
+  margin: 0 auto !important;
+  padding: 14px 0 28px !important;
+}
+html.guest-page-shell body.guest .container.section,
+html.guest-page-shell body.guest main.container.rd {
+  width: calc(100% - 24px) !important;
+  margin: 0 auto !important;
+}
+html.guest-page-shell body.guest main.container.rd {
+  max-width: 1180px !important;
+}
+html.rooms-page-shell body.guest .rooms-page > .grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+  gap: 14px !important;
+}
+html.rooms-page-shell body.guest .rooms-page > .grid > * {
+  margin: 0 !important;
+}
+
+/* Reservations page: search-only bar, same soft surface as the Rooms page. */
+html body.admin .page-content .res-search {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  padding: 12px 14px !important;
+  margin: 0 0 12px !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.admin .page-content .res-search .search-box {
+  flex: 1 1 280px !important;
+  min-width: 0 !important;
+}
+html body.admin .page-content .res-search .input {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 8px 12px 8px 40px !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: var(--neu-inset) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.admin .page-content .res-search .ic {
+  color: var(--neu-muted) !important;
+}
+
+/* Row actions: Confirm/Decline stay together, View Details sits underneath. */
+html .table td .actions {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+}
+html .table td .actions .action-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html .table td .actions .btn { white-space: nowrap !important; }
+
+/* Period pickers start at the left edge of their panel. */
+html body.admin .page-content .analytics-head-actions {
+  justify-content: flex-start !important;
+}
+html body.admin .page-content .analytics-head-actions .range-form {
+  margin-right: auto !important;
+}
+html body.admin .page-content #revenue-dashboard form.filters {
+  justify-content: flex-start !important;
+}
+
+/* Long table text wraps cleanly instead of colliding with nearby words. */
+html body.admin .page-content .table th,
+html body.admin .page-content .table td {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  vertical-align: top !important;
+}
+html body.admin .page-content .table td.nowrap { white-space: normal !important; }
+html body.admin .page-content .table td > b,
+html body.admin .page-content .table td > small { max-width: 100% !important; }
+@media (max-width: 760px) {
+  html body.admin .page-content #reservationTable td { padding: 8px 12px 10px !important; }
+  html body.admin .page-content #reservationTable td::before {
+    display: block !important;
+    margin-bottom: 4px !important;
+    line-height: 1.25 !important;
+  }
+}
+
+/* Amount suggestions: a search-like dropdown that opens only after typing. */
+html .field:has(> .amt-presets) { position: relative !important; }
+html .amt-presets {
+  position: absolute !important;
+  z-index: 40 !important;
+  top: calc(100% - 4px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-ink) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: var(--neu-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html .amt-presets[hidden] { display: none !important; }
+html .amt-presets-label {
+  display: block; margin: 0 0 6px;
+  font-size: .68rem; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--neu-muted) !important;
+}
+html .amt-presets-list { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+html .amt-presets button {
+  border: 0 !important;
+  background: var(--neu-base) !important;
+  color: var(--neu-ink) !important;
+  border-radius: 999px !important;
+  padding: 5px 10px !important;
+  font: inherit !important;
+  font-size: .78rem !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+}
+html .amt-presets button:hover,
+html .amt-presets button:focus-visible { box-shadow: var(--neu-inset) !important; }
+
+/* Guest table pages: one calm panel, roomy wrapping rows and no stacked wells. */
+html.guest-page-shell body.guest .table-wrap {
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--neu-panel) !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.guest-page-shell body.guest .table {
+  width: 100% !important;
+  border-spacing: 0 4px !important;
+}
+html.guest-page-shell body.guest .table th,
+html.guest-page-shell body.guest .table td {
+  padding: 10px 12px !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  vertical-align: top !important;
+}
+html.guest-page-shell body.guest .table tbody tr {
+  background: none !important;
+  box-shadow: none !important;
+}
+html.guest-page-shell body.guest .table tbody tr:nth-child(even),
+html.guest-page-shell body.guest .table tbody tr:hover {
+  background: var(--neu-row) !important;
+  border-radius: 10px !important;
+}
+html.guest-page-shell body.guest .table td > b,
+html.guest-page-shell body.guest .table td > small {
+  display: block !important;
+  max-width: 100% !important;
+}
+html.guest-page-shell body.guest .rd-booking-wrap {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
 
 @media print {
   html .receipt-sheet, html .receipt-sheet * {

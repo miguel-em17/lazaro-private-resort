@@ -170,32 +170,19 @@ check('Guest Home action buttons have JS hooks',
 
 guest_js = (ROOT / 'static' / 'guest.js').read_text(encoding='utf-8')
 home_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
-check('Guest home quick plan keeps typed inputs, stay-type filter and stepper',
-      all(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'type="date"', 'id="qpOut"',
-                              'id="qpKind"', 'name="kind"', 'id="qpGuests"',
-                              'data-guest-stepper data-max="100"', 'data-guest-step="-1"',
-                              'data-guest-step="1"', 'id="wholeSuggest"', 'id="wholeLink"')))
-kind_selector = home.split('id="qpKind"', 1)[-1].split('</select>', 1)[0]
-stay_opts = re.findall(r'<option value="([^"]*)"[^>]*>(.*?)</option>', kind_selector)
-check('Stay types list only the three real accommodations',
-      [v for v, _ in stay_opts if v] == lz.GUEST_STAY_TYPES and
-      [t for v, t in stay_opts if v] == lz.GUEST_STAY_TYPES)
-check('Guest stepper clamps at 100 and suggests whole resort above it',
-      'max = 100;' in guest_js and 'Math.min(max, Math.max(1, n))' in guest_js and
-      'suggest.hidden = n <= max' in guest_js and 'wholeLink.href = link()' in guest_js and
-      'guests=' in guest_js and 'More than 100 guests?' in home)
-check('Whole resort suggestion carries dates and guest count',
-      'data-base="/rooms/' in home and 'checkin=' in guest_js and 'checkout=' in guest_js)
-check('Quick plan uses neumorphic inset wells, no borders and readable spacing',
-      'html body.guest .hero-card .qp-grid {' in home_css and
-      'grid-template-columns: repeat(4, minmax(0, 1fr));' in home_css and
-      'Neumorphic quick plan - the four guest home fields' in home_css and
-      'html body.guest .hero-card .qp-stepper {' in home_css and
-      'padding: 4px 8px;' in home_css and
-      'border: 0 !important;' in home_css and
-      'box-shadow: var(--qp-inset) !important;' in home_css and
-      '-webkit-backdrop-filter: none !important;' in home_css and
-      'border-radius: 8px !important;' in home_css)
+check('Quick-plan fields are removed from guest home',
+      not any(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'id="qpOut"',
+                                  'id="qpKind"', 'id="qpGuests"', 'data-guest-stepper',
+                                  'id="wholeSuggest"', 'id="wholeLink"')) and
+      '<div class="row wrap mt-2">' in home)
+check('Hero keeps Check Availability and Explore Rooms buttons',
+      'data-check-availability' in home and '>Check Availability<' in home and
+      '>Explore Rooms<' in home and 'href="/rooms"' in home and
+      'id="availabilityDialog"' in home)
+check('Neumorphic quick-plan styles are gone',
+      'Neumorphic quick plan - the four guest home fields' not in home_css and
+      '--qp-inset:' not in home_css and
+      'box-shadow: var(--qp-inset) !important;' not in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 check('Availability dialog has one Close control and no top X',
@@ -235,18 +222,20 @@ check('Full amenity list is visible in Rooms & Cottages',
 check('Amenities are exposed on guest room pages',
       all(a in rooms or a in whole_detail for a in ('Parking', 'Swimming pool', 'Billiard Table')))
 
-check('Room filter and reset buttons are wired',
+check('Room search and reset buttons are wired',
       '<button class="btn btn-primary">Search</button>' in rooms and
       'href="/rooms">Reset</a>' in rooms)
 
-type_selector = rooms.split('id="rk"', 1)[-1].split('</select>', 1)[0]
 stay_macro = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
-check('Rooms type filter lists only the three stays',
-      re.findall(r'<option[^>]*>(.*?)</option>', type_selector) ==
-      ['All types'] + lz.GUEST_STAY_TYPES and
-      'id="rk" name="kind"' in rooms and 'max="100"' in rooms)
-check('Guest request ceiling is 100',
-      lz.MAX_GUESTS == 100 and 'data-max="100"' in home)
+check('Rooms page is a search bar only',
+      'id="rq" name="q"' in rooms and
+      'class="card filters room-filters room-search"' in rooms and
+      all(x not in rooms for x in (
+          'id="rk"', 'All types', 'id="rci"', 'id="rco"', 'id="rg"',
+          'type="date" id="rci"', 'type="date" id="rco"', 'type="number" id="rg"')))
+check('Guest request ceiling stays 100 in the booking form',
+      lz.MAX_GUESTS == 100 and 'max="100"' in book_page and
+      'data-max="100"' not in home)
 check('Stay cards drop description paragraphs',
       'a.description or' not in stay_macro and
       'Contact the resort for details.' not in rooms)
@@ -372,6 +361,51 @@ check('Nine main pages mark their intro headers for removal',
       all(re.search(r'class="page-head[^"]*\bheadless\b"', page) for page in headless_pages.values()) and
       'html .page-head.headless > div:first-child > h1' in glass_css and
       'html .page-head.headless + * { margin-top: 0 !important; }' in glass_css)
+check('Reservations is search-only',
+      'class="filters room-filters res-search"' in headless_pages['/reservations'] and
+      'id="q"' in headless_pages['/reservations'] and
+      'id="fstatus"' not in headless_pages['/reservations'] and
+      'id="facc"' not in headless_pages['/reservations'] and
+      'id="ffrom"' not in headless_pages['/reservations'] and
+      'id="fto"' not in headless_pages['/reservations'] and
+      'All statuses' not in headless_pages['/reservations'] and
+      'Reservations page: search-only bar, same soft surface as the Rooms page.' in glass_css and
+      owner.get('/reservations?q=LZR').status_code == 200)
+macros = (ROOT / 'templates' / '_macros.html').read_text(encoding='utf-8')
+actions_macro = macros[macros.index('{% macro res_actions'):macros.index('{%- endmacro %}', macros.index('{% macro res_actions'))]
+check('Confirm and Decline sit together above View Details',
+      actions_macro.index('Confirm</button>') < actions_macro.index('Decline</button>') <
+      actions_macro.index('View Details</a>') and
+      '<div class="action-row">' in actions_macro and
+      'html .table td .actions .action-row {' in glass_css)
+app_js = (ROOT / 'static' / 'app.js').read_text(encoding='utf-8')
+check('Amount suggestions open only after typing and remember usage',
+      'data-amt-values="100,500,1000,2000,5000,8000"' in macros and
+      '<div class="amt-presets" data-amt-target="{{ target }}" hidden>' in macros and
+      'Suggestions:' in macros and
+      "input.addEventListener('input', function () { render(wrap, input); });" in app_js and
+      "input.addEventListener('focus', function () { if (input.value.trim()) render(wrap, input); });" not in app_js and
+      'localStorage.getItem(KEY)' in app_js and
+      'b.likes - a.likes || b.at - a.at' in app_js and
+      'html .amt-presets[hidden] { display: none !important; }' in glass_css and
+      'html .field:has(> .amt-presets) { position: relative !important; }' in glass_css and
+      all('amount_presets(' in (ROOT / 'templates' / name).read_text(encoding='utf-8')
+          for name in ('payments.html', '_payments_refunds.html')) and
+      all('data-suggest-target=' in (ROOT / 'templates' / name).read_text(encoding='utf-8')
+          for name in ('maintenance.html', 'accommodations.html', 'guest_book.html')) and
+      'data-suggest-apply="submit"' in (ROOT / 'templates' / 'maintenance.html').read_text(encoding='utf-8') and
+      'data-suggest-apply="toggle"' in (ROOT / 'templates' / 'accommodations.html').read_text(encoding='utf-8') and
+      'data-suggest-apply="size"' in (ROOT / 'templates' / 'guest_book.html').read_text(encoding='utf-8') and
+      'document.querySelectorAll(\'[data-suggest-target]\')' in app_js)
+check('Period pickers start on the left',
+      'row wrap analytics-head-actions' in headless_pages['/analytics'] and
+      'class="row wrap end analytics-head-actions"' not in headless_pages['/analytics'] and
+      'html body.admin .page-content .analytics-head-actions {' in glass_css and
+      'html body.admin .page-content #revenue-dashboard form.filters {' in glass_css and
+      'justify-content: flex-start !important;' in glass_css)
+check('Pay-through stays off owner pages',
+      'Pay through:' not in headless_pages['/reservations'] and
+      'Pay through:' not in owner.get('/reservation/%d' % RESERVATION_ID).get_data(as_text=True))
 check('Header controls remain on analytics, reports and maintenance',
       'id="rangeForm"' in headless_pages['/analytics'] and
       'Export CSV' in headless_pages['/reports'] and
@@ -424,7 +458,7 @@ check('Borders return on shells, calendar and analytics without box shadows',
       'box-shadow: none !important;' in glass_css)
 check('Minimal borders keep text and numbers away from edges',
       'Breathing room: no text or number should touch a hairline border.' in glass_css and
-      'html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 14px !important; }' in glass_css and
+      'html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 16px !important; }' in glass_css and
       'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day {' in glass_css and
       'padding: 4px 3px !important;' in glass_css and
       'html body.admin .page-content .booking-cal .cal-day { padding: 10px 8px !important; }' in glass_css and
@@ -482,13 +516,83 @@ check('Login background is light blue with the resort photo still visible',
       'rgba(27, 58, 85, .78)' in glass_css and
       "url('resort-hero.jpg') center / cover no-repeat fixed !important;" in glass_css)
 
-check('All buttons share one glass style with no stacked borders',
-      'Glass buttons - the same translucent surface on every button in the app.' in glass_css and
-      'html .btn, html .icon-btn, html .cal-btn, html .sb-toggle, html .chip-btn,' in glass_css and
-      'background-color: rgba(255, 255, 255, .26) !important;' in glass_css and
-      'border: 1px solid rgba(255, 255, 255, .52) !important;' in glass_css and
-      'backdrop-filter: blur(10px) saturate(140%) !important;' in glass_css and
-      'html .btn:active, html .icon-btn:active' in glass_css)
+check('All buttons share one neumorphic style with no stacked borders',
+      'Neumorphic buttons - every button in the app uses the same soft surface.' in glass_css and
+      'html button, html .btn, html .icon-btn, html .cal-btn, html .sb-toggle,' in glass_css and
+      'background: var(--neu-base) !important;' in glass_css and
+      'border: 0 !important;' in glass_css and
+      'backdrop-filter: none !important;' in glass_css and
+      'box-shadow: var(--neu-inset) !important;' in glass_css and
+      'html button:active:not(:disabled), html .btn:active' in glass_css)
+
+check('All tables use the neumorphic surface with no hairline borders',
+      'Neumorphic tables - one soft raised surface, inset headers and no hairlines.' in glass_css and
+      'html .table-wrap,' in glass_css and
+      'box-shadow: var(--neu-raised) !important;' in glass_css and
+      'border-collapse: separate !important;' in glass_css and
+      'box-shadow: var(--neu-inset) !important;' in glass_css and
+      'html body.admin .page-content .table tbody tr:hover,' in glass_css)
+check('Rooms search bar is one neumorphic field',
+      'Rooms page: one neumorphic search bar instead of a filter panel.' in glass_css and
+      'html body.guest .rooms-page .room-search {' in glass_css and
+      'box-shadow: var(--neu-inset) !important;' in glass_css)
+check('Light mode keeps the glow restrained',
+      '--neu-light: rgba(255, 255, 255, .52);' in glass_css and
+      '--neu-raised: 5px 5px 12px rgba(132, 160, 180, .42),' in glass_css and
+      '--neu-panel: 5px 5px 12px rgba(132, 160, 180, .30),' in glass_css)
+check('Whole dashboard and rooms use neumorphic surfaces',
+      'Full neumorphic dashboard + rooms.' in glass_css and
+      'html body.admin .sidebar,' in glass_css and
+      'html body.admin .page-content .card,' in glass_css and
+      'html:not(.home-fixed) body.guest .stay,' in glass_css and
+      'box-shadow: var(--neu-panel) !important;' in glass_css)
+check('Track your booking and Contact links stay neumorphic',
+      'html body.guest .g-nav .g-links a:not(.btn),' in glass_css and
+      'html body.guest .g-nav .g-links a.active,' in glass_css and
+      'box-shadow: var(--neu-inset) !important;' in glass_css)
+check('Track and Contact dialogs use neumorphic surfaces',
+      'Guest Track / Contact dialogs follow the same neumorphic surface.' in glass_css and
+      'html dialog.modal.track-modal,' in glass_css and
+      'html dialog.modal.contact-modal,' in glass_css and
+      'html dialog.track-modal .input,' in glass_css and
+      'html dialog.contact-modal .contact-row,' in glass_css and
+      'box-shadow: var(--neu-inset) !important;' in glass_css)
+check('Home hero card is liquid glass while its buttons stay neumorphic',
+      'background: linear-gradient(135deg, rgba(255, 255, 255, .26), rgba(9, 35, 56, .42) 38%, rgba(9, 35, 56, .28)) !important;' in glass_css and
+      'border: 1px solid rgba(255, 255, 255, .32) !important;' in glass_css and
+      'backdrop-filter: blur(16px) saturate(155%) !important;' in glass_css and
+      'inset 0 1px 0 rgba(255, 255, 255, .28) !important;' in glass_css and
+      'html.home-fixed body.guest .hero .btn-ghost,' in glass_css and
+      'Hero buttons stay on the neumorphic system even over the glass panel.' in glass_css)
+check('Owner and staff menu buttons have more space',
+      'A little more breathing room between owner/staff menu tab buttons.' in glass_css and
+      'html .sidebar .nav-item,' in glass_css and
+      'margin: 7px 5px !important;' in glass_css)
+check('Rooms page fills the dashboard with a login-style background',
+      'class="rooms-page-shell"' in rooms and
+      'Rooms dashboard: available rooms fill the dashboard width' in glass_css and
+      'html.rooms-page-shell body.guest,' in glass_css and
+      'html[data-theme="dark"].rooms-page-shell body.guest,' in glass_css and
+      'width: calc(100% - 24px) !important;' in glass_css and
+      'max-width: 1560px !important;' in glass_css and
+      'grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;' in glass_css)
+check('History tabs are split into equal centred halves',
+      'History hub: two equal halves, centred as one clean tab bar.' in glass_css and
+      'html body.admin .page-content .hist-tabbar {' in glass_css and
+      'width: min(560px, 100%) !important;' in glass_css and
+      'margin: 0 auto 12px !important;' in glass_css and
+      'flex-wrap: nowrap !important;' in glass_css and
+      'flex: 1 1 0 !important;' in glass_css and
+      'text-align: center !important;' in glass_css)
+guest_base_tpl = (ROOT / 'templates' / 'guest_base.html').read_text(encoding='utf-8')
+check('Guest pages share the resort background with clean wrapping tables',
+      '''{% if request.endpoint != 'index' %} class="guest-page-shell"{% endif %}''' in guest_base_tpl and
+      'html.guest-page-shell body.guest {' in glass_css and
+      'html[data-theme="dark"].guest-page-shell body.guest {' in glass_css and
+      'html.guest-page-shell body.guest .table-wrap {' in glass_css and
+      'html.guest-page-shell body.guest .table th,' in glass_css and
+      'overflow-wrap: anywhere !important;' in glass_css and
+      'html.guest-page-shell body.guest .rd-booking-wrap {' in glass_css)
 
 print('%d/%d UI/button checks passed' % (sum(results), len(results)))
 if not all(results):

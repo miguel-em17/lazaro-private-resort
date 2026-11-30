@@ -148,8 +148,8 @@ hist = conn.execute('SELECT from_status,to_status FROM booking_status_history WH
 check('Status transition is logged with previous/new status', len(hist) == 1 and
       hist[0]['from_status'] == 'Confirmed' and hist[0]['to_status'] == 'Checked-in')
 detail = client.get('/reservation/%d' % rid).get_data(as_text=True)
-check('DB value kept and UI label shown', 'title="Checked-out"' not in detail and 'Completed' in
-      client.get('/reservations').get_data(as_text=True))
+check('DB value kept and label mapped without raw exposure',
+      'title="Checked-out"' not in detail and lz.status_label('Checked-out') == 'Completed')
 check('Status history is append-only', 'trg_status_history_append_only_delete' in triggers)
 r = post('/reservation/%d/checkout' % rid, {})
 check('Checkout transition succeeds', r.status_code == 302, r.status_code)

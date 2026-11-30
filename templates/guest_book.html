@@ -22,7 +22,12 @@
           {{ field_err(errors,'accommodation_id') }}</div>
         <div class="field"><label for="booking_type">Booking type *</label><select class="select" id="booking_type" name="booking_type"><option value="Overnight" {% if f.get('booking_type','Overnight')=='Overnight' %}selected{% endif %}>Overnight</option><option value="Day-use" {% if f.get('booking_type')=='Day-use' %}selected{% endif %}>Day-use</option></select></div>
         <div class="field {% if errors.guests %}has-error{% endif %}"><label for="guests">Number of guests *</label><input class="input" id="guests" type="number" name="guests" min="1" max="{{ max_guests }}" required value="{{ f.get('guests','1') }}">{{ field_err(errors,'guests') }}
-          <div class="hint">Suggested group sizes. The limit updates when you choose a room:</div><div class="chips" aria-label="Suggested group sizes">{% for n in group_sizes %}<button type="button" class="chip-btn" data-size="{{ n }}">{{ n }}</button>{% endfor %}</div><div class="hint" id="guestLimitHint">Maximum {{ max_guests }} guests per request. Contact the resort for larger groups.</div></div>
+          <div class="amt-presets" data-suggest-target="guests" data-suggest-apply="size"
+               data-suggest-values="{{ group_sizes|join('|') }}" hidden>
+            <span class="amt-presets-label">Suggestions:</span>
+            <div class="amt-presets-list" role="listbox" aria-label="Suggested group sizes"></div>
+          </div>
+          <div class="hint">Type a number to see suggested group sizes. The limit still updates when you choose a room.</div><div class="hint" id="guestLimitHint">Maximum {{ max_guests }} guests per request. Contact the resort for larger groups.</div></div>
         <div class="field {% if errors.checkin %}has-error{% endif %}"><label for="checkin">Check-in / visit date *</label><input class="input" id="checkin" type="date" name="checkin" min="{{ today }}" required value="{{ f.get('checkin','') }}">{{ field_err(errors,'checkin') }}</div>
         <div class="field {% if errors.checkout %}has-error{% endif %}" id="checkoutWrap"><label for="checkout">Check-out date *</label><input class="input" id="checkout" type="date" name="checkout" min="{{ today }}" value="{{ f.get('checkout','') }}">{{ field_err(errors,'checkout') }}</div>
         <div class="full"><div class="avail-msg hidden" id="availMsg" role="status" aria-live="polite"></div></div>

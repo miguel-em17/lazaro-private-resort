@@ -48,8 +48,9 @@
 
 {# Row action buttons for a reservation; `nxt` is the page to return to afterwards #}
 {% macro res_actions(r, nxt, detail=true) -%}
+{% set has_actions = can('bookings') and r.status in ('Pending', 'Confirmed', 'Checked-in') %}
 <div class="actions">
-{%- if detail %}<a class="btn btn-sm" href="{{ url_for('reservation_detail', rid=r.id) }}">View Details</a>{% endif %}
+{%- if has_actions %}<div class="action-row">
 {%- if can('bookings') %}
 {%- if r.status=='Pending' %}
 <form method="post" action="{{ url_for('reservation_action', rid=r.id, action='confirm') }}" data-confirm="Confirm booking {{ r.reference }}? Availability is checked again before it is saved." data-title="Confirm reservation" data-ok="Confirm">{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-ok">{{ icon('check','ic-sm') }} Confirm</button></form>
@@ -61,20 +62,18 @@
 <form method="post" action="{{ url_for('reservation_action', rid=r.id, action='checkout') }}" data-confirm="Record check-out for {{ r.reference }}?" data-title="Check-out" data-ok="Check out">{{ csrf_input() }}<input type="hidden" name="next" value="{{ nxt }}"><button class="btn btn-sm btn-primary">Check-out</button></form>
 {%- endif %}
 {%- endif %}
+</div>{% endif %}
+{%- if detail %}<a class="btn btn-sm" href="{{ url_for('reservation_detail', rid=r.id) }}">View Details</a>{% endif %}
 </div>
 {%- endmacro %}
 
 {% macro cat_icon(category) -%}{% if category=='Maintenance' %}{{ icon('wrench') }}{% elif category=='Payments' %}{{ icon('wallet') }}{% elif category=='Arrivals' %}{{ icon('clock') }}{% else %}{{ icon('calendar') }}{% endif %}{%- endmacro %}
 
-{# Quick-pick amounts for money fields; typing directly is still allowed. #}
+{# Search-like amount suggestions: hidden until the linked money field is typed in. #}
 {% macro amount_presets(target) -%}
-<div class="amt-presets" data-amt-target="{{ target }}" aria-label="Suggested amounts">
-  <span class="amt-presets-label">Quick pick:</span>
-  <button type="button" data-amt="100">₱100</button>
-  <button type="button" data-amt="500">₱500</button>
-  <button type="button" data-amt="1000">₱1,000</button>
-  <button type="button" data-amt="2000">₱2,000</button>
-  <button type="button" data-amt="5000">₱5,000</button>
-  <button type="button" data-amt="8000">₱8,000</button>
+<div class="amt-presets" data-amt-target="{{ target }}" hidden>
+  <span class="amt-presets-label">Suggestions:</span>
+  <div class="amt-presets-list" role="listbox" aria-label="Amount suggestions"
+       data-amt-values="100,500,1000,2000,5000,8000"></div>
 </div>
 {%- endmacro %}

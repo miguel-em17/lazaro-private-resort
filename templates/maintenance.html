@@ -12,16 +12,12 @@
     {% if can_manage %}
     <form class="filters card card-tight" method="get" action="{{ url_for('maintenance') }}">
       <div class="field wide"><label for="mq">Search</label><input class="input" id="mq" name="q" value="{{ f.get('q','') }}" placeholder="Item, description or reference">
-        <div class="chips" aria-label="Suggested maintenance searches">
-          <button class="chip-btn" type="button" data-maint-search="Pool">Pool</button>
-          <button class="chip-btn" type="button" data-maint-search="Cottage">Cottage</button>
-          <button class="chip-btn" type="button" data-maint-search="Aircon">Aircon</button>
-          <button class="chip-btn" type="button" data-maint-search="Videoke">Videoke</button>
-          <button class="chip-btn" type="button" data-maint-search="Billiards">Billiards</button>
-          <button class="chip-btn" type="button" data-maint-search="Grill">Grill</button>
-          <button class="chip-btn" type="button" data-maint-search="Plumbing">Plumbing</button>
-          <button class="chip-btn" type="button" data-maint-search="Electrical">Electrical</button>
+        <div class="amt-presets" data-suggest-target="mq" data-suggest-apply="submit"
+             data-suggest-values="Pool|Cottage|Aircon|Videoke|Billiards|Grill|Plumbing|Electrical" hidden>
+          <span class="amt-presets-label">Suggestions:</span>
+          <div class="amt-presets-list" role="listbox" aria-label="Suggested maintenance searches"></div>
         </div>
+        <p class="hint">Type to see suggested searches, ordered by the ones you use most.</p>
       </div>
       <div class="field"><label for="ms">Status</label><select class="select" id="ms" name="status" data-autosubmit><option value="">All</option>{% for s in statuses %}<option {% if f.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
       <div class="field"><label for="mp">Priority</label><select class="select" id="mp" name="priority"><option value="">All</option>{% for p in priorities %}<option {% if f.get('priority')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
@@ -80,17 +76,4 @@
     </form>
   </aside>{% endif %}
 </div>
-<script>
-(function () {
-  var input = document.getElementById('mq');
-  if (!input) return;
-  document.querySelectorAll('[data-maint-search]').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      input.value = chip.getAttribute('data-maint-search');
-      var form = input.closest('form');
-      if (form) form.submit();
-    });
-  });
-})();
-</script>
 {% endblock %}

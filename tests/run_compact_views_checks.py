@@ -91,6 +91,7 @@ js = (ROOT / 'static' / 'guest.js').read_text(encoding='utf-8')
 css = (ROOT / 'static' / 'enhancements.css').read_text(encoding='utf-8')
 glass = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
 home = html(anon, '/')
+rooms_page = html(anon, '/rooms')
 hub_default = html(owner, '/booking-history?ashow=1&tab=activity')
 hub_old = html(owner, '/booking-history?ashow=1&tab=activity&month=' + OLD_MONTH)
 focused = html(owner, '/activity?show=1')
@@ -159,54 +160,72 @@ check('Cover photo fills the viewport with centered copy and no page scroll',
       'text-align: center !important;' in glass and
       '<section class="card home-cal"' not in stage)
 
-check('Hero copy sits in translucent glass panels',
+check('Hero copy sits in a liquid glass panel',
       'html.home-fixed body.guest .hero-inner .hero-card {' in glass and
-      'background: linear-gradient(135deg, rgba(9, 35, 56, .42), rgba(9, 35, 56, .24)) !important;' in glass and
-      'backdrop-filter: blur(6px) saturate(120%) !important;' in glass and
-      'html.home-fixed body.guest .hero-card .quick-plan {' in glass and
-      'max-width: 620px;' in glass)
+      'background: linear-gradient(135deg, rgba(255, 255, 255, .26), rgba(9, 35, 56, .42) 38%, rgba(9, 35, 56, .28)) !important;' in glass and
+      'border: 1px solid rgba(255, 255, 255, .32) !important;' in glass and
+      'backdrop-filter: blur(16px) saturate(155%) !important;' in glass)
 
 check('Hero logo replaces the resort name text',
       '<h1 class="hero-brand"><img class="hero-logo"' in home and
       'lazaro-logo.png' in home and 'class="hl-1"' not in home and
       'width: min(300px, 72vw);' in glass)
 
-check('Quick plan is one slim row of neumorphic inset wells',
-      'html body.guest .hero-card .qp-grid {' in glass and
-      'grid-template-columns: repeat(4, minmax(0, 1fr));' in glass and
-      'Neumorphic quick plan - the four guest home fields' in glass and
-      '--qp-inset:' in glass and
-      'border: 0 !important;' in glass and
-      'box-shadow: var(--qp-inset) !important;' in glass and
-      'html body.guest .hero-card .qp-step {' in glass)
+check('Quick-plan fields and their styles are removed',
+      'id="quickPlan"' not in home and 'id="qpIn"' not in home and
+      'id="qpOut"' not in home and 'id="qpKind"' not in home and
+      'id="qpGuests"' not in home and
+      'Neumorphic quick plan - the four guest home fields' not in glass and
+      '--qp-inset:' not in glass)
 
-check('Menu is a compact centered rectangle over the photo',
-      'html.home-fixed body.guest .g-nav {' in glass and
+check('Menu has no table and keeps the dashboard layout on every guest page',
+      'html body.guest .g-nav,' in glass and
+      'html.home-fixed body.guest .g-nav,' in glass and
       'position: fixed !important;' in glass and
-      'left: 50% !important;' in glass and
-      'transform: translateX(-50%) !important;' in glass and
-      'width: min(820px, calc(100vw - 24px)) !important;' in glass and
-      'grid-template-columns: 36px minmax(0, 1fr) 36px !important;' in glass and
-      'border-radius: 12px !important;' in glass and
-      'html.home-fixed[data-theme="dark"] body.guest .g-nav {' in glass and
+      'left: 0 !important;' in glass and
+      'margin: 0 auto !important;' in glass and
+      'transform: none !important;' in glass and
+      'width: max-content !important;' in glass and
+      'min-height: 0 !important;' in glass and
+      'background: none !important;' in glass and
       'border: 0 !important;' in glass and
-      'visibility: hidden !important;' in glass and
-      'justify-self: end;' in glass and
+      'box-shadow: none !important;' in glass and
+      '-webkit-backdrop-filter: none !important;' in glass and
+      'html:not(.home-fixed) body.guest { padding-top: 92px !important; }' in glass and
+      'html body.guest .g-nav .brand { display: none !important; }' in glass and
+      'class="g-nav" aria-label="Guest navigation"' in home and
+      'class="g-nav" aria-label="Guest navigation"' in rooms_page and
       'html.home-fixed body.guest .g-footer { display: none !important; }' in glass)
 
-check('Guest nav links are borderless glass pills',
-      'html.home-fixed body.guest .g-nav .g-links a:not(.btn) {' in glass and
-      'min-height: 0 !important;' in glass and
-      'padding: 4px 9px !important;' in glass and
-      'font-size: .74rem !important;' in glass and
-      'border: 0 !important;' in glass and
-      'background: rgba(255, 255, 255, .10) !important;' in glass and
-      'border-radius: 6px !important;' in glass)
+check('Theme toggle sits at the far right outside the menu',
+      'html body.guest .g-nav .g-theme {' in glass and
+      'position: fixed !important;' in glass and
+      'right: clamp(8px, 2vw, 16px) !important;' in glass and
+      'z-index: 95 !important;' in glass)
 
-check('Quick plan drops the submit button and guest note',
+check('Guest menu is lowered the same way on every page',
+      'top: 18px !important;' in glass and
+      'top: 14px !important;' in glass and
+      'top: 12px !important;' in glass and
+      'top: 10px !important;' in glass and
+      'html:not(.home-fixed) body.guest { padding-top: 92px !important; }' in glass and
+      'html:not(.home-fixed) body.guest { padding-top: 124px !important; }' in glass)
+
+check('Guest nav links are larger neumorphic buttons',
+      'html body.guest .g-nav .g-links a:not(.btn) {' in glass and
+      'min-height: 34px !important;' in glass and
+      'padding: 8px 16px !important;' in glass and
+      'font-size: .84rem !important;' in glass and
+      'border: 0 !important;' in glass and
+      'background: var(--neu-base) !important;' in glass and
+      'box-shadow: var(--neu-raised) !important;' in glass and
+      'box-shadow: var(--neu-inset) !important;' in glass and
+      'border-radius: 10px !important;' in glass)
+
+check('Hero buttons replace the removed quick plan',
       'class="qp-actions"' not in home and 'Find a stay' not in home and
       'Up to 20 guests per room' not in home and
-      'id="qpIn"' in home and 'id="qpGuests"' in home)
+      '>Check Availability<' in home and '>Explore Rooms<' in home)
 
 check('Popup uses a theme-aware glass surface with a hairline border',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and
