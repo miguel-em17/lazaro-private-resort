@@ -146,21 +146,41 @@ ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
 ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ('philippine national id', 'philsys', 'national id'),
+    'Philippine National ID': ('philippine national id', 'philippine nationa', 'philsys', 'national id'),
     "Driver's License": ("driver's license", 'drivers license', 'driver license',
                          'drivers licence', 'driving licence'),
     'Passport': ('passport',),
     'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id'),
 }
 OCR_FIELD_LABELS = {
-    'full_name': ('full name', 'name of holder', 'surname'),
-    'dob': ('date of birth', 'birth date', 'd.o.b', 'dob'),
-    'address': ('address',),
-    'id_number': ('id no', 'id number', 'license no', 'passport no', 'umid no'),
+    'full_name': ('full name', 'name of holder', 'surname', 'apelyido',
+                  'last name', 'given names', 'pangalan'),
+    'dob': ('date of birth', 'birth date', 'd.o.b', 'dob',
+            'petsa ng kapanganakan', 'kapanganakan'),
+    'address': ('address', 'tirahan'),
+    'id_number': ('id no', 'id number', 'license no', 'passport no', 'umid no',
+                  'digital id number'),
+}
+IDENTITY_MONTHS = {
+    'january': 1, 'jan': 1, 'february': 2, 'feb': 2, 'march': 3, 'mar': 3,
+    'april': 4, 'apr': 4, 'may': 5, 'june': 6, 'jun': 6, 'july': 7, 'jul': 7,
+    'august': 8, 'aug': 8, 'september': 9, 'sep': 9, 'october': 10, 'oct': 10,
+    'november': 11, 'nov': 11, 'december': 12, 'dec': 12,
+    'enero': 1, 'pebrero': 2, 'marso': 3, 'abril': 4, 'mayo': 5, 'hunyo': 6,
+    'hulyo': 7, 'agosto': 8, 'septiyembre': 9, 'oktubre': 10, 'nobyembre': 11,
+    'disyembre': 12,
 }
 # Server-side stage is the NEXT action the guest must complete. Keeping it in
 # the database (not only in the browser) prevents skipping a verification step.
 VERIFY_STAGES = ('upload', 'scan', 'face', 'personal', 'verified')
+VERIFY_POSES = (
+    ('center', 'Look straight at the camera'),
+    ('left', 'Turn your head slightly to the left'),
+    ('right', 'Turn your head slightly to the right'),
+    ('closer', 'Move a little closer'),
+    ('farther', 'Move a little farther back'),
+)
+VERIFY_POSE_KEYS = tuple(key for key, _ in VERIFY_POSES)
 VERIFY_FACE_THRESHOLD = 0.55     # Euclidean distance for 128-d face-api descriptors
 VERIFY_MAX_ATTEMPTS = 5
 
@@ -337,16 +357,24 @@ def identity_clean(value, limit=180):
 
 
 def parse_identity_date(value):
-    """Normalise the common ID date formats to YYYY-MM-DD."""
+    """Normalise common ID date formats, including month names, to YYYY-MM-DD."""
     s = identity_clean(value, 30).replace('.', '-').replace('/', '-')
     m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', s)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
     else:
         m = re.fullmatch(r'(\d{1,2})-(\d{1,2})-(\d{4})', s)
-        if not m:
-            return ''
-        mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if m:
+            mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        else:
+            m = re.fullmatch(r'([A-Za-z]+)\s+(\d{1,2})(?:,)?\s*(\d{4})', s)
+            if m and m.group(1).lower() in IDENTITY_MONTHS:
+                mo, d, y = IDENTITY_MONTHS[m.group(1).lower()], int(m.group(2)), int(m.group(3))
+            else:
+                m = re.fullmatch(r'(\d{1,2})\s+([A-Za-z]+)(?:,)?\s*(\d{4})', s)
+                if not m or m.group(2).lower() not in IDENTITY_MONTHS:
+                    return ''
+                d, mo, y = int(m.group(1)), IDENTITY_MONTHS[m.group(2).lower()], int(m.group(3))
     try:
         return date(y, mo, d).isoformat()
     except ValueError:
@@ -508,7 +536,8 @@ def identity_view_context(next_url, modal=False, auto_open=False, form_selector=
         update_identity_record(v['id'], is_demo=1)
         v = current_verification()
     return {
-        'v': v, 'id_types': ID_TYPES, 'threshold': VERIFY_FACE_THRESHOLD,
+        'v': v, 'id_types': ID_TYPES,
+        'poses': [{'key': key, 'label': label} for key, label in VERIFY_POSES],
         'max_attempts': VERIFY_MAX_ATTEMPTS, 'next_url': next_url, 'demo': bool(v['is_demo']),
         'fields': verification_fields(v), 'idv_modal': bool(modal),
         'idv_auto_open': bool(auto_open), 'idv_form': form_selector,
@@ -1654,16 +1683,19 @@ def verify_register():
         frames = int(data.get('frames', 0))
     except (TypeError, ValueError):
         frames = 0
-    if descriptor is None or frames < 3:
-        update_identity_record(v['id'], failure_reason='Face capture needs at least three clear frames.')
-        return verify_json_error(
-            'Could not register a clear face. Follow the capture instructions and try again.',
-            422, stage='scan', attempts=int(v['face_attempts'] or 0), limit=VERIFY_MAX_ATTEMPTS)
+    raw_poses = data.get('poses')
+    poses = {str(p).strip().lower() for p in raw_poses} if isinstance(raw_poses, list) else set()
+    missing = [key for key in VERIFY_POSE_KEYS if key not in poses]
+    if descriptor is None or frames < len(VERIFY_POSE_KEYS) or missing:
+        update_identity_record(v['id'], failure_reason='Face capture needs every required pose.')
+        return verify_json_error('Complete every face position before continuing.',
+                                 422, stage=v['stage'], attempts=int(v['face_attempts'] or 0),
+                                 limit=VERIFY_MAX_ATTEMPTS)
 
     update_identity_record(v['id'], stage='face', status='Face Registered', failure_reason='',
                            selfie_descriptor=json.dumps(descriptor))
     return jsonify(ok=True, stage='face', frames=frames,
-                   message='Face registered. You can now run the face match.')
+                   message='Face registered. Checking it against your ID…')
 
 
 @app.route('/verify/match', methods=['POST'])
@@ -1681,20 +1713,18 @@ def verify_match():
     attempts = int(v['face_attempts'] or 0) + 1
     if distance is None or distance > VERIFY_FACE_THRESHOLD:
         failed = attempts >= VERIFY_MAX_ATTEMPTS
-        score = round(distance, 4) if distance is not None else None
         update_identity_record(
-            v['id'], face_attempts=attempts, match_score=score or 0,
+            v['id'], face_attempts=attempts, match_score=round(distance, 4) if distance is not None else 0,
             status='Failed' if failed else v['status'],
             failure_reason='Face similarity below the required threshold.')
         return verify_json_error(
-            'The face did not match the photo on the ID. Please try again in better lighting.',
-            422, stage='face', score=score, threshold=VERIFY_FACE_THRESHOLD,
+            'The face did not match the ID.', 422, stage='face',
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
     update_identity_record(v['id'], stage='personal', status='Face Matched', face_attempts=attempts,
                            match_score=round(distance, 4), failure_reason='')
-    return jsonify(ok=True, stage='personal', score=round(distance, 4), threshold=VERIFY_FACE_THRESHOLD,
-                   fields=verification_fields(v), message='Face matched. Review your personal information.')
+    return jsonify(ok=True, stage='personal', fields=verification_fields(v),
+                   message='Face matched. Review your personal information.')
 
 
 @app.route('/verify/finalize', methods=['POST'])
@@ -1729,8 +1759,7 @@ def verify_finalize():
     stamp = now()
     update_identity_record(v['id'], stage='verified', status='Verified', consent=1, age=age,
                            verified_at=stamp, guest_id=session.get('guest_id'), **fields)
-    identity_audit('Identity verified', f"{fields['full_name']} ({v['verify_key'][:8]}) · "
-                                       f"similarity {float(v['match_score'] or 0):.3f}", v['id'])
+    identity_audit('Identity verified', f"{fields['full_name']} ({v['verify_key'][:8]})", v['id'])
     identity_notify('Identity verification completed',
                     f"{fields['full_name']} completed ID + face verification (record #{v['id']}).", v['id'])
 
@@ -1738,8 +1767,7 @@ def verify_finalize():
     if not (nxt.startswith('/') and not nxt.startswith('//') and '\\' not in nxt):
         nxt = url_for('book')
     return jsonify(ok=True, stage='verified', verify_id=v['id'], next_url=nxt,
-                   score=round(float(v['match_score'] or 0), 4), id_type=fields['id_type'],
-                   verified_at=stamp,
+                   id_type=fields['id_type'], verified_at=stamp,
                    message='Verification complete. Your personal information is ready for booking.')
 
 

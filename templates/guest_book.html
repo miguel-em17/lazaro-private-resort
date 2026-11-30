@@ -8,7 +8,7 @@
   <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
     <div class="card">
       <h3>Your details</h3>
-      {% if verify %}<div class="idv-verified-chip" role="status"><b>Identity verified</b><span>{{ verify.id_type or 'Valid ID' }} · {{ verify.full_name }}</span><span>Similarity {{ '%.3f'|format(verify.match_score or 0) }}</span></div>{% endif %}
+      {% if verify %}<div class="idv-verified-chip" role="status"><b>Identity verified</b><span>{{ verify.id_type or 'Valid ID' }} · {{ verify.full_name }}</span></div>{% endif %}
       <input type="hidden" name="verification_key" value="{{ f.get('verification_key','') }}">
       <input type="hidden" name="id_type" value="{{ f.get('id_type','') }}">
       <div class="form-grid">
@@ -78,6 +78,6 @@
   updateAge();
 })();
 </script>
-{% if show_idv %}{% with v=v, id_types=id_types, threshold=threshold, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=true, idv_form='#bookingForm' %}
+{% if show_idv %}{% with v=v, id_types=id_types, poses=poses, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=true, idv_form='#bookingForm' %}
 {% include '_identity_flow.html' %}{% endwith %}{% endif %}
 {% endblock %}

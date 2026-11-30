@@ -40,27 +40,16 @@
 
   <section class="card idv-card" data-idv-step="face" hidden>
     <p class="eyebrow">Identity check</p><h3>Register your face</h3>
-    <p class="muted">Allow camera access, then follow each instruction. Only numeric face descriptors are kept.</p>
+    <p class="muted">Allow camera access, then follow every pose inside the circle. The check continues only after all poses are captured.</p>
     <div class="idv-camera"><video id="faceVideo" autoplay playsinline muted></video><canvas id="faceCanvas" hidden></canvas>
-      <div class="idv-guide" id="faceGuide">Look straight at the camera</div></div>
-    <ol class="idv-instructions">
-      <li>Look straight at the camera.</li><li>Turn your head slightly to the left.</li>
-      <li>Turn your head slightly to the right.</li><li>Move a little closer.</li>
-      <li>Move a little farther back.</li><li>Keep your entire face visible with even lighting.</li>
-    </ol>
+      <div class="idv-face-ring" aria-hidden="true"></div>
+      <div class="idv-pose-progress" id="facePoseProgress">0 of {{ poses|length }} poses captured</div>
+      <div class="idv-guide" id="faceGuide">{{ poses[0].label }}</div></div>
+    <ul class="idv-poses" id="facePoseList">
+      {% for p in poses %}<li data-pose="{{ p.key }}">{{ p.label }}</li>{% endfor %}
+    </ul>
     <div class="row end wrap mt-2 idv-actions">
-      <button class="btn btn-ghost" type="button" id="recaptureBtn" hidden>Start over</button>
       <button class="btn btn-primary" type="button" id="captureBtn">Start face capture</button>
-    </div>
-  </section>
-
-  <section class="card idv-card" data-idv-step="match" hidden>
-    <p class="eyebrow">Identity check</p><h3>Match your face to the ID</h3>
-    <p class="muted">The comparison runs in this browser. A lower score means a closer match.</p>
-    <div class="idv-score"><span>Similarity distance</span><b id="matchScore">—</b><small>Required: {{ '%.2f'|format(threshold) }} or lower</small></div>
-    <div class="row end wrap mt-2 idv-actions">
-      <button class="btn btn-ghost" type="button" id="redoFaceBtn">Retake face registration</button>
-      <button class="btn btn-primary" type="button" id="matchBtn">Run face match</button>
     </div>
   </section>
 
@@ -88,7 +77,6 @@
       <div><span>Record</span><b id="doneRecord">#{{ v.id }}</b></div>
       <div><span>Name</span><b id="doneName">{{ fields.full_name }}</b></div>
       <div><span>ID type</span><b id="doneIdType">{{ fields.id_type or 'Valid ID' }}</b></div>
-      <div><span>Face similarity</span><b id="doneScore">{{ '%.3f'|format(v.match_score or 0) }}</b></div>
       <div><span>Completed</span><b id="doneAt">{{ v.verified_at or '—' }}</b></div>
     </div>
     <p class="muted">Your personal information is ready. Raw ID and selfie images were not stored; only extracted fields and numeric descriptors remain.</p>
@@ -105,7 +93,7 @@
   csrf: {{ csrf_token()|tojson }},
   verifyKey: {{ v.verify_key|tojson }},
   stage: {{ v.stage|tojson }},
-  threshold: {{ threshold }},
+  poses: {{ poses|tojson }},
   maxAttempts: {{ max_attempts }},
   demo: {{ 'true' if demo else 'false' }},
   nextUrl: {{ next_url|tojson }},

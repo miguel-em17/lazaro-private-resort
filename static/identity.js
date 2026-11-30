@@ -9,22 +9,21 @@
   var $$ = function (sel, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
   };
-  var STEP_ORDER = ['upload', 'scan', 'face', 'match', 'personal', 'done'];
-  var STAGE_STEP = { upload: 'upload', scan: 'face', face: 'match', personal: 'personal', verified: 'done' };
+  var STEP_ORDER = ['upload', 'scan', 'face', 'personal', 'done'];
+  var STAGE_STEP = { upload: 'upload', scan: 'face', face: 'face', personal: 'personal', verified: 'done' };
   var ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ['philippine national id', 'philsys', 'national id'],
+    'Philippine National ID': ['philippine national id', 'philippine nationa', 'philsys', 'national id'],
     "Driver's License": ["driver's license", 'drivers license', 'driver license',
       'drivers licence', 'driving licence'],
     'Passport': ['passport'],
     'UMID': ['umid', 'unified multi-purpose id', 'unified multipurpose id']
   };
-  var GUIDES = [
-    'Look straight at the camera',
-    'Turn your head slightly to the left',
-    'Turn your head slightly to the right',
-    'Move a little closer',
-    'Move a little farther back',
-    'Keep your entire face visible with even lighting'
+  var POSES = Array.isArray(cfg.poses) && cfg.poses.length ? cfg.poses : [
+    { key: 'center', label: 'Look straight at the camera' },
+    { key: 'left', label: 'Turn your head slightly to the left' },
+    { key: 'right', label: 'Turn your head slightly to the right' },
+    { key: 'closer', label: 'Move a little closer' },
+    { key: 'farther', label: 'Move a little farther back' }
   ];
 
   var state = {
@@ -120,46 +119,99 @@
     });
   }
 
+  var MONTHS = {
+    january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3,
+    april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7,
+    august: 8, aug: 8, september: 9, sep: 9, october: 10, oct: 10,
+    november: 11, nov: 11, december: 12, dec: 12,
+    enero: 1, pebrero: 2, marso: 3, abril: 4, mayo: 5, hunyo: 6,
+    hulyo: 7, agosto: 8, septiyembre: 9, oktubre: 10, nobyembre: 11, disyembre: 12
+  };
+
   function normalizeDate(raw) {
     var s = String(raw || '').trim().replace(/[.\/]/g, '-');
-    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    var y, mo, d;
+    var y, mo, d, m;
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
       m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
-      if (!m) return '';
-      mo = +m[1]; d = +m[2]; y = +m[3];
+      if (m) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+      else {
+        m = s.match(/^([A-Za-z]+)\s+(\d{1,2})(?:,)?\s*(\d{4})$/);
+        if (m && MONTHS[m[1].toLowerCase()]) { mo = MONTHS[m[1].toLowerCase()]; d = +m[2]; y = +m[3]; }
+        else {
+          m = s.match(/^(\d{1,2})\s+([A-Za-z]+)(?:,)?\s*(\d{4})$/);
+          if (m && MONTHS[m[2].toLowerCase()]) { d = +m[1]; mo = MONTHS[m[2].toLowerCase()]; y = +m[3]; }
+          else return '';
+        }
+      }
     }
     var date = new Date(Date.UTC(y, mo - 1, d));
     if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return '';
     return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
 
-  function valueAfter(lines, pattern) {
+  var NOISE_RE = /^(?:[\[\]()=\s\d-]+$|(?:show\s*back\s*id|enlarge\s*qr|close|fi|lp|hx|nombrado)\b)/i;
+
+  function isNoise(value) {
+    var v = String(value || '').trim();
+    return !v || NOISE_RE.test(v) || /^(?:yes|no|on|off)$/i.test(v);
+  }
+
+  function looksLikeName(v) {
+    return v.length >= 2 && /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,'\-]*$/.test(v);
+  }
+
+  function looksLikeId(v) {
+    return /^[A-Z0-9][A-Z0-9-]{4,}$/i.test(v) && v.length <= 40;
+  }
+
+  function followingValue(lines, labelPattern, accept, max) {
     for (var i = 0; i < lines.length; i++) {
-      var m = lines[i].match(pattern);
-      if (!m) continue;
-      var inline = lines[i].slice(m[0].length).trim();
-      if (inline) return inline;
-      if (lines[i + 1]) return lines[i + 1].trim();
+      if (!labelPattern.test(lines[i])) continue;
+      var inline = lines[i]
+        .replace(labelPattern, '')
+        .replace(/[\/:;,\-]+/g, ' ')
+        .replace(/\b(?:apelyido|last\s*name|given\s*names|mga\s*pangalan|gitnang\s*apelyido|middle\s*name|date\s*of\s*birth|petsa\s*ng\s*kapanganakan|id\s*number|digital|address|tirahan)\b/gi, '')
+        .replace(/\s+/g, ' ').trim();
+      if (inline && (!accept || accept(inline))) return inline;
+      for (var j = i + 1; j < lines.length && j <= i + (max || 6); j++) {
+        var v = lines[j].trim();
+        if (isNoise(v)) continue;
+        if (!accept || accept(v)) return v;
+      }
     }
     return '';
   }
 
   function parseID(text) {
     var lines = String(text || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    var idNumber = valueAfter(lines, /^(?:id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number))\s*[:\-]?\s*/i);
-    var pattern = /\b([A-Z0-9]{4}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3,4})\b/;
+    var name = followingValue(lines, /^(?:full\s*name|name\s*of\s*holder)\b/i, looksLikeName, 6);
+    if (!name) {
+      var given = followingValue(lines, /^(?:mga\s*pangalan|given\s*names)\b/i, looksLikeName, 6);
+      var last = followingValue(lines, /^(?:apelyido|last\s*name|surname)\b/i, looksLikeName, 6);
+      name = [given, last].filter(Boolean).join(' ');
+    }
+    var dobRaw = followingValue(lines,
+      /^(?:petsa\s*ng\s*kapanganakan|date\s*of\s*birth|birth\s*date|d\.?o\.?b\.?)\b/i,
+      function (v) { return !!normalizeDate(v); }, 6);
+    var address = followingValue(lines, /^(?:tirahan|address)\b/i,
+      function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); }, 6);
+    var idNumber = followingValue(lines,
+      /^(?:digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number))\b/i,
+      looksLikeId, 6);
     if (!idNumber) {
-      var found = String(text || '').toUpperCase().match(pattern);
+      var found = String(text || '').toUpperCase().match(/\b([A-Z0-9]{4}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3,4})\b/);
       idNumber = found ? found[1] : '';
     }
+    var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
+      function (v) { return !!normalizeDate(v); }, 6);
     return {
-      full_name: valueAfter(lines, /^(?:full\s*name|name\s*of\s*holder|name)\s*[:\-]?\s*/i).slice(0, 80),
-      dob: normalizeDate(valueAfter(lines, /^(?:d\.?o\.?b\.?|date\s*of\s*birth|birth\s*date)\s*[:\-]?\s*/i)),
-      address: valueAfter(lines, /^(?:address|present\s*address|home\s*address)\s*[:\-]?\s*/i).slice(0, 180),
+      full_name: name.slice(0, 80),
+      dob: normalizeDate(dobRaw),
+      address: address.slice(0, 180),
       id_number: idNumber.replace(/\s+/g, '-').toUpperCase().slice(0, 40),
-      expiry: normalizeDate(valueAfter(lines, /^(?:expiry|expiration|valid\s*until|expires)\s*[:\-]?\s*/i)),
+      expiry: normalizeDate(expiryRaw),
       ocr_text: String(text || '').slice(0, 4000)
     };
   }
@@ -206,6 +258,15 @@
     if (bar) bar.style.width = Math.max(3, Math.min(100, value * 100)) + '%';
   }
 
+  function ocrCanvas(img) {
+    var scale = Math.max(1, Math.min(3, 1200 / img.naturalWidth));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
   function ocrImage(img) {
     if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
     var base = cfg.vendor.tesseract.replace(/\/$/, '');
@@ -219,7 +280,9 @@
       }
     }).then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
-      return worker.recognize(img).then(function (out) {
+      return worker.setParameters({ tessedit_pageseg_mode: '12' }).then(function () {
+        return worker.recognize(ocrCanvas(img));
+      }).then(function (out) {
         return worker.terminate().then(function () {
           return {
             text: (out.data && out.data.text) || '',
@@ -242,13 +305,89 @@
     ]).then(function () { state.modelsLoaded = true; });
   }
 
-  function descriptorFromMedia(media) {
+  function faceFromMedia(media) {
     return ensureFaceApi().then(function () {
       var options = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
       return faceapi.detectSingleFace(media, options).withFaceLandmarks().withFaceDescriptor();
-    }).then(function (result) {
+    });
+  }
+
+  function descriptorFromMedia(media) {
+    return faceFromMedia(media).then(function (result) {
       return result ? Array.from(result.descriptor) : null;
     });
+  }
+
+  function averagePoint(points) {
+    var x = 0, y = 0;
+    points.forEach(function (p) { x += p.x; y += p.y; });
+    return { x: x / points.length, y: y / points.length };
+  }
+
+  function readPose(result, media) {
+    var points = result.landmarks && result.landmarks.positions;
+    if (!points || points.length < 68) return null;
+    var rightEye = averagePoint(points.slice(36, 42));
+    var leftEye = averagePoint(points.slice(42, 48));
+    var nose = points[30];
+    var ipd = Math.max(6, Math.abs(leftEye.x - rightEye.x));
+    var box = result.box || { x: 0, y: 0, width: media.videoWidth, height: media.videoHeight };
+    var width = media.videoWidth || media.width || 640;
+    var height = media.videoHeight || media.height || 480;
+    return {
+      yaw: (nose.x - (leftEye.x + rightEye.x) / 2) / ipd,
+      jaw: Math.abs(points[16].x - points[0].x),
+      inside: box.x >= -6 && box.y >= -6 &&
+        box.x + box.width <= width + 6 && box.y + box.height <= height + 6,
+      descriptor: Array.from(result.descriptor || [])
+    };
+  }
+
+  function matchesPose(key, reading, baseline) {
+    if (!reading || !reading.inside || reading.descriptor.length !== 128) return false;
+    if (key === 'center') return Math.abs(reading.yaw) <= 0.18;
+    if (key === 'left') return reading.yaw >= 0.22;
+    if (key === 'right') return reading.yaw <= -0.22;
+    if (key === 'closer') return !!baseline && reading.jaw >= baseline.jaw * 1.15;
+    if (key === 'farther') return !!baseline && reading.jaw <= baseline.jaw * 0.85;
+    return false;
+  }
+
+  function waitForPose(media, key, baseline, timeoutMs) {
+    var deadline = Date.now() + (timeoutMs || 15000);
+    function poll() {
+      return faceFromMedia(media).then(function (result) {
+        var reading = result ? readPose(result, media) : null;
+        if (matchesPose(key, reading, baseline)) return reading;
+        if (Date.now() >= deadline) return null;
+        return wait(160).then(poll);
+      }).catch(function () {
+        if (Date.now() >= deadline) return null;
+        return wait(160).then(poll);
+      });
+    }
+    return poll();
+  }
+
+  function renderPoseProgress(done, activeKey) {
+    var list = $('#facePoseList');
+    if (list) {
+      $$('li', list).forEach(function (li) {
+        var key = li.getAttribute('data-pose');
+        li.classList.toggle('done', done.indexOf(key) >= 0);
+        li.classList.toggle('active', key === activeKey && done.indexOf(key) < 0);
+      });
+    }
+    var progress = $('#facePoseProgress');
+    if (progress) progress.textContent = done.length + ' of ' + POSES.length + ' poses captured';
+  }
+
+  function resetPoses() {
+    state.frames = [];
+    state.selfieDescriptor = null;
+    renderPoseProgress([]);
+    var guide = $('#faceGuide');
+    if (guide) guide.textContent = POSES.length ? POSES[0].label : 'Look straight at the camera';
   }
 
   function fillScanReadout(fields) {
@@ -261,7 +400,7 @@
   }
 
   function checkIdImage(obj) {
-    if (obj.img.naturalWidth < 600 || obj.img.naturalHeight < 350) {
+    if (obj.img.naturalWidth < 480 || obj.img.naturalHeight < 300) {
       throw new Error('The image is too small. Upload a clearer photo of the whole ID.');
     }
   }
@@ -363,22 +502,34 @@
     });
   }
 
+  function runFaceMatch() {
+    if (!state.idDescriptor || !state.selfieDescriptor) {
+      return Promise.reject(new Error('Face registration is incomplete.'));
+    }
+    showMessage('');
+    return api(cfg.urls.match, { confirm: true });
+  }
+
   function captureFace() {
     if (state.busy) return;
     var button = $('#captureBtn');
     busy(button, true, 'Capturing…');
     showMessage('');
-    $('#recaptureBtn').hidden = true;
+    resetPoses();
+    var needsRestart = false;
 
     var chain;
     if (state.sample) {
-      chain = GUIDES.reduce(function (p, text, i) {
+      chain = POSES.reduce(function (p, pose, i) {
         return p.then(function () {
-          $('#faceGuide').textContent = text;
-          // Keep synthetic frames close to the sample ID descriptor so the
+          $('#faceGuide').textContent = pose.label;
+          renderPoseProgress(POSES.slice(0, i).map(function (item) { return item.key; }), pose.key);
+          // Synthetic frames stay close to the sample ID descriptor so the
           // demo can complete the match without a real camera.
           state.frames.push(sampleDescriptor(1 + i * 0.0005));
-          return wait(180);
+          return wait(220);
+        }).then(function () {
+          renderPoseProgress(POSES.slice(0, i + 1).map(function (item) { return item.key; }));
         });
       }, Promise.resolve());
     } else {
@@ -391,12 +542,20 @@
         video.srcObject = stream;
         return video.play();
       }).then(function () {
-        return GUIDES.reduce(function (p, text) {
+        var video = $('#faceVideo');
+        var done = [];
+        var baseline = null;
+        return POSES.reduce(function (p, pose) {
           return p.then(function () {
-            $('#faceGuide').textContent = text;
-            return wait(1200).then(function () { return descriptorFromMedia($('#faceVideo')); });
-          }).then(function (descriptor) {
-            if (descriptor) state.frames.push(descriptor);
+            $('#faceGuide').textContent = pose.label;
+            renderPoseProgress(done, pose.key);
+            return waitForPose(video, pose.key, baseline);
+          }).then(function (reading) {
+            if (!reading) throw new Error('Could not confirm “' + pose.label + '”. Face the camera and try again.');
+            if (pose.key === 'center') baseline = reading;
+            done.push(pose.key);
+            state.frames.push(reading.descriptor);
+            renderPoseProgress(done);
           });
         }, Promise.resolve());
       });
@@ -404,52 +563,44 @@
 
     return chain.then(function () {
       stopCamera();
-      if (state.frames.length < 3) throw new Error('Could not detect a clear face. Check lighting and try again.');
+      if (state.frames.length < POSES.length) {
+        throw new Error('Complete every face position before continuing.');
+      }
+      $('#faceGuide').textContent = 'Face positions captured';
       var average = averageDescriptors(state.frames);
       state.selfieDescriptor = average;
-      $('#faceGuide').textContent = 'Face registered';
-      return api(cfg.urls.register, { selfie_descriptor: average, frames: state.frames.length });
+      return api(cfg.urls.register, {
+        selfie_descriptor: average,
+        frames: state.frames.length,
+        poses: POSES.map(function (pose) { return pose.key; })
+      });
     }).then(function (data) {
       cfg.stage = data.stage || cfg.stage;
-      setStep(stepForStage(data.stage));
-      showMessage(data.message, 'success');
-      $('#recaptureBtn').hidden = false;
-    }).catch(function (err) {
-      stopCamera();
-      setStep(err.data && err.data.stage ? stepForStage(err.data.stage) : 'face');
-      showMessage(err.message || 'Face capture failed.', 'danger');
-    }).then(function () { busy(button, false, 'Start face capture'); });
-  }
-
-  function distance(a, b) {
-    if (!a || !b || a.length !== b.length) return null;
-    var sum = 0;
-    for (var i = 0; i < a.length; i++) sum += Math.pow(a[i] - b[i], 2);
-    return Number(Math.sqrt(sum).toFixed(4));
-  }
-
-  function matchFace() {
-    if (state.busy) return;
-    var button = $('#matchBtn');
-    busy(button, true, 'Comparing…');
-    showMessage('');
-    var score = distance(state.idDescriptor, state.selfieDescriptor);
-    return api(cfg.urls.match, { match_score: score }).then(function (data) {
-      if (data.score !== undefined) $('#matchScore').textContent = Number(data.score).toFixed(4);
+      return runFaceMatch();
+    }).then(function (data) {
       cfg.stage = data.stage || cfg.stage;
       fillPersonal();
-      setStep(stepForStage(data.stage));
-      showMessage(data.message, 'success');
+      setStep('personal');
+      showMessage(data.message || 'Face matched. Review your personal information.', 'success');
     }).catch(function (err) {
+      stopCamera();
       var d = err.data || {};
-      if (d.score !== undefined && d.score !== null) $('#matchScore').textContent = Number(d.score).toFixed(4);
-      setStep(d.stage ? stepForStage(d.stage) : 'match');
-      showMessage(err.message || 'Face matching failed.', 'danger');
-      if (d.restart) {
-        $('#matchBtn').textContent = 'Start a new verification';
-        $('#matchBtn').onclick = reset;
+      needsRestart = !!d.restart;
+      setStep('face');
+      var message = err.message || 'Face capture failed.';
+      if (needsRestart) {
+        button.textContent = 'Start a new verification';
+        button.onclick = reset;
+        message = 'The face did not match the ID. Please start a new verification.';
+      } else if (d.stage === 'face' && err.message && err.message.indexOf('face did not match') >= 0) {
+        message = 'The face did not match the ID.';
       }
-    }).then(function () { busy(button, false, 'Run face match'); });
+      showMessage(message, 'danger');
+    }).then(function () {
+      state.busy = false;
+      button.disabled = false;
+      if (!needsRestart) button.textContent = 'Start face capture';
+    });
   }
 
   function fillPersonal() {
@@ -495,7 +646,6 @@
       $('#doneName').textContent = $('#pfName').value.trim();
       $('#doneIdType').textContent = data.id_type || 'Valid ID';
       $('#doneRecord').textContent = '#' + data.verify_id;
-      if (data.score !== undefined) $('#doneScore').textContent = Number(data.score).toFixed(3);
       if (data.verified_at) $('#doneAt').textContent = data.verified_at;
       cfg.stage = 'verified';
       setStep('done');
@@ -514,13 +664,6 @@
   $('#sampleBtn') && $('#sampleBtn').addEventListener('click', applySample);
   $('#scanBtn') && $('#scanBtn').addEventListener('click', scan);
   $('#captureBtn') && $('#captureBtn').addEventListener('click', captureFace);
-  $('#recaptureBtn') && $('#recaptureBtn').addEventListener('click', function () {
-    state.frames = []; state.selfieDescriptor = null; stopCamera(); setStep('face');
-  });
-  $('#redoFaceBtn') && $('#redoFaceBtn').addEventListener('click', function () {
-    state.frames = []; state.selfieDescriptor = null; setStep('face');
-  });
-  $('#matchBtn') && $('#matchBtn').addEventListener('click', matchFace);
   $('#finalBtn') && $('#personalForm').addEventListener('submit', finalize);
   $('#pfDob') && $('#pfDob').addEventListener('input', updatePersonalAge);
   $('#doneResetBtn') && $('#doneResetBtn').addEventListener('click', reset);

@@ -54,17 +54,41 @@ html[data-theme="dark"] .idv-card.idv-invalid label { color: #ff9a9a !important;
   position: relative; margin: 16px 0; padding: 10px; border-radius: 18px;
   background: rgba(9, 26, 45, .82); overflow: hidden;
 }
-.idv-camera video { display: block; width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; transform: scaleX(-1); }
+.idv-camera video {
+  display: block; width: 100%; max-height: 320px; border-radius: 12px;
+  object-fit: cover; aspect-ratio: 4 / 3; transform: scaleX(-1);
+}
+.idv-face-ring {
+  position: absolute; top: 50%; left: 50%; width: min(58%, 210px); aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%); border: 2px solid rgba(234, 247, 255, .86);
+  border-radius: 50%; box-shadow: 0 0 0 5px rgba(9, 26, 45, .34), inset 0 0 22px rgba(24, 143, 199, .28);
+  pointer-events: none;
+}
+.idv-face-ring::after {
+  content: ''; position: absolute; inset: 12px; border: 1px dashed rgba(234, 247, 255, .48);
+  border-radius: 50%;
+}
+.idv-pose-progress {
+  position: absolute; top: 20px; left: 20px; padding: 6px 11px; border-radius: 99px;
+  background: rgba(6, 20, 34, .72); color: #eaf7ff; font-size: 11px; font-weight: 700;
+  letter-spacing: .02em;
+}
 .idv-guide {
   position: absolute; left: 24px; right: 24px; bottom: 22px; padding: 9px 14px;
   border-radius: 99px; background: rgba(6, 20, 34, .72); color: #eaf7ff;
   font-size: 13px; font-weight: 600; text-align: center;
 }
-.idv-instructions { columns: 2; column-gap: 26px; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: var(--muted, #6d8293); }
-.idv-score { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
-.idv-score span { color: var(--muted, #6d8293); font-size: 13px; }
-.idv-score b { font-size: 30px; color: var(--primary, #1477ad); }
-.idv-score small { color: var(--muted, #6d8293); }
+.idv-poses { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.idv-poses li {
+  padding: 8px 11px; border: 1px solid rgba(24, 119, 173, .18); border-radius: 10px;
+  background: rgba(24, 119, 173, .06); color: var(--muted, #6d8293);
+  font-size: 12px; line-height: 1.4;
+}
+.idv-poses li::before { content: '○'; margin-right: 7px; font-weight: 700; }
+.idv-poses li.active { border-color: rgba(24, 119, 173, .58); color: var(--primary, #1477ad); font-weight: 600; }
+.idv-poses li.done { border-color: rgba(31, 151, 107, .55); background: rgba(31, 151, 107, .1); color: #1b7d5a; }
+.idv-poses li.done::before { content: '✓'; }
+html[data-theme="dark"] .idv-poses li.done { color: #8fe0b9; }
 .idv-consent { margin-top: 18px; font-size: 13px; line-height: 1.5; }
 .idv-success {
   display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 4px;
@@ -77,6 +101,7 @@ html[data-theme="dark"] .idv-success { color: #8fe0b9; }
 @media (max-width: 760px) {
   dialog.idv-modal { padding: 18px; }
   .idv-modal .card.idv-card { padding: 16px; }
-  .idv-instructions { columns: 1; }
-  .idv-camera video { max-height: 250px; }
+  .idv-poses { grid-template-columns: 1fr; }
+  .idv-camera video { max-height: 260px; }
+  .idv-face-ring { width: min(66%, 180px); }
 }

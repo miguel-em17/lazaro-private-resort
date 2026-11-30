@@ -67,6 +67,6 @@
 </main>
 {% endblock %}
 {% block scripts %}<script src="{{ static_v('room.js') }}"></script>
-{% if show_idv %}{% with v=v, id_types=id_types, threshold=threshold, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=false, idv_form='#rdForm' %}
+{% if show_idv %}{% with v=v, id_types=id_types, poses=poses, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=false, idv_form='#rdForm' %}
 {% include '_identity_flow.html' %}{% endwith %}{% endif %}
 {% endblock %}

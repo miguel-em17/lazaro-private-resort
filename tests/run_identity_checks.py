@@ -98,9 +98,19 @@ page = wizard.get_data(as_text=True)
 check('Verify slides render the full identity check',
       wizard.status_code == 200 and all(step in page for step in (
           'Choose your ID and add a photo', 'Reading your ID', 'Register your face',
-          'Match your face to the ID', 'Review your personal information', 'Verification complete')))
+          'Turn your head slightly to the left', 'Turn your head slightly to the right',
+          'Review your personal information', 'Verification complete')))
 check('Verification slides have no highlighted stepper',
       'idv-stepper' not in page and 'data-idv-step-link' not in page)
+check('Face step uses a circular guide and requires every pose',
+      'idv-face-ring' in page and 'idv-poses' in page and
+      all('data-pose="%s"' % key in page for key in lz.VERIFY_POSE_KEYS) and
+      'poses: [' in page)
+check('No separate match test or score is shown to the guest',
+      'data-idv-step="match"' not in page and 'matchScore' not in page and
+      'matchBtn' not in page and 'Similarity' not in page)
+check('Booking page no longer prints a similarity score',
+      'Similarity' not in (ROOT / 'templates' / 'guest_book.html').read_text(encoding='utf-8'))
 check('Wizard uses local OCR and face assets',
       '/static/vendor/tesseract/tesseract.min.js' in page and '/static/vendor/face-api/face-api.js' in page)
 check('Wizard states OCR/similarity limitation and privacy notice',
@@ -183,25 +193,73 @@ check('Complete ID scan succeeds and normalises fields',
       scanned.status_code == 200 and scan_json.get('stage') == 'scan' and
       scan_json.get('fields', {}).get('dob') == FIELDS['dob'], scan_json)
 
+philsys_ocr = '\n'.join([
+    'REPUBLIKA NG PILIPINAS',
+    'Republic of the Philippin',
+    'Philippine Nationa',
+    'APELYIDO/LAST NAME',
+    '8318-4962-8973',
+    'BARZA',
+    'MGA PANGALAN/ GIVEN NAMES',
+    '[=] [=]',
+    'KRISTA MOURINE',
+    'Enlarge QR',
+    'PETSA NG KAPANGANAKAN, DATE OF BIRTH',
+    '[=] 2:',
+    'March 08, 2006',
+    'DIGITAL ID NUMBER',
+    'RZC469',
+    'TIRAHAN,/ADDRESS',
+    'fi',
+    '213, MABAYABAS, TAYSAN, BATANGAS, PHILIPPINES',
+    'Show Back ID',
+    'Close x',
+])
+phil_c = client()
+phil_c.get('/verify')
+phil = post_json(phil_c, '/verify/scan', {
+    'id_type': 'Philippine National ID',
+    'full_name': 'KRISTA MOURINE BARZA',
+    'dob': '2006-03-08',
+    'address': '213, MABAYABAS, TAYSAN, BATANGAS, PHILIPPINES',
+    'id_number': 'RZC469',
+    'expiry': '',
+    'id_descriptor': ID_DESC,
+    'ocr_text': philsys_ocr,
+})
+check('PhilSys digital ID text is accepted with Tagalog labels',
+      phil.status_code == 200 and phil.get_json().get('stage') == 'scan', phil.get_json())
+check('Month-name dates normalise on the server',
+      lz.parse_identity_date('March 08, 2006') == '2006-03-08')
+
 bad_capture = post_json(c, '/verify/register', {'selfie_descriptor': NEAR_DESC, 'frames': 1})
 check('Face registration needs multiple clear frames', bad_capture.status_code == 422)
 
-registered = post_json(c, '/verify/register', {'selfie_descriptor': FAR_DESC, 'frames': 6})
-check('Face registration advances to matching',
+missing_pose = post_json(c, '/verify/register', {
+    'selfie_descriptor': NEAR_DESC, 'frames': 6,
+    'poses': [key for key in lz.VERIFY_POSE_KEYS if key != 'left']})
+check('Face registration refuses to skip a pose', missing_pose.status_code == 422)
+
+registered = post_json(c, '/verify/register', {
+    'selfie_descriptor': FAR_DESC, 'frames': 6, 'poses': list(lz.VERIFY_POSE_KEYS)})
+check('All captured poses register the face silently',
       registered.status_code == 200 and registered.get_json().get('stage') == 'face')
 
-mismatch = post_json(c, '/verify/match', {'match_score': 0.01})
+mismatch = post_json(c, '/verify/match', {'confirm': True})
 mismatch_json = mismatch.get_json()
-check('Unmatched face is rejected and can be retried',
+check('Unmatched face fails with a generic message and no score',
       mismatch.status_code == 422 and mismatch_json.get('stage') == 'face' and
-      mismatch_json.get('score', 0) > lz.VERIFY_FACE_THRESHOLD and mismatch_json.get('attempts') == 1, mismatch_json)
+      mismatch_json.get('error') == 'The face did not match the ID.' and
+      'score' not in mismatch_json and 'threshold' not in mismatch_json and
+      mismatch_json.get('attempts') == 1, mismatch_json)
 
-post_json(c, '/verify/register', {'selfie_descriptor': NEAR_DESC, 'frames': 6})
-matched = post_json(c, '/verify/match', {'match_score': 0.0})
+post_json(c, '/verify/register', {
+    'selfie_descriptor': NEAR_DESC, 'frames': 6, 'poses': list(lz.VERIFY_POSE_KEYS)})
+matched = post_json(c, '/verify/match', {'confirm': True})
 match_json = matched.get_json()
-check('Face match unlocks the personal-information stage',
+check('Silent face match unlocks the personal-information stage',
       matched.status_code == 200 and match_json.get('stage') == 'personal' and
-      match_json.get('score', 9) <= lz.VERIFY_FACE_THRESHOLD, match_json)
+      'score' not in match_json and 'threshold' not in match_json, match_json)
 
 no_consent = post_json(c, '/verify/finalize', FIELDS)
 check('Final verification requires consent', no_consent.status_code == 422)
@@ -209,7 +267,8 @@ check('Final verification requires consent', no_consent.status_code == 422)
 final = post_json(c, '/verify/finalize', dict(FIELDS, consent=True, next='/book'))
 final_json = final.get_json()
 check('Final verification completes with a booking-ready next URL',
-      final.status_code == 200 and final_json.get('stage') == 'verified' and final_json.get('next_url') == '/book', final_json)
+      final.status_code == 200 and final_json.get('stage') == 'verified' and
+      final_json.get('next_url') == '/book' and 'score' not in final_json, final_json)
 
 row = conn.execute('SELECT * FROM identity_verifications WHERE verify_key=?', (key_of(c),)).fetchone()
 check('Record keeps descriptors and result only',
