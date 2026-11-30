@@ -8,8 +8,15 @@
   <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
     <div class="card">
       <h3>Your details</h3>
+      {% if verify %}<div class="idv-verified-chip" role="status"><b>Identity verified</b><span>{{ verify.id_type or 'Valid ID' }} · {{ verify.full_name }}</span><span>Similarity {{ '%.3f'|format(verify.match_score or 0) }}</span></div>{% endif %}
+      <input type="hidden" name="verification_key" value="{{ f.get('verification_key','') }}">
+      <input type="hidden" name="id_type" value="{{ f.get('id_type','') }}">
       <div class="form-grid">
         <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}">{{ field_err(errors,'name') }}</div>
+        <div class="field {% if errors.dob %}has-error{% endif %}"><label for="dob">Date of birth *</label><input class="input" id="dob" name="dob" type="date" required value="{{ f.get('dob','') }}">{{ field_err(errors,'dob') }}<div class="hint">Auto-filled from your ID. Age: <b id="identityAge">{{ verify.age if verify else '' }}</b></div></div>
+        <div class="field {% if errors.id_number %}has-error{% endif %}"><label for="id_number">ID number *</label><input class="input" id="id_number" name="id_number" required minlength="5" maxlength="40" value="{{ f.get('id_number','') }}">{{ field_err(errors,'id_number') }}</div>
+        <div class="field full {% if errors.address %}has-error{% endif %}"><label for="address">Address *</label><input class="input" id="address" name="address" required minlength="4" maxlength="180" autocomplete="street-address" value="{{ f.get('address','') }}">{{ field_err(errors,'address') }}</div>
+        <div class="field {% if errors.id_expiry %}has-error{% endif %}"><label for="id_expiry">ID expiration date (if applicable)</label><input class="input" id="id_expiry" name="id_expiry" type="date" value="{{ f.get('id_expiry','') }}">{{ field_err(errors,'id_expiry') }}</div>
         <div class="field {% if errors.email %}has-error{% endif %}"><label for="email">Email address *</label><input class="input" id="email" type="email" name="email" required autocomplete="email" value="{{ f.get('email','') }}">{{ field_err(errors,'email') }}</div>
         <div class="field {% if errors.phone %}has-error{% endif %}"><label for="phone">Contact number *</label><input class="input" id="phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" value="{{ f.get('phone','') }}">{{ field_err(errors,'phone') }}<div class="hint">11-digit mobile number. Used to follow up and track your booking.</div></div>
         <div class="field full {% if errors.facebook %}has-error{% endif %}"><label for="facebook">Facebook account / profile link (optional)</label><input class="input" id="facebook" name="facebook" maxlength="200" value="{{ f.get('facebook','') }}">{{ field_err(errors,'facebook') }}</div>
@@ -55,4 +62,22 @@
   </div></form>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ static_v('book.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ static_v('book.js') }}"></script>
+<script>
+(function () {
+  var dob = document.getElementById('dob'), out = document.getElementById('identityAge');
+  if (!dob || !out) return;
+  function updateAge() {
+    var d = new Date(dob.value);
+    if (isNaN(d.getTime())) { out.textContent = ''; return; }
+    var t = new Date(), a = t.getFullYear() - d.getFullYear();
+    if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) a--;
+    out.textContent = a >= 0 && a < 120 ? String(a) : '';
+  }
+  dob.addEventListener('input', updateAge);
+  updateAge();
+})();
+</script>
+{% if show_idv %}{% with v=v, id_types=id_types, threshold=threshold, max_attempts=max_attempts, demo=demo, next_url=next_url, fields=fields, idv_modal=true, idv_auto_open=true, idv_form='#bookingForm' %}
+{% include '_identity_flow.html' %}{% endwith %}{% endif %}
+{% endblock %}

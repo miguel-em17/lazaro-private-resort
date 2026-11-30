@@ -64,7 +64,26 @@ def booking(**over):
              accommodation_id=VILLA, guests='4', checkin=D(10), checkout=D(12), message='Near the pool', agree='1')
     d.update(over); return d
 
+def verify_guest(c, name='Juan Dela Cruz'):
+    """Seed a completed identity verification so the booking gate can open."""
+    key = 'testverify-' + str(id(c))
+    desc = lz.json.dumps([0.0] * 128)
+    stamp = lz.now()
+    cur = conn.execute(
+        'INSERT INTO identity_verifications(verify_key,status,stage,full_name,dob,address,id_number,expiry,age,'
+        'id_descriptor,selfie_descriptor,match_score,consent,created_at,updated_at,verified_at) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)',
+        (key, 'Verified', 'verified', name, '1990-05-12', '12 Sample Street, Batangas',
+         'PHL-1234-5678-9012', '2029-05-12', 36, desc, desc, 0.21, stamp, stamp, stamp))
+    conn.commit()
+    with c.session_transaction() as s:
+        s['verify_id'] = cur.lastrowid
+        s['verify_key'] = key
+        s['verify_stage'] = 'verified'
+    return cur.lastrowid
+
 guest = client()
+verify_guest(guest)
 # ---- 0. database upgrade / auto-init
 check('DB upgrade: backup copy made before changing an existing database', any('before_upgrade' in f for f in os.listdir(lz.BACKUP_DIR)))
 check('DB upgrade: old owner account, resort name and maintenance record preserved', conn.execute("SELECT name FROM users WHERE email='owner@lazaro.local'").fetchone()[0] == 'Old Owner' and conn.execute('SELECT name FROM resort').fetchone()[0] == 'Old Resort Name' and conn.execute("SELECT COUNT(*) FROM maintenance WHERE reference='MNT-OLD'").fetchone()[0] == 1)

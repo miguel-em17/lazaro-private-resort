@@ -1,0 +1,82 @@
+/* Integrated identity verification slides - blue resort theme, light/dark safe. */
+.idv-shell { max-width: 760px; }
+.idv-shell .section-head { align-items: end; }
+
+/* The check rides along with booking, so it has no stepper or progress rail. */
+dialog.idv-modal {
+  width: min(680px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 24px;
+  overflow-y: auto;
+}
+.idv-modal .dialog-intro { margin-bottom: 14px; }
+.idv-modal .dialog-intro h3 { margin: 3px 0 4px; }
+.idv-modal .card.idv-card { padding: 20px; box-shadow: none; }
+.idv-card[hidden] { display: none !important; }
+.idv-card h3 { margin: 4px 0 8px; }
+.idv-actions { margin-top: 16px; }
+
+.idv-notice {
+  margin-top: 18px; padding: 14px 16px; border-radius: 14px;
+  background: rgba(24, 119, 173, .08); color: var(--text, #173247);
+}
+.idv-notice p { margin: 5px 0 0; font-size: 13px; line-height: 1.55; }
+.idv-verified-chip {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+  margin-bottom: 16px; padding: 10px 14px; border-radius: 13px;
+  background: rgba(31, 151, 107, .11); color: #1b7d5a; font-size: 12px;
+}
+.idv-verified-chip b { font-size: 13px; }
+html[data-theme="dark"] .idv-verified-chip { color: #8fe0b9; }
+
+/* A rejected ID/face check turns the active slide red instead of hiding the reason. */
+.idv-card.idv-invalid {
+  border: 1px solid rgba(204, 48, 48, .72) !important;
+  box-shadow: 0 0 0 3px rgba(204, 48, 48, .14) !important;
+}
+.idv-card.idv-invalid .eyebrow,
+.idv-card.idv-invalid label { color: #c63b3b !important; }
+html[data-theme="dark"] .idv-card.idv-invalid {
+  border-color: rgba(255, 108, 108, .78) !important;
+  box-shadow: 0 0 0 3px rgba(255, 108, 108, .16) !important;
+}
+html[data-theme="dark"] .idv-card.idv-invalid .eyebrow,
+html[data-theme="dark"] .idv-card.idv-invalid label { color: #ff9a9a !important; }
+
+.idv-progress { height: 8px; margin: 18px 0; border-radius: 99px; overflow: hidden; background: rgba(24, 119, 173, .14); }
+.idv-progress i { display: block; height: 100%; width: 3%; border-radius: inherit; background: linear-gradient(90deg, #1b8fc7, #46c1e0); transition: width .25s ease; }
+.idv-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; }
+.idv-readout div { padding: 11px 13px; border-radius: 12px; background: rgba(24, 119, 173, .07); }
+.idv-readout span { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #6d8293); }
+.idv-readout b { display: block; margin-top: 3px; font-size: 13px; word-break: break-word; }
+
+.idv-camera {
+  position: relative; margin: 16px 0; padding: 10px; border-radius: 18px;
+  background: rgba(9, 26, 45, .82); overflow: hidden;
+}
+.idv-camera video { display: block; width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; transform: scaleX(-1); }
+.idv-guide {
+  position: absolute; left: 24px; right: 24px; bottom: 22px; padding: 9px 14px;
+  border-radius: 99px; background: rgba(6, 20, 34, .72); color: #eaf7ff;
+  font-size: 13px; font-weight: 600; text-align: center;
+}
+.idv-instructions { columns: 2; column-gap: 26px; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: var(--muted, #6d8293); }
+.idv-score { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+.idv-score span { color: var(--muted, #6d8293); font-size: 13px; }
+.idv-score b { font-size: 30px; color: var(--primary, #1477ad); }
+.idv-score small { color: var(--muted, #6d8293); }
+.idv-consent { margin-top: 18px; font-size: 13px; line-height: 1.5; }
+.idv-success {
+  display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 4px;
+  padding: 8px 14px; border-radius: 99px; background: rgba(31, 151, 107, .14);
+  color: #1b7d5a; font-weight: 700;
+}
+html[data-theme="dark"] .idv-success { color: #8fe0b9; }
+.idv-attribution { margin-top: 18px; text-align: center; }
+
+@media (max-width: 760px) {
+  dialog.idv-modal { padding: 18px; }
+  .idv-modal .card.idv-card { padding: 16px; }
+  .idv-instructions { columns: 1; }
+  .idv-camera video { max-height: 250px; }
+}

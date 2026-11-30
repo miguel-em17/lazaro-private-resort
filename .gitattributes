@@ -1,0 +1,2 @@
+# Vendored third-party assets are imported verbatim; do not diff or rewrite them.
+static/vendor/** binary

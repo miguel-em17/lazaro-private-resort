@@ -126,6 +126,27 @@ def html(c, url):
     return c.get(url).get_data(as_text=True)
 
 
+def verify_guest(c):
+    """Seed a verified identity so /book's personal-info form can be checked."""
+    key = 'uiverify-' + str(id(c))
+    desc = lz.json.dumps([0.0] * 128)
+    stamp = lz.now()
+    fixture_db = sqlite3.connect(TMP)
+    cur = fixture_db.execute(
+        'INSERT INTO identity_verifications(verify_key,status,stage,full_name,dob,address,id_number,'
+        'expiry,age,id_descriptor,selfie_descriptor,match_score,consent,created_at,updated_at,verified_at) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)',
+        (key, 'Verified', 'verified', 'UI Test Guest', '1990-01-01', '12 Sample Street, Batangas',
+         'PHL-1234-5678-9012', '2029-01-01', 36, desc, desc, 0.2, stamp, stamp, stamp))
+    fixture_db.commit()
+    vid = cur.lastrowid
+    fixture_db.close()
+    with c.session_transaction() as s:
+        s['verify_id'] = vid
+        s['verify_key'] = key
+        s['verify_stage'] = 'verified'
+
+
 def dead_controls(page):
     """Find explicit buttons/anchor-buttons without an action or JS hook."""
     dead = []
@@ -148,6 +169,7 @@ guest = client(guest_id=GUEST_ID)
 
 home = html(anon, '/')
 rooms = html(anon, '/rooms')
+verify_guest(anon)
 book_page = html(anon, '/book')
 admin_rooms = html(owner, '/admin/accommodations')
 hub = html(owner, '/payments')
@@ -161,6 +183,9 @@ check('Guest navigation no longer exposes My Bookings',
 check('Guest navigation core links remain present',
       all(x in home for x in ('href="/"', 'href="/rooms"', 'href="/track"',
                               'data-open-dialog="contactDialog"', 'data-theme-toggle')))
+
+check('Guest navigation has no Verify Identity link',
+      'Verify Identity' not in home.split('<nav', 1)[-1].split('</nav>', 1)[0])
 
 check('Guest Home action buttons have JS hooks',
       all(x in home for x in ('data-check-availability', 'data-date=',

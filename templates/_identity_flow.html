@@ -1,0 +1,130 @@
+{% set idv_modal = idv_modal|default(false) %}
+{% set idv_auto_open = idv_auto_open|default(false) %}
+{% set idv_form = idv_form|default('') %}
+{% if idv_modal %}<dialog class="modal idv-modal" id="identityDialog" aria-labelledby="idvDialogTitle">
+  <div class="dialog-intro"><p class="eyebrow">Quick identity check</p><h3 id="idvDialogTitle">Verify your identity</h3>
+    <p class="muted small">This appears only while you book. Nothing is uploaded to the resort until the final check.</p></div>
+{% endif %}
+  <div id="idvMessage" class="alert hidden" role="status" aria-live="polite"><span class="alert-body"></span></div>
+
+  <section class="card idv-card" data-idv-step="upload">
+    <p class="eyebrow">Identity check</p><h3>Choose your ID and add a photo</h3>
+    <p class="muted">Supported IDs: <b>{{ id_types|join(' · ') }}</b>. Use a clear, straight-on photo with all corners visible. We reject blurry images, the wrong ID type, expired IDs, and sample/specimen cards. Your face must also match the photo on the ID.</p>
+    <div class="form-grid">
+      <div class="field"><label for="idType">ID type *</label>
+        <select class="select" id="idType" required>{% for t in id_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="idFile">ID image *</label>
+        <input class="input" id="idFile" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <div class="hint">PNG, JPG or WEBP, up to 5 MB. The image stays in this browser.</div></div>
+    </div>
+    <div class="idv-notice"><b>Privacy notice</b><p>OCR and face matching run locally in your browser. We keep only the extracted text fields and numeric face descriptors — no raw ID or selfie image is uploaded or stored.</p>
+      <p class="muted"><b>Limitation:</b> OCR accuracy and face similarity do not prove that an ID is genuine. The resort may still request manual review.</p></div>
+    <div class="row end wrap mt-2 idv-actions">
+      {% if demo %}<button class="btn btn-ghost" type="button" id="sampleBtn">Use sample record (demo)</button>{% endif %}
+      <button class="btn btn-primary" type="button" id="scanBtn">Upload &amp; scan ID</button>
+    </div>
+  </section>
+
+  <section class="card idv-card" data-idv-step="scan" hidden>
+    <p class="eyebrow">Identity check</p><h3>Reading your ID</h3>
+    <p class="muted" id="scanStatus">Loading the local OCR engine…</p>
+    <div class="idv-progress"><i id="scanBar"></i></div>
+    <div class="idv-readout" hidden id="scanReadout">
+      <div><span>Full Name</span><b id="scanName">—</b></div>
+      <div><span>Date of Birth</span><b id="scanDob">—</b></div>
+      <div><span>Address</span><b id="scanAddress">—</b></div>
+      <div><span>ID Number</span><b id="scanId">—</b></div>
+      <div><span>Expiration</span><b id="scanExpiry">—</b></div>
+    </div>
+  </section>
+
+  <section class="card idv-card" data-idv-step="face" hidden>
+    <p class="eyebrow">Identity check</p><h3>Register your face</h3>
+    <p class="muted">Allow camera access, then follow each instruction. Only numeric face descriptors are kept.</p>
+    <div class="idv-camera"><video id="faceVideo" autoplay playsinline muted></video><canvas id="faceCanvas" hidden></canvas>
+      <div class="idv-guide" id="faceGuide">Look straight at the camera</div></div>
+    <ol class="idv-instructions">
+      <li>Look straight at the camera.</li><li>Turn your head slightly to the left.</li>
+      <li>Turn your head slightly to the right.</li><li>Move a little closer.</li>
+      <li>Move a little farther back.</li><li>Keep your entire face visible with even lighting.</li>
+    </ol>
+    <div class="row end wrap mt-2 idv-actions">
+      <button class="btn btn-ghost" type="button" id="recaptureBtn" hidden>Start over</button>
+      <button class="btn btn-primary" type="button" id="captureBtn">Start face capture</button>
+    </div>
+  </section>
+
+  <section class="card idv-card" data-idv-step="match" hidden>
+    <p class="eyebrow">Identity check</p><h3>Match your face to the ID</h3>
+    <p class="muted">The comparison runs in this browser. A lower score means a closer match.</p>
+    <div class="idv-score"><span>Similarity distance</span><b id="matchScore">—</b><small>Required: {{ '%.2f'|format(threshold) }} or lower</small></div>
+    <div class="row end wrap mt-2 idv-actions">
+      <button class="btn btn-ghost" type="button" id="redoFaceBtn">Retake face registration</button>
+      <button class="btn btn-primary" type="button" id="matchBtn">Run face match</button>
+    </div>
+  </section>
+
+  <section class="card idv-card" data-idv-step="personal" hidden>
+    <p class="eyebrow">Identity check</p><h3>Review your personal information</h3>
+    <p class="muted">Auto-filled from the ID. Correct any OCR mistakes before final verification.</p>
+    <form id="personalForm" novalidate>
+      <div class="form-grid">
+        <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}"></div>
+        <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}"><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
+        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}"></div>
+        <div class="field full"><label for="pfAddress">Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}"></div>
+        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}"></div>
+      </div>
+      <label class="check idv-consent"><input type="checkbox" id="pfConsent" name="consent" value="1" required>
+        I consent to local OCR and face-similarity processing, and understand that this check does not prove ID authenticity.</label>
+      <div class="row end wrap mt-2 idv-actions"><button class="btn btn-primary" type="submit" id="finalBtn">Complete final verification</button></div>
+    </form>
+  </section>
+
+  <section class="card idv-card idv-done" data-idv-step="done" hidden>
+    <p class="eyebrow">Identity check</p><h3>Verification complete</h3>
+    <div class="idv-success" role="status">Identity verified</div>
+    <div class="idv-readout">
+      <div><span>Record</span><b id="doneRecord">#{{ v.id }}</b></div>
+      <div><span>Name</span><b id="doneName">{{ fields.full_name }}</b></div>
+      <div><span>ID type</span><b id="doneIdType">{{ fields.id_type or 'Valid ID' }}</b></div>
+      <div><span>Face similarity</span><b id="doneScore">{{ '%.3f'|format(v.match_score or 0) }}</b></div>
+      <div><span>Completed</span><b id="doneAt">{{ v.verified_at or '—' }}</b></div>
+    </div>
+    <p class="muted">Your personal information is ready. Raw ID and selfie images were not stored; only extracted fields and numeric descriptors remain.</p>
+    <div class="row end wrap mt-2 idv-actions">
+      <button class="btn btn-ghost" type="button" id="doneResetBtn">Verify again</button>
+      <a class="btn btn-primary" id="continueBtn" href="{{ next_url }}">Continue to booking</a>
+    </div>
+  </section>
+{% if idv_modal %}
+  <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-idv-close>Not now</button></div>
+</dialog>
+{% endif %}
+<script>window.LZ_VERIFY = {
+  csrf: {{ csrf_token()|tojson }},
+  verifyKey: {{ v.verify_key|tojson }},
+  stage: {{ v.stage|tojson }},
+  threshold: {{ threshold }},
+  maxAttempts: {{ max_attempts }},
+  demo: {{ 'true' if demo else 'false' }},
+  nextUrl: {{ next_url|tojson }},
+  fields: {{ fields|tojson }},
+  modal: {{ 'true' if idv_modal else 'false' }},
+  autoOpen: {{ 'true' if idv_auto_open else 'false' }},
+  formSelector: {{ idv_form|tojson }},
+  vendor: {
+    tesseract: {{ url_for('static', filename='vendor/tesseract')|tojson }},
+    faceApi: {{ url_for('static', filename='vendor/face-api')|tojson }}
+  },
+  urls: {
+    scan: {{ url_for('verify_scan')|tojson }},
+    register: {{ url_for('verify_register')|tojson }},
+    match: {{ url_for('verify_match')|tojson }},
+    finalize: {{ url_for('verify_finalize')|tojson }},
+    reset: {{ url_for('verify_reset')|tojson }}
+  }
+};</script>
+<script src="{{ static_v('vendor/tesseract/tesseract.min.js') }}"></script>
+<script src="{{ static_v('vendor/face-api/face-api.js') }}"></script>
+<script src="{{ static_v('identity.js') }}"></script>

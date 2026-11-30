@@ -1,0 +1,13 @@
+{% extends 'guest_base.html' %}{% from '_macros.html' import icon %}
+{% block title %}Verify Identity{% endblock %}
+{% block body %}
+<div class="container section idv-shell" style="padding-top:34px">
+  <div class="section-head">
+    <div><p class="eyebrow">Identity check</p><h2>Verify your identity</h2>
+      <p class="muted">This page is only a direct link. The same short check normally opens while you book.</p></div>
+    <a class="small" href="{{ url_for('index') }}">← Back to home</a>
+  </div>
+  {% include '_identity_flow.html' %}
+  <p class="small muted idv-attribution">Local libraries: Tesseract.js 7.0.0 (Apache-2.0) and vladmandic/face-api (MIT). See <code>static/vendor/README.md</code>.</p>
+</div>
+{% endblock %}

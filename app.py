@@ -119,7 +119,7 @@ app.config.update(
 )
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 try:
     APP_TZ = ZoneInfo('Asia/Manila')
 except ZoneInfoNotFoundError:
@@ -142,6 +142,27 @@ MAX_NIGHTS = 30
 MAX_GUESTS = 100          # safety ceiling for "no guest limit" requests
 RESET_TOKEN_AGE = 1800    # password-reset links expire after 30 minutes
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
+ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
+# The OCR text must actually look like the ID type the guest selected. These
+# are local, heuristic checks - they cannot confirm that a document is genuine.
+ID_TYPE_KEYWORDS = {
+    'Philippine National ID': ('philippine national id', 'philsys', 'national id'),
+    "Driver's License": ("driver's license", 'drivers license', 'driver license',
+                         'drivers licence', 'driving licence'),
+    'Passport': ('passport',),
+    'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id'),
+}
+OCR_FIELD_LABELS = {
+    'full_name': ('full name', 'name of holder', 'surname'),
+    'dob': ('date of birth', 'birth date', 'd.o.b', 'dob'),
+    'address': ('address',),
+    'id_number': ('id no', 'id number', 'license no', 'passport no', 'umid no'),
+}
+# Server-side stage is the NEXT action the guest must complete. Keeping it in
+# the database (not only in the browser) prevents skipping a verification step.
+VERIFY_STAGES = ('upload', 'scan', 'face', 'personal', 'verified')
+VERIFY_FACE_THRESHOLD = 0.55     # Euclidean distance for 128-d face-api descriptors
+VERIFY_MAX_ATTEMPTS = 5
 
 
 def status_label(value):
@@ -153,7 +174,8 @@ SCHEMA = '''
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('Owner','Staff')), active INTEGER NOT NULL DEFAULT 1, can_bookings INTEGER DEFAULT 1, can_payments INTEGER DEFAULT 0, can_maintenance INTEGER DEFAULT 1, can_guests INTEGER DEFAULT 1, phone TEXT DEFAULT '', last_login TEXT DEFAULT '', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS resort (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL, description TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', address TEXT DEFAULT '', facebook TEXT DEFAULT '', hours TEXT DEFAULT '', policies TEXT DEFAULT '', cover_image TEXT DEFAULT '', logo TEXT DEFAULT '', payment_instructions TEXT DEFAULT '', bank_name TEXT DEFAULT '', bank_account_number TEXT DEFAULT '', gcash_number TEXT DEFAULT '', payment_qr TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS accommodations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL DEFAULT 0, price_unit TEXT NOT NULL DEFAULT 'per booking', capacity INTEGER NOT NULL DEFAULT 1, amenities TEXT DEFAULT '', image TEXT DEFAULT '', active INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'Available', created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, facebook TEXT DEFAULT '', created_at TEXT NOT NULL, UNIQUE(email, phone));
+CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, facebook TEXT DEFAULT '', created_at TEXT NOT NULL, dob TEXT DEFAULT '', address TEXT DEFAULT '', id_number TEXT DEFAULT '', id_type TEXT DEFAULT '', id_expiry TEXT DEFAULT '', identity_verified_at TEXT DEFAULT '', identity_verification_id INTEGER, UNIQUE(email, phone));
+CREATE TABLE IF NOT EXISTS identity_verifications (id INTEGER PRIMARY KEY, verify_key TEXT UNIQUE NOT NULL, guest_id INTEGER REFERENCES guests(id), status TEXT NOT NULL DEFAULT 'Started', stage TEXT NOT NULL DEFAULT 'upload', id_type TEXT DEFAULT '', full_name TEXT DEFAULT '', dob TEXT DEFAULT '', address TEXT DEFAULT '', id_number TEXT DEFAULT '', expiry TEXT DEFAULT '', age INTEGER DEFAULT 0, id_descriptor TEXT DEFAULT '', selfie_descriptor TEXT DEFAULT '', match_score REAL DEFAULT 0, consent INTEGER DEFAULT 0, is_demo INTEGER DEFAULT 0, scan_attempts INTEGER DEFAULT 0, face_attempts INTEGER DEFAULT 0, failure_reason TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, verified_at TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', reference_image TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0);
@@ -171,6 +193,8 @@ CREATE INDEX IF NOT EXISTS idx_res_created ON reservations(created_at);
 CREATE INDEX IF NOT EXISTS idx_pay_res ON payments(reservation_id, status);
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(recipient_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_maint_status ON maintenance(status);
+CREATE INDEX IF NOT EXISTS idx_verify_key ON identity_verifications(verify_key);
+CREATE INDEX IF NOT EXISTS idx_verify_guest ON identity_verifications(guest_id);
 '''
 
 
@@ -238,6 +262,14 @@ def init_db():
         _add_column(conn, 'maintenance', 'updated_by', 'INTEGER')
         _add_column(conn, 'maintenance', 'updated_at', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'blocks_accommodation', 'INTEGER NOT NULL DEFAULT 0')
+        # v7: guest identity data prefilled from the OCR/face verification wizard.
+        _add_column(conn, 'guests', 'dob', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'address', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'id_number', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'id_type', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'id_expiry', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'identity_verified_at', "TEXT DEFAULT ''")
+        _add_column(conn, 'guests', 'identity_verification_id', 'INTEGER')
         conn.execute("UPDATE maintenance SET status='Pending' WHERE status='Reported'")
         conn.execute("UPDATE maintenance SET status='Completed' WHERE status='Resolved'")
         conn.executescript(INDEXES)
@@ -291,6 +323,224 @@ def tx():
 
 def marks(values):
     return ','.join('?' * len(values))
+
+
+# --------------------------------------------------------------------------
+# Identity verification (guest booking gate)
+#
+# OCR and face matching run in the browser. The server only ever receives the
+# extracted text fields and numeric 128-value face descriptors. Raw ID and
+# selfie images are never uploaded, stored, or served back to the client.
+# --------------------------------------------------------------------------
+def identity_clean(value, limit=180):
+    return re.sub(r'\s+', ' ', str(value or '')).strip()[:limit]
+
+
+def parse_identity_date(value):
+    """Normalise the common ID date formats to YYYY-MM-DD."""
+    s = identity_clean(value, 30).replace('.', '-').replace('/', '-')
+    m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.fullmatch(r'(\d{1,2})-(\d{1,2})-(\d{4})', s)
+        if not m:
+            return ''
+        mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        return date(y, mo, d).isoformat()
+    except ValueError:
+        return ''
+
+
+def age_from_dob(dob):
+    try:
+        born = date.fromisoformat(dob)
+        t = today()
+        return max(0, t.year - born.year - ((t.month, t.day) < (born.month, born.day)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def identity_ocr_problems(text, id_type):
+    """Reject text that does not read like the selected kind of ID."""
+    s = identity_clean(text, 4000).lower()
+    problems = []
+    if len(s) < 40:
+        problems.append('enough readable ID text')
+        return problems
+    keywords = ID_TYPE_KEYWORDS.get(id_type, ())
+    if not any(k in s for k in keywords):
+        problems.append(f'text matching the selected {id_type}')
+    for label in ('full_name', 'dob', 'address', 'id_number'):
+        if not any(term in s for term in OCR_FIELD_LABELS[label]):
+            problems.append('a readable ' + label.replace('_', ' '))
+    return problems
+
+
+def identity_field_problems(fields, demo=False):
+    """Plausibility checks applied to both scan and final verification."""
+    problems = []
+    name = identity_clean(fields.get('full_name'), 80)
+    if (len(name) < 4 or len(name.split()) < 2 or
+            not re.fullmatch(r"[A-Za-zÀ-ÿ .,'\-]+", name)):
+        problems.append('a readable first and last name')
+
+    raw_dob = identity_clean(fields.get('dob'), 30)
+    dob = parse_identity_date(raw_dob)
+    if not dob:
+        problems.append('a valid date of birth')
+    else:
+        born = date.fromisoformat(dob)
+        if born > today() or born.year < 1900 or age_from_dob(dob) > 120:
+            problems.append('a believable date of birth')
+
+    raw_expiry = identity_clean(fields.get('expiry'), 30)
+    expiry = parse_identity_date(raw_expiry)
+    if raw_expiry and not expiry:
+        problems.append('a valid expiration date')
+    elif expiry and expiry < today().isoformat():
+        problems.append('an unexpired ID')
+
+    number = identity_clean(fields.get('id_number'), 40).upper()
+    if not re.fullmatch(r'[A-Z0-9-]{5,32}', number) or len(set(number)) < 4:
+        problems.append('a readable ID number')
+
+    if not demo:
+        scan_text = (name + ' ' + identity_clean(fields.get('ocr_text'), 4000)).upper()
+        if re.search(r'\bSPECIMEN\b', scan_text) or re.search(r'\bSAMPLE\b', name.upper()):
+            problems.append('a genuine ID (sample and specimen images are not accepted)')
+    return problems
+
+
+def parse_descriptor(value):
+    """Accept a JSON array of 128 finite numbers; return rounded floats or None."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (TypeError, ValueError):
+            return None
+    if not isinstance(value, (list, tuple)) or len(value) != 128:
+        return None
+    out = []
+    for item in value:
+        if isinstance(item, bool):
+            return None
+        try:
+            f = float(item)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(f):
+            return None
+        out.append(round(f, 6))
+    return out
+
+
+def descriptor_distance(left, right):
+    a, b = parse_descriptor(left), parse_descriptor(right)
+    if a is None or b is None:
+        return None
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+
+def update_identity_record(vid, **fields):
+    fields['updated_at'] = now()
+    cols = ','.join(f'{key}=?' for key in fields)
+    db().execute(f'UPDATE identity_verifications SET {cols} WHERE id=?', (*fields.values(), vid))
+
+
+def start_identity_verification(demo=False):
+    key = secrets.token_urlsafe(18)
+    stamp = now()
+    vid = db().execute(
+        'INSERT INTO identity_verifications(verify_key,status,stage,is_demo,created_at,updated_at) '
+        'VALUES(?,?,?,?,?,?)', (key, 'Started', 'upload', 1 if demo else 0, stamp, stamp)).lastrowid
+    session['verify_id'] = int(vid)
+    session['verify_key'] = key
+    session['verify_stage'] = 'upload'
+    return current_verification()
+
+
+def current_verification():
+    vid, key = session.get('verify_id'), session.get('verify_key')
+    if not vid or not key:
+        return None
+    row = db().execute('SELECT * FROM identity_verifications WHERE id=? AND verify_key=?', (vid, key)).fetchone()
+    if not row or row['status'] == 'Reset':
+        for k in ('verify_id', 'verify_key', 'verify_stage'):
+            session.pop(k, None)
+        return None
+    return row
+
+
+def booking_verification():
+    """Only a consented, fully staged verification may unlock /book."""
+    v = current_verification()
+    if not v or v['stage'] != 'verified' or not v['consent']:
+        return None
+    return v
+
+
+def verification_fields(v):
+    return {
+        'full_name': v['full_name'] or '', 'dob': v['dob'] or '', 'address': v['address'] or '',
+        'id_number': v['id_number'] or '', 'expiry': v['expiry'] or '', 'id_type': v['id_type'] or '',
+        'age': v['age'] or 0,
+    }
+
+
+def booking_target_url(values=None, accommodation_id=None):
+    """Build the /book URL that follows the plan-your-visit fields."""
+    values = values or {}
+    allowed = ('accommodation_id', 'booking_type', 'checkin', 'checkout', 'guests')
+    args = {k: values.get(k) for k in allowed if values.get(k)}
+    if accommodation_id is not None and 'accommodation_id' not in args:
+        args['accommodation_id'] = accommodation_id
+    return url_for('book', **args)
+
+
+def identity_view_context(next_url, modal=False, auto_open=False, form_selector='', demo=False):
+    """Context for the shared verification slides, inline or in a popup."""
+    v = current_verification()
+    if not v:
+        v = start_identity_verification(demo=bool(demo))
+    elif demo and not v['is_demo'] and v['stage'] == 'upload':
+        update_identity_record(v['id'], is_demo=1)
+        v = current_verification()
+    return {
+        'v': v, 'id_types': ID_TYPES, 'threshold': VERIFY_FACE_THRESHOLD,
+        'max_attempts': VERIFY_MAX_ATTEMPTS, 'next_url': next_url, 'demo': bool(v['is_demo']),
+        'fields': verification_fields(v), 'idv_modal': bool(modal),
+        'idv_auto_open': bool(auto_open), 'idv_form': form_selector,
+    }
+
+
+def identity_audit(action, detail, related_id=0):
+    db().execute(
+        'INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) '
+        'VALUES(NULL,?,?,?,?,?)', (action, 'identity', related_id, detail, now()))
+
+
+def identity_notify(title, message, related_id=0):
+    conn = db()
+    for u in conn.execute('SELECT id FROM users WHERE active=1 AND (role=? OR can_guests=1)', ('Owner',)).fetchall():
+        conn.execute(
+            'INSERT INTO notifications(recipient_id,category,title,message,related_type,related_id,created_at) '
+            'VALUES(?,?,?,?,?,?,?)', (u['id'], 'Verifications', title, message, 'identity', related_id, now()))
+
+
+def verify_json_error(message, status=422, stage=None, **extra):
+    payload = {'ok': False, 'error': message}
+    if stage:
+        payload['stage'] = stage
+    payload.update(extra)
+    return jsonify(payload), status
+
+
+def verification_payload(v):
+    """JSON body for an active verification, or None when its key is stale."""
+    data = request.get_json(silent=True) or {}
+    return data if data.get('verify_key') == v['verify_key'] else None
 
 
 # --------------------------------------------------------------------------
@@ -962,7 +1212,19 @@ def validate_booking(form):
         'checkin': form.get('checkin', '').strip(),
         'checkout': form.get('checkout', '').strip(),
         'message': form.get('message', '').strip(),
+        'dob': parse_identity_date(form.get('dob')),
+        'address': identity_clean(form.get('address'), 180),
+        'id_number': identity_clean(form.get('id_number'), 40).upper(),
+        'id_expiry': parse_identity_date(form.get('id_expiry')),
+        'id_type': identity_clean(form.get('id_type'), 40),
+        'verification_key': identity_clean(form.get('verification_key'), 80),
     }
+    if not d['dob']:
+        e['dob'] = 'Please complete identity verification so your date of birth can be prefilled.'
+    if len(d['address']) < 4:
+        e['address'] = 'Please complete identity verification so your address can be prefilled.'
+    if len(d['id_number']) < 5:
+        e['id_number'] = 'Please complete identity verification so your ID number can be prefilled.'
     if len(d['name']) < 2 or len(d['name']) > 80:
         e['name'] = 'Please enter your full name (2-80 characters).'
     if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', d['email']) or len(d['email']) > 120:
@@ -1247,10 +1509,18 @@ def guest_accommodation_detail(aid):
     pre_guests = parse_guests(request.args.get('guests'))
     if not valid_guest_count(pre_guests):
         pre_guests = ''
-    return render_template('guest_room_detail.html', a=acc, calendar_data=build_calendar(request.args.get('month'), aid),
-                           amenities=split_amenities([acc]), gallery=gallery, related=related,
-                           pre_checkin=request.args.get('checkin', ''), pre_checkout=request.args.get('checkout', ''),
-                           pre_guests=pre_guests, max_guests=MAX_GUESTS)
+    ctx = {
+        'a': acc, 'calendar_data': build_calendar(request.args.get('month'), aid),
+        'amenities': split_amenities([acc]), 'gallery': gallery, 'related': related,
+        'pre_checkin': request.args.get('checkin', ''), 'pre_checkout': request.args.get('checkout', ''),
+        'pre_guests': pre_guests, 'max_guests': MAX_GUESTS,
+    }
+    if not booking_verification():
+        ctx['show_idv'] = True
+        ctx.update(identity_view_context(
+            booking_target_url(request.args, aid), modal=True, form_selector='#rdForm',
+            demo=request.args.get('demo') == '1'))
+    return render_template('guest_room_detail.html', **ctx)
 
 
 @app.route('/api/availability')
@@ -1301,26 +1571,241 @@ def api_availability():
     return jsonify(**res, available=True, state='open', message='Available for your dates.')
 
 
+@app.route('/verify')
+def verify_identity():
+    """Direct link to the same identity check used during booking."""
+    ctx = identity_view_context(safe_next(url_for('book')), demo=request.args.get('demo') == '1')
+    return render_template('identity_verify.html', **ctx)
+
+
+@app.route('/verify/scan', methods=['POST'])
+def verify_scan():
+    v = current_verification()
+    if not v:
+        return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['stage'] != 'upload':
+        return verify_json_error('This ID has already been scanned.', 409, stage=v['stage'])
+    data = verification_payload(v)
+    if data is None:
+        return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+
+    ocr_text = identity_clean(data.get('ocr_text'), 4000)
+    fields = {
+        'id_type': identity_clean(data.get('id_type'), 40),
+        'full_name': identity_clean(data.get('full_name'), 80),
+        'dob': parse_identity_date(data.get('dob')),
+        'address': identity_clean(data.get('address'), 180),
+        'id_number': identity_clean(data.get('id_number'), 40).upper(),
+        'expiry': parse_identity_date(data.get('expiry')),
+        'ocr_text': ocr_text,
+    }
+    descriptor = parse_descriptor(data.get('id_descriptor'))
+    labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
+              'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
+    missing = [label for key, label in labels.items() if not fields.get(key) and key != 'id_descriptor']
+    if descriptor is None:
+        missing.append(labels['id_descriptor'])
+    if fields['id_type'] not in ID_TYPES:
+        missing.insert(0, 'a supported ID type')
+
+    problems = identity_field_problems(fields, demo=bool(v['is_demo']))
+    if fields['id_type'] in ID_TYPES:
+        problems += identity_ocr_problems(ocr_text, fields['id_type'])
+    reasons = []
+    for reason in missing + problems:
+        if reason not in reasons:
+            reasons.append(reason)
+
+    attempts = int(v['scan_attempts'] or 0) + 1
+    if reasons:
+        failed = attempts >= VERIFY_MAX_ATTEMPTS
+        update_identity_record(
+            v['id'], scan_attempts=attempts, status='Failed' if failed else v['status'],
+            failure_reason='Unacceptable ID: ' + ', '.join(reasons))
+        return verify_json_error(
+            'The uploaded image was not accepted as a valid ID. Please use the '
+            'selected ID type and make sure every field is readable.',
+            422, stage='upload', missing=reasons, problems=problems,
+            attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
+
+    # Only extracted fields and descriptors are kept; the OCR text is checked
+    # above and deliberately discarded rather than stored.
+    fields.pop('ocr_text', None)
+    update_identity_record(v['id'], stage='scan', status='Scanned', scan_attempts=attempts,
+                           failure_reason='', **fields, age=age_from_dob(fields['dob']),
+                           id_descriptor=json.dumps(descriptor))
+    return jsonify(ok=True, stage='scan', fields=fields,
+                   message='ID scanned. Required details were readable.')
+
+
+@app.route('/verify/register', methods=['POST'])
+def verify_register():
+    v = current_verification()
+    if not v:
+        return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['stage'] not in ('scan', 'face'):
+        return verify_json_error('Scan a valid ID before registering your face.', 409, stage=v['stage'])
+    data = verification_payload(v)
+    if data is None:
+        return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+
+    descriptor = parse_descriptor(data.get('selfie_descriptor'))
+    try:
+        frames = int(data.get('frames', 0))
+    except (TypeError, ValueError):
+        frames = 0
+    if descriptor is None or frames < 3:
+        update_identity_record(v['id'], failure_reason='Face capture needs at least three clear frames.')
+        return verify_json_error(
+            'Could not register a clear face. Follow the capture instructions and try again.',
+            422, stage='scan', attempts=int(v['face_attempts'] or 0), limit=VERIFY_MAX_ATTEMPTS)
+
+    update_identity_record(v['id'], stage='face', status='Face Registered', failure_reason='',
+                           selfie_descriptor=json.dumps(descriptor))
+    return jsonify(ok=True, stage='face', frames=frames,
+                   message='Face registered. You can now run the face match.')
+
+
+@app.route('/verify/match', methods=['POST'])
+def verify_match():
+    v = current_verification()
+    if not v:
+        return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['stage'] != 'face':
+        return verify_json_error('Register your face before running the match.', 409, stage=v['stage'])
+    data = verification_payload(v)
+    if data is None:
+        return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+
+    distance = descriptor_distance(v['id_descriptor'], v['selfie_descriptor'])
+    attempts = int(v['face_attempts'] or 0) + 1
+    if distance is None or distance > VERIFY_FACE_THRESHOLD:
+        failed = attempts >= VERIFY_MAX_ATTEMPTS
+        score = round(distance, 4) if distance is not None else None
+        update_identity_record(
+            v['id'], face_attempts=attempts, match_score=score or 0,
+            status='Failed' if failed else v['status'],
+            failure_reason='Face similarity below the required threshold.')
+        return verify_json_error(
+            'The face did not match the photo on the ID. Please try again in better lighting.',
+            422, stage='face', score=score, threshold=VERIFY_FACE_THRESHOLD,
+            attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
+
+    update_identity_record(v['id'], stage='personal', status='Face Matched', face_attempts=attempts,
+                           match_score=round(distance, 4), failure_reason='')
+    return jsonify(ok=True, stage='personal', score=round(distance, 4), threshold=VERIFY_FACE_THRESHOLD,
+                   fields=verification_fields(v), message='Face matched. Review your personal information.')
+
+
+@app.route('/verify/finalize', methods=['POST'])
+def verify_finalize():
+    v = current_verification()
+    if not v:
+        return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['stage'] != 'personal':
+        return verify_json_error('Complete the earlier verification steps first.', 409, stage=v['stage'])
+    data = verification_payload(v)
+    if data is None:
+        return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+    if not bool(data.get('consent')):
+        return verify_json_error('Please give consent before final verification.', 422, stage='personal')
+
+    fields = {
+        'full_name': identity_clean(data.get('full_name'), 80) or v['full_name'],
+        'dob': parse_identity_date(data.get('dob')) or v['dob'],
+        'address': identity_clean(data.get('address'), 180) or v['address'],
+        'id_number': identity_clean(data.get('id_number'), 40).upper() or v['id_number'],
+        'expiry': parse_identity_date(data.get('expiry')) or v['expiry'],
+        'id_type': identity_clean(data.get('id_type'), 40) or v['id_type'],
+    }
+    missing = [label for key, label in (('full_name', 'Full Name'), ('dob', 'Date of Birth'),
+                                        ('address', 'Address'), ('id_number', 'ID Number')) if not fields[key]]
+    missing += identity_field_problems(fields, demo=bool(v['is_demo']))
+    if missing:
+        return verify_json_error('Please correct the personal information before final verification: '
+                                 + ', '.join(missing), 422, stage='personal', missing=missing)
+
+    age = age_from_dob(fields['dob'])
+    stamp = now()
+    update_identity_record(v['id'], stage='verified', status='Verified', consent=1, age=age,
+                           verified_at=stamp, guest_id=session.get('guest_id'), **fields)
+    identity_audit('Identity verified', f"{fields['full_name']} ({v['verify_key'][:8]}) · "
+                                       f"similarity {float(v['match_score'] or 0):.3f}", v['id'])
+    identity_notify('Identity verification completed',
+                    f"{fields['full_name']} completed ID + face verification (record #{v['id']}).", v['id'])
+
+    nxt = str(data.get('next') or '')
+    if not (nxt.startswith('/') and not nxt.startswith('//') and '\\' not in nxt):
+        nxt = url_for('book')
+    return jsonify(ok=True, stage='verified', verify_id=v['id'], next_url=nxt,
+                   score=round(float(v['match_score'] or 0), 4), id_type=fields['id_type'],
+                   verified_at=stamp,
+                   message='Verification complete. Your personal information is ready for booking.')
+
+
+@app.route('/verify/reset', methods=['POST'])
+def verify_reset():
+    v = current_verification()
+    if not v:
+        v = start_identity_verification()
+        return jsonify(ok=True, stage='upload', verify_key=v['verify_key'])
+    update_identity_record(v['id'], status='Reset', failure_reason='Guest restarted verification')
+    fresh = start_identity_verification(demo=bool(v['is_demo']))
+    return jsonify(ok=True, stage='upload', verify_key=fresh['verify_key'])
+
+
 def render_book(errors=None, form_data=None, status=200):
     conn = db()
     accs = active_accommodations(conn)
-    data = form_data if form_data is not None else request.args
-    return render_template('guest_book.html', accommodations=accs, errors=errors or {}, f=data,
-                           group_sizes=[10, 15, 20, 30, 50], max_guests=MAX_GUESTS), status
+    verify = booking_verification()
+    prefill = {}
+    if verify:
+        prefill = {
+            'name': verify['full_name'] or '', 'dob': verify['dob'] or '',
+            'address': verify['address'] or '', 'id_number': verify['id_number'] or '',
+            'id_expiry': verify['expiry'] or '', 'id_type': verify['id_type'] or '',
+            'verification_key': verify['verify_key'],
+        }
+    data = form_data if form_data is not None else {**prefill, **dict(request.args)}
+    ctx = {
+        'accommodations': accs, 'errors': errors or {}, 'f': data, 'verify': verify,
+        'group_sizes': [10, 15, 20, 30, 50], 'max_guests': MAX_GUESTS, 'show_idv': False,
+    }
+    if not verify:
+        ctx['show_idv'] = True
+        ctx.update(identity_view_context(
+            booking_target_url(request.args), modal=True, auto_open=True,
+            form_selector='#bookingForm', demo=request.args.get('demo') == '1'))
+    return render_template('guest_book.html', **ctx), status
 
 
 @app.route('/book', methods=['GET', 'POST'])
 def book():
+    verify = booking_verification()
     if request.method == 'GET':
         return render_book()
-    errors, d, acc = validate_booking(request.form)
+    if not verify:
+        message = 'Identity verification is required before sending a booking request.'
+        flash(message, 'info')
+        return render_book({'_form': message}, request.form.to_dict(), 403)
+    form = request.form.to_dict()
+    if not form.get('verification_key'):
+        form['verification_key'] = verify['verify_key']
+    if form['verification_key'] != verify['verify_key']:
+        message = 'Your verification session changed. Please complete the identity check again.'
+        flash(message, 'danger')
+        return render_book({'_form': message}, form, 403)
+    for key in ('name', 'dob', 'address', 'id_number', 'id_expiry', 'id_type'):
+        if not identity_clean(form.get(key)):
+            form[key] = verify[key] if key != 'id_expiry' else verify['expiry']
+    errors, d, acc = validate_booking(form)
     conn = db()
     if not errors:
         end = stay_end(d['checkin'], d['checkout'])
         if find_resort_conflicts(conn, d['checkin'], end, BLOCKING):
             errors['checkin'] = 'These dates are already booked. Please choose other dates — the resort takes one group at a time.'
     if errors:
-        return render_book(errors, request.form, 422)
+        return render_book(errors, form, 422)
     try:
         with tx() as c:
             # re-check inside the write lock so two guests cannot take the same dates
@@ -1328,17 +1813,28 @@ def book():
                 errors['checkin'] = 'Sorry, those dates were just booked. Please choose other dates.'
                 raise ValueError('conflict')
             g_row = c.execute('SELECT id FROM guests WHERE email=? AND phone=?', (d['email'], d['phone'])).fetchone()
+            identity = (
+                d['dob'], d['address'], d['id_number'], d['id_expiry'] or verify['expiry'],
+                d['id_type'] or verify['id_type'], verify['verified_at'] or now(), verify['id'],
+            )
             if g_row:
                 gid = g_row['id']
-                c.execute('UPDATE guests SET name=?,facebook=? WHERE id=?', (d['name'], d['facebook'], gid))
+                c.execute(
+                    'UPDATE guests SET name=?,facebook=?,dob=?,address=?,id_number=?,id_type=?,id_expiry=?,'
+                    'identity_verified_at=?,identity_verification_id=? WHERE id=?',
+                    (d['name'], d['facebook'], *identity, gid))
                 dup = c.execute("""SELECT reference FROM reservations WHERE guest_id=? AND accommodation_id=? AND checkin=? AND checkout=?
                     AND status IN ('Pending','Confirmed','Checked-in')""", (gid, acc['id'], d['checkin'], d['checkout'])).fetchone()
                 if dup:
                     errors['checkin'] = f"You already have an active request for these dates ({dup['reference']}). Use Track Booking to view it."
                     raise ValueError('duplicate')
             else:
-                gid = c.execute('INSERT INTO guests(name,email,phone,facebook,created_at) VALUES(?,?,?,?,?)',
-                                (d['name'], d['email'], d['phone'], d['facebook'], now())).lastrowid
+                gid = c.execute(
+                    'INSERT INTO guests(name,email,phone,facebook,created_at,dob,address,id_number,id_type,id_expiry,'
+                    'identity_verified_at,identity_verification_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (d['name'], d['email'], d['phone'], d['facebook'], now(), *identity)).lastrowid
+            c.execute('UPDATE identity_verifications SET guest_id=? WHERE id=? AND verify_key=?',
+                      (gid, verify['id'], verify['verify_key']))
             ref = new_reference(c)
             rid = c.execute(
                 """INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,booking_type,guests_count,amount,status,payment_status,message,created_at,updated_at)
@@ -1349,11 +1845,11 @@ def book():
                     c.execute('INSERT INTO notifications(recipient_id,category,title,message,related_type,related_id,created_at) VALUES(?,?,?,?,?,?,?)',
                               (u['id'], 'Bookings', 'New booking request', f"{d['name']} requested {acc['name']} ({ref}) for {pdate(d['checkin'])}.", 'reservation', rid, now()))
     except ValueError:
-        return render_book(errors, request.form, 409)
+        return render_book(errors, form, 409)
     except sqlite3.Error:
         app.logger.exception('Booking could not be saved')
         errors['_form'] = 'We could not save your booking because of a system problem. Nothing was submitted; please try again in a moment or contact the resort.'
-        return render_book(errors, request.form, 500)
+        return render_book(errors, form, 500)
     try:
         send_booking_emails(ref)
     except Exception:

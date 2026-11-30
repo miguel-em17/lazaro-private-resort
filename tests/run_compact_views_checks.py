@@ -84,6 +84,28 @@ def html(c, url):
     return c.get(url).get_data(as_text=True)
 
 
+def verify_client(c):
+    """Seed a verified identity so /book can be exercised in this suite."""
+    key = 'compactverify-' + str(id(c))
+    desc = lz.json.dumps([0.0] * 128)
+    stamp = lz.now()
+    fixture_db = sqlite3.connect(str(TMP))
+    cur = fixture_db.execute(
+        'INSERT INTO identity_verifications(verify_key,status,stage,full_name,dob,address,id_number,'
+        'expiry,age,id_descriptor,selfie_descriptor,match_score,consent,created_at,updated_at,verified_at) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)',
+        (key, 'Verified', 'verified', 'Compact Blocker', '1990-01-01', '12 Sample Street, Batangas',
+         'PHL-1234-5678-9012', '2029-01-01', 36, desc, desc, 0.2, stamp, stamp, stamp))
+    fixture_db.commit()
+    vid = cur.lastrowid
+    fixture_db.close()
+    with c.session_transaction() as s:
+        s['_csrf'] = TOKEN
+        s['verify_id'] = vid
+        s['verify_key'] = key
+        s['verify_stage'] = 'verified'
+
+
 owner = client(OWNER_ID)
 staff = client(STAFF_ID)
 anon = lz.app.test_client()
@@ -292,6 +314,7 @@ check('Another accommodation cannot be quoted for the blocked dates',
 booker = lz.app.test_client()
 with booker.session_transaction() as s:
     s['_csrf'] = TOKEN
+verify_client(booker)
 book_resp = booker.post('/book', data=dict(name='Compact Blocker', email='blocker@example.com',
                                            phone='09990000002', facebook='', booking_type='Overnight',
                                            accommodation_id=other_acc, guests='2', checkin=BLOCK_DAY,
