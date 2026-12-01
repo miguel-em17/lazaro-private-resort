@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f2419">
 <title>{% block title %}Workspace{% endblock %} · {{ site.name }}</title>
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');else if(t==='light')document.documentElement.setAttribute('data-theme','light');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
+<script>(function(){try{var r=document.documentElement,s=localStorage,l=s.getItem('lazaro-theme');if(l==='dark')r.setAttribute('data-theme','dark');else if(l==='light')r.setAttribute('data-theme','light');if(s.getItem('lazaro-calm')==='1')r.classList.add('calm');var a=s.getItem('lazaro-accent');if(a)r.setAttribute('data-lz-accent',a);if(s.getItem('lazaro-density')==='compact')r.setAttribute('data-lz-density','compact');var sb=s.getItem('lazaro-sidebar');if(sb!=='closed'&&window.innerWidth>960){r.classList.add('sb-open');if(sb==='rail')r.classList.add('sb-rail');}}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="{{ static_v('azure.css') }}">
 <link rel="stylesheet" href="{{ static_v('mobile.css') }}">
 <link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
+<link rel="stylesheet" href="{{ static_v('tactile.css') }}">
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}">
 </head>
 <body class="admin">
@@ -25,6 +26,10 @@
   <a class="brand brand-fixed" href="{{ url_for('dashboard') }}" aria-label="Lazaro Private Resort home">
     <img class="brand-logo-fixed" src="{{ static_v('lazaro-logo.png') }}" alt="Lazaro Private Resort">
   </a>
+  <div class="sb-mini">
+    <span class="sb-mini-label">Workspace</span>
+    <button class="sb-collapse" id="sidebarCollapse" type="button" aria-label="Collapse sidebar to icons" aria-pressed="false" data-tip="Collapse to icons">{{ icon('chevl') }}</button>
+  </div>
   <nav class="side-nav">
     <div class="side-label">Workspace</div>
     <a class="nav-item {% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">{{ icon('calendar') }}<span>Calendar &amp; Bookings</span></a>
@@ -61,6 +66,8 @@
     </div>
     <div class="top-actions">
       <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>
+      <button class="icon-btn lz-finder-trigger" type="button" data-lz-finder aria-label="Quick finder (Command or Control + K)" data-tip="Quick finder · ⌘K">{{ icon('search') }}</button>
+      <button class="icon-btn" type="button" data-lz-look aria-label="Appearance settings" data-tip="Appearance">{{ icon('settings') }}</button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
 
       <div class="dropdown" data-dropdown>
@@ -114,6 +121,32 @@
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>
 <script src="{{ static_v('notify.js') }}" defer data-summary="{{ url_for('notifications_summary') }}"></script>
+{% set lz_go = [
+  {'label': 'Calendar & Bookings', 'hint': 'Dashboard calendar, arrivals and day details', 'group': 'Go to', 'href': url_for('dashboard'), 'keys': 'dashboard calendar bookings arrivals today'},
+  {'label': 'Reservations', 'hint': 'Guest bookings, requests, check-in and check-out', 'group': 'Go to', 'href': url_for('reservations'), 'keys': 'reservations guests bookings check-in check-out requests'},
+  {'label': 'Analytics', 'hint': 'Occupancy and performance', 'group': 'Go to', 'href': url_for('analytics'), 'keys': 'analytics occupancy performance trends'},
+  {'label': 'Booking History', 'hint': 'Past stays and closed bookings', 'group': 'Go to', 'href': url_for('enh.booking_history'), 'keys': 'history past stays archive'},
+  {'label': 'Payments', 'hint': 'Record, verify and review payments', 'group': 'Go to', 'href': url_for('payments'), 'keys': 'payments collections verify money'},
+  {'label': 'Receipts', 'hint': 'Issued receipts for verified payments', 'group': 'Go to', 'href': url_for('enh.receipts'), 'keys': 'receipts official receipt documentation'},
+  {'label': 'Refunds', 'hint': 'Recorded refunds', 'group': 'Go to', 'href': url_for('enh.refunds'), 'keys': 'refunds returns'},
+  {'label': 'Revenue', 'hint': 'Net collections and trends', 'group': 'Go to', 'href': url_for('enh.revenue'), 'keys': 'revenue income net trend'},
+  {'label': 'Payment History', 'hint': 'Every payment on record', 'group': 'Go to', 'href': url_for('enh.payment_history'), 'keys': 'payment history ledger'},
+  {'label': 'Notifications', 'hint': 'Alerts and updates', 'group': 'Go to', 'href': url_for('notifications'), 'keys': 'notifications alerts inbox'},
+  {'label': 'Account & resort profile', 'hint': 'Resort details shown to guests', 'group': 'Go to', 'href': url_for('profile'), 'keys': 'profile account resort details'},
+  {'label': 'Account settings', 'hint': 'Appearance, password and backups', 'group': 'Go to', 'href': url_for('settings'), 'keys': 'settings password backup security'}
+] + ([{'label': 'Maintenance', 'hint': 'Facilities, repairs and assignments', 'group': 'Go to', 'href': url_for('maintenance'), 'keys': 'maintenance repairs issues facilities'}] if can('maintenance') else []) + ([{'label': 'Rooms & Cottages', 'hint': 'Rates, capacity, photos and availability', 'group': 'Go to', 'href': url_for('accommodations'), 'keys': 'rooms cottages accommodations rates availability'}] if user.role == 'Owner' else []) + ([{'label': 'Staff Management', 'hint': 'Accounts, roles and permissions', 'group': 'Go to', 'href': url_for('staff'), 'keys': 'staff team users roles permissions'}, {'label': 'Reports & Exports', 'hint': 'Downloadable operational reports', 'group': 'Go to', 'href': url_for('reports'), 'keys': 'reports exports csv download'}] if user.role == 'Owner' else []) + ([{'label': 'Inventory', 'hint': 'Resort supplies and stock', 'group': 'Go to', 'href': url_for('enh.inventory'), 'keys': 'inventory stock supplies items'}] if can('maintenance') else []) + ([{'label': 'Audit Trail', 'hint': 'Who changed what, and when', 'group': 'Go to', 'href': url_for('enh.audit_trail'), 'keys': 'audit trail log changes history'}, {'label': 'Login Activity', 'hint': 'Sign-in history for every account', 'group': 'Go to', 'href': url_for('enh.login_activity'), 'keys': 'login activity sessions security'}] if user.role == 'Owner' else []) %}
+{% set lz_actions = [
+  {'label': 'Toggle dark mode', 'hint': 'Switch the workspace between light and dark', 'group': 'Quick actions', 'action': 'toggle-theme', 'keys': 'theme dark light mode'},
+  {'label': 'Appearance', 'hint': 'Theme, accent, density and Calm Motion', 'group': 'Quick actions', 'action': 'open-look', 'keys': 'appearance accent density calm motion'},
+  {'label': 'Toggle Calm Motion', 'hint': 'Turn entrance and press animations on or off', 'group': 'Quick actions', 'action': 'toggle-calm', 'keys': 'motion animation calm reduce'},
+  {'label': 'Collapse sidebar', 'hint': 'Switch the workspace nav between labels and icons', 'group': 'Quick actions', 'action': 'toggle-rail', 'keys': 'sidebar rail collapse icons expand'},
+  {'label': 'View guest website', 'hint': 'Open the public site in a new tab', 'group': 'Quick actions', 'href': url_for('index'), 'keys': 'guest website public site'}
+] %}
+<script type="application/json" id="lzFinderData">{{ (lz_go + lz_actions)|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer onerror="document.documentElement.classList.add('no-gsap')"></script>
+<script src="{{ static_v('ui-kit.js') }}" defer></script>
+<script src="{{ static_v('motion.js') }}" defer></script>
+<script src="{{ static_v('finder.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

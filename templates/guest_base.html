@@ -3,7 +3,7 @@
 <title>{% block title %}Welcome{% endblock %} · {{ site.name }}</title>
 <meta name="description" content="{{ (site.description or '')[:150] }}">
 <style>html{scroll-behavior:auto!important}</style>
-<script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
+<script>(function(){try{var r=document.documentElement,t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))r.setAttribute('data-theme','dark');if(localStorage.getItem('lazaro-calm')==='1')r.classList.add('calm');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!r.classList.contains('calm'))r.classList.add('has-intro');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
@@ -17,9 +17,11 @@
 <link rel="stylesheet" href="{{ static_v('mobile.css') }}">
 <link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
 <link rel="stylesheet" href="{{ static_v('identity.css') }}">
+<link rel="stylesheet" href="{{ static_v('tactile.css') }}">
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<button class="icon-btn g-find" type="button" data-lz-finder aria-label="Search the resort (Command or Control + K)" data-tip="Search · ⌘K" style="position:fixed;top:16px;right:64px;z-index:1000">{{ icon('search') }}</button>
 <button class="icon-btn g-theme" type="button" data-theme-toggle aria-label="Toggle dark mode" data-tip="Light / dark mode" style="position:fixed;top:16px;right:16px;z-index:1000"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
 {% include '_intro.html' %}
 {% set ep = request.endpoint %}
@@ -58,5 +60,18 @@
 </dialog>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>
+{% set lz_guest = [
+  {'label': 'Home', 'hint': 'Resort homepage and photos', 'group': 'Go to', 'href': url_for('index'), 'keys': 'home landing resort pictures'},
+  {'label': 'Stays', 'hint': 'Rooms, cottages and villas', 'group': 'Go to', 'href': url_for('guest_accommodations'), 'keys': 'stays rooms cottages villas accommodations rates'},
+  {'label': 'Track your booking', 'hint': 'Look up a reservation with your reference', 'group': 'Quick actions', 'dialog': 'trackDialog', 'keys': 'track booking reference status lookup'},
+  {'label': 'Contact the resort', 'hint': 'Phone, email, location and hours', 'group': 'Quick actions', 'dialog': 'contactDialog', 'keys': 'contact phone email location hours address'},
+  {'label': 'Toggle dark mode', 'hint': 'Switch between light and dark', 'group': 'Quick actions', 'action': 'toggle-theme', 'keys': 'theme dark light mode'},
+  {'label': 'Toggle Calm Motion', 'hint': 'Turn entrance animations on or off', 'group': 'Quick actions', 'action': 'toggle-calm', 'keys': 'motion animation calm reduce'}
+] %}
+<script type="application/json" id="lzFinderData">{{ lz_guest|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer onerror="document.documentElement.classList.add('no-gsap')"></script>
+<script src="{{ static_v('ui-kit.js') }}" defer></script>
+<script src="{{ static_v('motion.js') }}" defer></script>
+<script src="{{ static_v('finder.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body></html>
