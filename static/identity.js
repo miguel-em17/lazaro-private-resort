@@ -41,10 +41,16 @@
 
   function setStep(step) {
     if (STEP_ORDER.indexOf(step) < 0) step = 'upload';
+    var active = null;
     $$('[data-idv-step]').forEach(function (section) {
       section.hidden = section.getAttribute('data-idv-step') !== step;
-      if (!section.hidden) section.classList.remove('idv-invalid');
+      if (!section.hidden) { section.classList.remove('idv-invalid'); active = section; }
     });
+    var openDialog = $('#identityDialog');
+    if (active && openDialog && openDialog.open) {
+      var focusable = active.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled]), a[href]');
+      if (focusable && focusable.focus) focusable.focus({ preventScroll: true });
+    }
   }
 
   function showMessage(text, kind) {
@@ -68,6 +74,7 @@
   function openModal() {
     var dialog = $('#identityDialog');
     if (!dialog || dialog.open) return;
+    state.returnFocus = document.activeElement;
     if (dialog.showModal) dialog.showModal();
     else dialog.setAttribute('open', '');
   }
@@ -78,6 +85,11 @@
     if (dialog.close) dialog.close();
     else dialog.removeAttribute('open');
     stopCamera();
+  }
+
+  function restoreFocus() {
+    var target = state.returnFocus;
+    if (target && target.isConnected !== false && target.focus) target.focus({ preventScroll: true });
   }
 
   function captureNextUrl() {
@@ -670,7 +682,15 @@
   window.addEventListener('beforeunload', stopCamera);
 
   if (cfg.modal) {
-    $$('[data-idv-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
+    var dialog = $('#identityDialog');
+    if (dialog) {
+      dialog.addEventListener('cancel', function (e) {
+        if (cfg.stage === 'verified') { stopCamera(); return; }
+        e.preventDefault();
+        showMessage('Complete the identity check to continue with your booking.', 'info');
+      });
+      dialog.addEventListener('close', function () { stopCamera(); restoreFocus(); });
+    }
     var trigger = cfg.formSelector ? $(cfg.formSelector) : null;
     if (trigger) trigger.addEventListener('submit', function (e) {
       if (e.defaultPrevented || cfg.stage === 'verified') return;

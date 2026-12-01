@@ -1482,9 +1482,19 @@ html.home-fixed body.guest .hero-inner .hero-card {
   backdrop-filter: blur(16px) saturate(155%) !important;
   padding: 22px 26px !important;
 }
-html.home-fixed[data-theme="dark"] body.guest .hero-inner .hero-card {
-  background: linear-gradient(135deg, rgba(112, 158, 190, .20), rgba(7, 24, 38, .62) 40%, rgba(7, 24, 38, .44)) !important;
-  border-color: rgba(160, 205, 232, .28) !important;
+/* The home hero is just the wordmark: no card, panel or glass box behind it,
+   in either theme. */
+html.home-fixed body.guest #hero .hero-inner .hero-card,
+html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
 }
 html.home-fixed body.guest .hero .hero-brand { margin: 0 0 10px !important; line-height: 1; }
 html.home-fixed body.guest .hero .hero-logo {
@@ -2888,11 +2898,6 @@ html.home-fixed body.guest .hero.hud::before {
     linear-gradient(180deg, rgba(2, 10, 36, .62), rgba(2, 10, 36, .16) 24%, rgba(2, 10, 36, .22) 68%, rgba(2, 10, 36, .78)),
     radial-gradient(circle at 50% 44%, rgba(10, 26, 58, .18), rgba(2, 10, 36, .68) 88%) !important;
 }
-html.home-fixed:not([data-theme="dark"]) body.guest .hero.hud::before {
-  background:
-    linear-gradient(180deg, rgba(242, 248, 255, .78), rgba(242, 248, 255, .30) 24%, rgba(242, 248, 255, .34) 68%, rgba(242, 248, 255, .86)),
-    radial-gradient(circle at 50% 44%, rgba(255, 255, 255, .54), rgba(205, 229, 249, .76) 88%) !important;
-}
 html.home-fixed body.guest .hero-inner { padding: 88px 20px 40px !important; }
 html.home-fixed body.guest .hero-inner .hero-card {
   width: min(98vw, 1000px) !important;
@@ -2915,18 +2920,13 @@ html.home-fixed body.guest .hero .hero-logo {
 }
 html.home-fixed body.guest .hero .hero-brand { margin: 0 !important; line-height: 1 !important; }
 html.home-fixed body.guest .hero .hero-logo {
-  width: min(98vw, 980px) !important;
+  width: min(80vw, 680px) !important;
   max-width: 100% !important;
   height: auto !important;
   image-rendering: auto !important;
   filter: contrast(1.06)
           drop-shadow(0 0 8px rgba(63, 169, 255, .9))
           drop-shadow(0 0 20px rgba(30, 111, 217, .55)) !important;
-}
-html.home-fixed:not([data-theme="dark"]) body.guest .hero .hero-logo {
-  filter: contrast(1.04)
-          drop-shadow(0 0 8px rgba(63, 169, 255, .85))
-          drop-shadow(0 0 18px rgba(30, 111, 217, .45)) !important;
 }
 html.home-fixed body.guest .hero-card .row.wrap {
   display: flex !important;
@@ -3138,12 +3138,12 @@ html.home-fixed body.guest .g-nav .g-theme:active {
     min-width: 40px !important;
   }
   html.home-fixed body.guest .hero-inner { padding: 88px 12px 28px !important; }
-  html.home-fixed body.guest .hero .hero-logo { width: min(98vw, 820px) !important; }
+  html.home-fixed body.guest .hero .hero-logo { width: min(86vw, 560px) !important; }
 }
 @media (max-width: 520px) {
   html.home-fixed body.guest .hero-inner { padding: 84px 14px 24px !important; }
   html.home-fixed body.guest .hero-inner .hero-card { margin-top: 0 !important; }
-  html.home-fixed body.guest .hero .hero-logo { width: min(98vw, 640px) !important; }
+  html.home-fixed body.guest .hero .hero-logo { width: min(88vw, 420px) !important; }
   html.home-fixed body.guest .hero-card .row.wrap {
     flex-direction: column !important;
     flex-wrap: nowrap !important;
@@ -3237,7 +3237,7 @@ html body.guest .rooms-page .stay-actions .btn {
 }
 
 /* ==========================================================================
-   Rooms page spec: gradient-only night pool, Enchanted Land-style title, glass
+   Rooms page spec: gradient-only night pool, Playfair Display title, glass
    pill nav, glass toolbar and three glass cards per row. Scoped to /rooms so
    the home hero and the other guest views keep their current layout.
    ========================================================================== */
@@ -3283,7 +3283,7 @@ html.rooms-page-shell body.guest .rooms-title {
   z-index: 91 !important;
   margin: 0 !important;
   color: var(--rooms-accent) !important;
-  font-family: 'Enchanted Land', 'Great Vibes', 'Playfair Display', cursive !important;
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif) !important;
   font-size: clamp(2.6rem, 4vw, 3.4rem) !important;
   font-weight: 400 !important;
   line-height: 1 !important;
@@ -3568,7 +3568,7 @@ html body.admin .page-content .analytics-page .neu-status-card {
               -14px -14px 30px var(--neu-stat-light) !important;
   padding: 24px !important;
   color: var(--neu-stat-ink) !important;
-  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  font-family: var(--font, 'Inter', sans-serif) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -3577,7 +3577,7 @@ html body.admin .page-content .analytics-page .neu-status-card .card-head {
 }
 html body.admin .page-content .analytics-page .neu-status-card h3,
 html body.admin .page-content .analytics-page .neu-status-card .neu-donut-knob b {
-  font-family: 'Fraunces', 'Playfair Display', serif !important;
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif) !important;
   letter-spacing: -.015em !important;
 }
 html body.admin .page-content .analytics-page .neu-status-card .eyebrow,
@@ -3669,7 +3669,7 @@ html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row
   border-radius: 16px !important;
   background: var(--neu-stat-surface) !important;
   color: var(--neu-stat-ink) !important;
-  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  font-family: var(--font, 'Inter', sans-serif) !important;
   font-size: .8rem !important;
 }
 html body.admin .page-content .analytics-page .neu-status-legend .is-live {
@@ -3738,7 +3738,7 @@ html body.admin .page-content .analytics-page .neu-status-legend .hl {
 /* Realistic blue metallic titles (admin crumbs + guest room names). */
 html body.admin .topbar .crumb b,
 html body.guest .metal-blue {
-  font-family: "Fraunces", Georgia, serif !important;
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif) !important;
   font-weight: 800 !important;
   letter-spacing: .015em !important;
   -webkit-text-stroke: 0.7px rgba(0, 0, 0, .78) !important;
@@ -3786,6 +3786,143 @@ html[data-theme="dark"] body.guest .metal-blue {
   filter: drop-shadow(0 1px 2px rgba(150, 210, 255, .35)) saturate(1.2) contrast(1.12) brightness(1.08);
 }
 
+/* ==========================================================================
+   Shared spacing + interaction rhythm (guest and admin use the same scale)
+   ========================================================================== */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --leading-display: 1.2;
+  --leading-ui: 1.35;
+  --leading-body: 1.5;
+  --tracking-display: -.01em;
+  --tracking-body: 0;
+  --tracking-label: .12em;
+  --tracking-wide: .18em;
+}
+
+html body {
+  line-height: var(--leading-body) !important;
+  letter-spacing: var(--tracking-body) !important;
+}
+html :is(h1, h2, h3, h4, h5, h6) {
+  line-height: var(--leading-display) !important;
+  letter-spacing: var(--tracking-display) !important;
+}
+html :is(.eyebrow, .side-label, .nf-day, .np-eyebrow, .section-kicker) {
+  letter-spacing: var(--tracking-label) !important;
+}
+html :is(.hero h1 .hl-2, .intro-sub, .intro-stones span, .rooms-title) {
+  letter-spacing: var(--tracking-wide) !important;
+}
+
+/* Cards and layout containers share one padding/gap scale. */
+html body :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip),
+html body.guest :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip),
+html body.admin :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip),
+html body.neu-auth :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip) {
+  padding: var(--space-6) !important;
+  gap: var(--space-3) !important;
+  margin: 0 !important;
+}
+html body :is(.page-content, .home-stage, .section, .stay-body, .status-grid, .analytics-grid, .section-grid, .g-footer):not(#lz-spacing-skip),
+html body.guest :is(.page-content, .home-stage, .section, .stay-body, .status-grid, .analytics-grid, .section-grid, .g-footer):not(#lz-spacing-skip),
+html body.admin :is(.page-content, .home-stage, .section, .stay-body, .status-grid, .analytics-grid, .section-grid, .g-footer):not(#lz-spacing-skip) {
+  gap: var(--space-5) !important;
+}
+html body :is(.card-head, .field, .form-group, .row, .stay-actions, .hist-tabbar, .nf-tabs, .amt-presets, .g-nav .g-links):not(#lz-spacing-skip),
+html body.guest :is(.card-head, .field, .form-group, .row, .stay-actions, .hist-tabbar, .nf-tabs, .amt-presets, .g-nav .g-links):not(#lz-spacing-skip),
+html body.admin :is(.card-head, .field, .form-group, .row, .stay-actions, .hist-tabbar, .nf-tabs, .amt-presets, .g-nav .g-links):not(#lz-spacing-skip) {
+  gap: var(--space-3) !important;
+}
+html body :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, .g-links a:not(.btn), .input, .select, textarea.input, .qp-step):not(#lz-spacing-skip),
+html body.guest :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, .g-links a:not(.btn), .input, .select, textarea.input, .qp-step):not(#lz-spacing-skip),
+html body.admin :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, .g-links a:not(.btn), .input, .select, textarea.input, .qp-step):not(#lz-spacing-skip),
+html body.neu-auth :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, .g-links a:not(.btn), .input, .select, textarea.input, .qp-step):not(#lz-spacing-skip) {
+  padding: var(--space-2) var(--space-4) !important;
+  gap: var(--space-2) !important;
+  line-height: var(--leading-ui) !important;
+}
+html body :is(.btn-sm, .chip, .badge, .tag, .pill, .hist-tab, .nf-tabs a):not(#lz-spacing-skip),
+html body.guest :is(.btn-sm, .chip, .badge, .tag, .pill, .hist-tab, .nf-tabs a):not(#lz-spacing-skip),
+html body.admin :is(.btn-sm, .chip, .badge, .tag, .pill, .hist-tab, .nf-tabs a):not(#lz-spacing-skip) {
+  padding: var(--space-1) var(--space-3) !important;
+  gap: var(--space-1) !important;
+  line-height: var(--leading-ui) !important;
+}
+html body :is(.cal-day, .day-opt):not(#lz-spacing-skip),
+html body.guest :is(.cal-day, .day-opt):not(#lz-spacing-skip),
+html body.admin :is(.cal-day, .day-opt):not(#lz-spacing-skip) {
+  padding: var(--space-3) !important;
+  gap: var(--space-1) !important;
+  line-height: var(--leading-ui) !important;
+}
+
+/* Interaction feedback: no cursor-follow light, no hover shadow or brightness wash. */
+html body :is(button, .btn, .icon-btn, .cal-btn, .sb-toggle, .chip-btn, .nav-item,
+  .g-nav .g-links a:not(.btn), .pay-tab, .hist-tab, .analytics-tile,
+  .day-opt, .qp-step, .hero-dot, .rd-nav, .np-mark, .cal-day, .stay, .card, .stat):hover:not(.neu-status-card):not(#lz-spacing-skip),
+html body.guest :is(button, .btn, .icon-btn, .cal-btn, .sb-toggle, .chip-btn, .nav-item,
+  .g-nav .g-links a:not(.btn), .pay-tab, .hist-tab, .analytics-tile,
+  .day-opt, .qp-step, .hero-dot, .rd-nav, .np-mark, .cal-day, .stay, .card, .stat):hover:not(.neu-status-card):not(#lz-spacing-skip),
+html body.admin :is(button, .btn, .icon-btn, .cal-btn, .sb-toggle, .chip-btn, .nav-item,
+  .g-nav .g-links a:not(.btn), .pay-tab, .hist-tab, .analytics-tile,
+  .day-opt, .qp-step, .hero-dot, .rd-nav, .np-mark, .cal-day, .stay, .card, .stat):hover:not(.neu-status-card):not(#lz-spacing-skip) {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body :is(.btn, .icon-btn, .cal-btn):hover::after,
+html body.guest :is(.btn, .icon-btn, .cal-btn):hover::after,
+html body.admin :is(.btn, .icon-btn, .cal-btn):hover::after {
+  opacity: 0 !important;
+}
+html body.guest .g-nav .icon-btn:hover,
+html body.guest .hero .btn-ghost:hover,
+html body.guest .btn:not(.btn-primary):not(.btn-danger):hover,
+html body.admin .btn:not(.btn-primary):not(.btn-danger):hover,
+html body.neu-auth .btn:not(.btn-primary):not(.btn-danger):hover {
+  background-color: transparent !important;
+}
+
+/* Hover never paints a pale panel behind navigation, menus or table rows. */
+html body .nav-item:hover:not(.active):not(#lz-spacing-skip),
+html body .menu a:hover:not(#lz-spacing-skip),
+html body .menu button.menu-item:hover:not(#lz-spacing-skip),
+html body .menu .np-item:hover:not(#lz-spacing-skip),
+html body .menu a.np-foot:hover:not(#lz-spacing-skip),
+html body .g-nav .g-links a:not(.btn):hover:not(.active):not(#lz-spacing-skip),
+html body .table tbody tr:hover:not(#lz-spacing-skip),
+html body .g-nav .icon-btn:hover:not(#lz-spacing-skip),
+html body .topbar .icon-btn:hover:not(#lz-spacing-skip),
+html body .topbar .sb-toggle:hover:not(#lz-spacing-skip),
+html body.guest .g-nav .icon-btn:hover:not(#lz-spacing-skip),
+html body.guest .g-nav .g-links a:not(.btn):hover:not(.active):not(#lz-spacing-skip),
+html body.admin .sidebar .nav-item:hover:not(.active):not(#lz-spacing-skip),
+html body.admin .topbar .icon-btn:hover:not(#lz-spacing-skip),
+html body.admin .topbar .sb-toggle:hover:not(#lz-spacing-skip),
+html body.admin .page-content .table tbody tr:hover:not(#lz-spacing-skip) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Primary actions keep their blue fill on hover instead of turning pale. */
+html body.admin .btn-primary:hover:not(:disabled):not(#lz-spacing-skip) {
+  background-color: transparent !important;
+  background-image: linear-gradient(135deg, var(--ui2-primary), var(--ui2-primary-deep)) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;
@@ -3794,4 +3931,254 @@ html[data-theme="dark"] body.guest .metal-blue {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+}
+
+/* ==========================================================================
+   v19 guest polish: nav/theme alignment, stay-card depth, room-detail layout
+   ========================================================================== */
+
+/* Theme toggle sits on the same line as the nav pill on every guest page. */
+html.home-fixed body.guest .g-nav .g-theme { top: 22px !important; }
+html.rooms-page-shell body.guest .g-nav button.g-theme { top: 22px !important; }
+@media (max-width: 1399px) {
+  html.rooms-page-shell body.guest .g-nav button.g-theme { top: 64px !important; right: 16px !important; }
+}
+@media (max-width: 720px) {
+  html:not(.home-fixed):not(.rooms-page-shell) body.guest .g-nav .g-theme { top: 8px !important; }
+  html.home-fixed body.guest .g-nav .g-theme { top: 62px !important; right: 8px !important; }
+}
+@media (max-width: 560px) {
+  html.rooms-page-shell body.guest .g-nav button.g-theme { top: 60px !important; right: 8px !important; }
+}
+
+/* Stay cards: no cast shadow or glow, just a quiet lift on hover. */
+html.rooms-page-shell body.guest .rooms-page .stay,
+html.rooms-page-shell body.guest .rooms-page .stay.hover-lift,
+html.rooms-page-shell body.guest .rooms-page .stay:hover,
+html.rooms-page-shell body.guest .rooms-page .stay.hover-lift:hover {
+  box-shadow: none !important;
+  border-color: transparent !important;
+  filter: none !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay.hover-lift:hover {
+  transform: translateY(-3px) !important;
+}
+
+/* Room detail: the image stands alone on the left, the facts fill the rest. */
+html body.guest .rd-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+  gap: clamp(24px, 4vw, 44px) !important;
+  align-items: start !important;
+}
+html body.guest .rd-gallery,
+html body.guest .rd-info {
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .rd-gallery .rd-stage {
+  width: 100% !important;
+  aspect-ratio: 4 / 3 !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+html body.guest .rd-info { padding-top: 2px !important; }
+html body.guest .rd-back {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-bottom: 16px !important;
+}
+html body.guest .rd-info h3 { margin: 24px 0 10px !important; }
+html body.guest .rd-info .rd-desc { margin: 0 0 4px !important; }
+html body.guest .rd-amen { margin-bottom: 12px !important; }
+html body.guest .rd-amen li[hidden] { display: none !important; }
+html body.guest .rd-amen-toggle { margin-top: 4px !important; }
+html body.guest .rd-book-cta {
+  display: flex !important;
+  justify-content: flex-end !important;
+  margin-top: 28px !important;
+  padding-top: 20px !important;
+  border-top: 1px solid var(--ui2-line) !important;
+}
+@media (max-width: 860px) {
+  html body.guest .rd-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  html body.guest .rd-book-cta { justify-content: stretch !important; }
+  html body.guest .rd-book-cta .btn { width: 100% !important; justify-content: center !important; }
+}
+
+/* --------------------------------------------------------------------------
+   Home hero bottom actions: two compact pills that open the availability
+   calendar and the resort picture gallery. Both open as centered boxes over
+   a blurred page backdrop.
+   -------------------------------------------------------------------------- */
+html.home-fixed body.guest #hero .home-actions {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(34px, 6vh, 58px);
+  z-index: 4;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  max-width: calc(100vw - 24px);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.home-fixed body.guest #hero .home-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  height: auto;
+  padding: 0 20px !important;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #f4f9ff !important;
+  background: rgba(9, 35, 56, .72) !important;
+  background-image: linear-gradient(180deg, rgba(35, 92, 145, .92), rgba(9, 35, 56, .94)) !important;
+  box-shadow: 0 10px 24px -16px rgba(2, 16, 30, .85) !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: transform .18s ease;
+}
+html.home-fixed body.guest #hero .home-action-primary {
+  color: #fff !important;
+  background-image: linear-gradient(180deg, #3d8ff0, #1a5fd8) !important;
+}
+html.home-fixed body.guest #hero .home-action .ic-sm { width: 18px !important; height: 18px !important; }
+html.home-fixed body.guest #hero .home-action:hover { transform: translateY(-1px); }
+html.home-fixed body.guest #hero .home-action:active { transform: translateY(0); }
+@media (max-width: 520px) {
+  html.home-fixed body.guest #hero .home-actions { bottom: 32px; gap: 8px; }
+  html.home-fixed body.guest #hero .home-action {
+    min-height: 40px;
+    padding: 0 14px !important;
+    gap: 6px;
+    font-size: .8rem;
+  }
+  html.home-fixed body.guest #hero .home-action .ic-sm { width: 16px !important; height: 16px !important; }
+}
+
+/* Resort picture gallery: the box over a blurred backdrop. */
+html.home-fixed body.guest dialog.resort-gallery-modal {
+  width: min(920px, calc(100vw - 24px)) !important;
+  max-width: min(920px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: 20px 22px 16px !important;
+  overflow-y: auto !important;
+  border-radius: 24px !important;
+}
+html.home-fixed body.guest dialog.resort-gallery-modal::backdrop {
+  background: rgba(4, 18, 30, .55) !important;
+  -webkit-backdrop-filter: blur(7px) !important;
+  backdrop-filter: blur(7px) !important;
+}
+html.home-fixed body.guest dialog.resort-gallery-modal .dialog-intro { padding: 0 4px 8px !important; }
+html.home-fixed body.guest dialog.resort-gallery-modal .dialog-intro h3 {
+  margin: 0 !important;
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  letter-spacing: -.01em;
+}
+html.home-fixed body.guest .resort-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+html.home-fixed body.guest .resort-gallery .rg-item {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(9, 35, 56, .12);
+}
+html.home-fixed body.guest .resort-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+@media (max-width: 520px) {
+  html.home-fixed body.guest .resort-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+
+/* ==========================================================================
+   Home page chrome is always dark: the cover photo sets the mood, so the
+   navigation, bottom buttons and other home surfaces never switch to the
+   light palette. Modals (availability, gallery) and every other page still
+   follow the chosen theme, so a light-mode user sees light tables only when
+   opening those popups.
+   ========================================================================== */
+html.home-fixed {
+  --neu-base: #1b3a55;
+  --neu-dark: rgba(3, 12, 21, .62);
+  --neu-light: rgba(112, 158, 190, .16);
+  --neu-ink: #e7f0f6;
+  --neu-muted: #9bb7c9;
+  --neu-primary: #8ccbef;
+  --neu-danger: #ff9b8f;
+  --neu-ok: #8fd6a6;
+  --neu-inset: inset 4px 4px 9px rgba(3, 12, 21, .62),
+               inset -4px -4px 9px rgba(112, 158, 190, .16);
+  --neu-raised: 7px 7px 16px rgba(3, 12, 21, .62),
+                -7px -7px 16px rgba(112, 158, 190, .16);
+  --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
+               -3px -3px 7px rgba(112, 158, 190, .14);
+}
+html.home-fixed body.guest { background: linear-gradient(135deg, #06182a 0%, #082f49 100%) !important; }
+html.home-fixed body.guest .hero.hud::before {
+  background: linear-gradient(90deg, rgba(4, 32, 56, .92) 0%, rgba(6, 60, 96, .62) 58%, rgba(8, 70, 110, .22) 100%) !important;
+}
+/* Home nav active/hover stays in the dark palette in every theme. */
+html.home-fixed body.guest .g-nav .g-links a.active,
+html.home-fixed body.guest .g-nav .g-links a:not(.btn):hover {
+  color: var(--neu-primary) !important;
+  background: rgba(124, 196, 255, .16) !important;
+  background-image: none !important;
+  box-shadow: var(--neu-inset) !important;
+  transform: none !important;
+}
+
+/* ==========================================================================
+   Theme toggle: always fixed at top-right on every guest page, in both
+   themes. It is a direct child of <body> (not the nav pill), so nav layout,
+   wrapping or transforms can never move it. No light-mode override changes
+   its position, top, right, margin or layout.
+   ========================================================================== */
+html body.guest .g-theme,
+html.home-fixed body.guest .g-theme,
+html.rooms-page-shell body.guest .g-theme,
+html.home-fixed body.guest .g-nav .g-theme,
+html.rooms-page-shell body.guest .g-nav button.g-theme,
+html:not(.home-fixed):not(.rooms-page-shell) body.guest .g-nav .g-theme {
+  position: fixed !important;
+  top: 16px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 1000 !important;
 }

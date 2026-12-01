@@ -4,6 +4,11 @@
 <div class="container section" style="padding-top:34px">
   <div class="section-head"><div><p class="eyebrow">Let's plan your visit</p><h2>Book your stay</h2></div><a class="small" href="{{ url_for('track') }}">Already booked? Track your booking →</a></div>
   {% if errors %}<div class="alert alert-danger" role="alert" id="formErrors"><span class="alert-body"><b>Please fix the highlighted fields.</b> Everything else you entered has been kept.{% if errors.get('_form') %}<br>{{ errors['_form'] }}{% endif %}</span></div>{% endif %}
+  <div class="book-progress" role="status" aria-label="Booking progress">
+    <span class="bp-done">Identity check <b>✓</b></span><span class="bp-arrow" aria-hidden="true">→</span>
+    <span class="bp-current"><b>Booking details</b></span><span class="bp-arrow" aria-hidden="true">→</span>
+    <span>Resort confirmation</span>
+  </div>
   <form method="post" action="{{ url_for('book') }}" id="bookingForm" novalidate>{{ csrf_input() }}
   <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
     <div class="card">

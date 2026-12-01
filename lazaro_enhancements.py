@@ -826,6 +826,9 @@ def refunds():
                     recompute_payment_status(c, p['reservation_id'])
                     audit('Recorded refund', 'payment', pid,
                           '₱{:,.2f} refunded for payment #{}'.format(amount, pid))
+                    lz.notify('Payments', 'Refund recorded',
+                              'Payment #{} refunded ₱{:,.2f}.'.format(pid, amount),
+                              'payment', pid, 'payments')
                     flash('Refund recorded and balances updated.', 'success')
         return _refund_redirect()
     return render_template('refunds.html', **refund_context())
@@ -1240,6 +1243,11 @@ def integrity_check():
         '''SELECT COUNT(*) FROM reservations r WHERE
            COALESCE((SELECT SUM(amount) FROM payments p WHERE p.reservation_id=r.id AND p.status='Verified'),0) > r.amount + 0.001''',
         severity='Critical', suggestion='Review whether a refund or payment correction is required.')
+    add('Verified payments on unconfirmed bookings',
+        '''SELECT COUNT(*) FROM payments p JOIN reservations r ON r.id=p.reservation_id
+           WHERE p.status='Verified' AND r.status NOT IN ('Confirmed','Checked-in','Checked-out')''',
+        severity='Warning',
+        suggestion='Reconcile this manual payment with the resort before confirming or refunding the request.')
     add('Refunds exceeding their payment',
         '''SELECT COUNT(*) FROM refunds f JOIN payments p ON p.id=f.payment_id
            GROUP BY f.payment_id HAVING SUM(f.amount) > p.amount + 0.001''',

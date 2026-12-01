@@ -45,6 +45,19 @@ STAFF_ID = conn.execute("SELECT id FROM users WHERE role='Staff' AND active=1 OR
 conn.execute('INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) VALUES(?,?,?,?,?,?)',
              (OWNER_ID, FIXTURE, 'history_hub', 1, 'Rendered inside the combined tab',
               datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
+# Compact-view checks need a predictable row count; seed this throwaway copy
+# so they do not depend on how many reservations exist in the live DB.
+guest_id = conn.execute('SELECT id FROM guests ORDER BY id LIMIT 1').fetchone()['id']
+acc_id = conn.execute('SELECT id FROM accommodations WHERE active=1 ORDER BY id LIMIT 1').fetchone()['id']
+day = datetime.now().strftime('%Y-%m-%d')
+for i in range(8):
+    ref = 'HU' + chr(65 + i) + '22'
+    if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
+        conn.execute(
+            'INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,'
+            'guests_count,amount,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+            (ref, guest_id, acc_id, day, day, 2, 1000, 'Pending',
+             day + ' 09:00:00', day + ' 09:00:00'))
 conn.commit()
 conn.close()
 

@@ -1,16 +1,16 @@
 {% extends 'guest_base.html' %}{% from '_macros.html' import icon %}{% from '_guest.html' import stay_card with context %}
 {% block html_class %} class="rooms-page-shell"{% endblock %}
-{% block title %}Accommodations{% endblock %}
+{% block title %}Stays{% endblock %}
 {% block body %}
 
 <div class="container section rooms-page">
   <form class="card filters room-filters room-search" method="get" action="{{ url_for('guest_accommodations') }}">
     <label class="sr-only" for="rq">Search</label>
-    <div class="search-box">{{ icon('search') }}<input class="input" id="rq" name="q" value="{{ q }}" placeholder="Search rooms by name, description or amenity" autocomplete="off"></div>
+    <div class="search-box">{{ icon('search') }}<input class="input" id="rq" name="q" value="{{ q }}" placeholder="Search stays by name, description or amenity" autocomplete="off"></div>
     <label class="check"><input type="checkbox" name="only_available" value="1" {% if only_available %}checked{% endif %}> Available only</label>
     <button class="btn btn-primary" type="submit">Search</button><a class="btn btn-ghost" href="{{ url_for('guest_accommodations') }}">Reset</a>
   </form>
-  <div class="grid g3 mt-2">{% for x in items %}{{ stay_card(x.acc, x) }}{% else %}<div class="empty" style="grid-column:1/-1">No rooms match your search.</div>{% endfor %}</div>
+  <div class="grid g3 mt-2">{% for x in items %}{{ stay_card(x.acc, x) }}{% else %}<div class="empty" style="grid-column:1/-1">No stays match your search.</div>{% endfor %}</div>
 </div>
 {% endblock %}
 {% block scripts %}

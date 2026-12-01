@@ -110,7 +110,7 @@ every 5–10 minutes. This is an *external* service pinging Render; Render itsel
 - **`-webkit-text-size-adjust: 100%`** prevents text resizing when the phone rotates.
 - **Safe-area padding** respects the iPhone home indicator (`env(safe-area-inset-bottom)`).
 - **Tables scroll horizontally** with momentum (`-webkit-overflow-scrolling: touch`) instead of squeezing columns.
-- **Lighter effects on phones ≤640px**: jungle particles and cursor glow are hidden, aurora animation stops — less battery drain and jank.
+- **Lighter effects on phones ≤640px**: jungle particles are hidden, aurora animation stops — less battery drain and jank.
 - **Dialogs fit the viewport** using `100dvh`, so the Contact and confirmation pop-ups remain scrollable.
 - **`<meta name="theme-color">`** styles the mobile browser toolbar to match the resort theme.
 

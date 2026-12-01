@@ -164,8 +164,8 @@ check('Reservation status card uses the neumorphic soft-UI structure',
       '--neu-stat-surface: #e7ecf2;' in glass and
       '--neu-stat-surface: #1b3249;' in glass and
       '14px 14px 30px var(--neu-stat-dark)' in glass and
-      "font-family: 'Fraunces', 'Playfair Display', serif !important;" in glass and
-      "font-family: 'Figtree', 'DM Sans', sans-serif !important;" in glass and
+      "font-family: var(--font-display, 'Playfair Display', Georgia, serif) !important;" in glass and
+      "font-family: var(--font, 'Inter', sans-serif) !important;" in glass and
       '@media (prefers-color-scheme: dark)' in glass and
       '@media (max-width: 360px)' in glass)
 
@@ -206,9 +206,10 @@ check('Legend labels sit in soft outlines and counts sit in coloured circles',
       'html[data-theme="dark"] body.admin .page-content .analytics-page .neu-legend-row .neu-count {' in glass)
 
 fonts = (ROOT / 'templates' / 'base.html').read_text(encoding='utf-8')
-check('Fraunces and Figtree load only on Analytics',
-      "request.endpoint == 'analytics'" in fonts and
-      'family=Fraunces' in fonts and 'family=Figtree' in fonts)
+check('Inter and Playfair Display load on every admin page',
+      'family=Inter' in fonts and 'family=Playfair+Display' in fonts and
+      "request.endpoint == 'analytics'" not in fonts and
+      'family=Fraunces' not in fonts and 'family=Figtree' not in fonts)
 
 print('%d/%d analytics checks passed' % (sum(results), len(results)))
 if not all(results):

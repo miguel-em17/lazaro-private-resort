@@ -48,14 +48,27 @@ def check(name, cond, extra=''):
 
 conn = sqlite3.connect(TMP)
 conn.row_factory = sqlite3.Row
+# The throwaway copy is fixture setup only; audit append-only triggers would
+# otherwise prevent reseeding activity logs for a fixed month.
+conn.execute('DROP TRIGGER IF EXISTS trg_activity_append_only_delete')
+conn.execute('DROP TRIGGER IF EXISTS trg_activity_append_only_update')
+conn.commit()
 # Live maintenance flags can block an accommodation on any date; this fixture
 # needs a controlled calendar, so open the active rooms in the throwaway copy.
 conn.execute("UPDATE accommodations SET status='Available' WHERE active=1")
 conn.execute('UPDATE maintenance SET blocks_accommodation=0 WHERE blocks_accommodation=1')
 OWNER_ID = conn.execute("SELECT id FROM users WHERE role='Owner' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
 STAFF_ID = conn.execute("SELECT id FROM users WHERE role='Staff' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
-for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check',
-                              (NOW + timedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S')),
+# Activity pagination must not depend on whatever month the live DB happens to
+# be in, so the throwaway copy gets a fixed set for the current month.
+conn.execute('DELETE FROM activity_logs WHERE created_at >= ?', (CURRENT_MONTH + '-01',))
+activity_stamp = (NOW + timedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S')
+for label, action, stamp in ((CURRENT_FIXTURE, 'Current month check', activity_stamp),
+                             ('v17 current-month compact fixture 2', 'Current month check', activity_stamp),
+                             ('v17 current-month compact fixture 3', 'Current month check', activity_stamp),
+                             ('v17 current-month compact fixture 4', 'Current month check', activity_stamp),
+                             ('v17 current-month compact fixture 5', 'Current month check', activity_stamp),
+                             ('v17 current-month compact fixture 6', 'Current month check', activity_stamp),
                              (OLD_FIXTURE, 'Old month check', OLD_MONTH + '-01 09:00:00')):
     conn.execute('INSERT INTO activity_logs(user_id,action,related_type,related_id,details,created_at) '
                  'VALUES(?,?,?,?,?,?)', (OWNER_ID, action, 'compact_test', 1, label, stamp))
@@ -158,7 +171,11 @@ check('Activity log shows five rows and six after Show all',
       'Show Activity Logs' not in hub_default and 'Hide records' not in hub_default and
       'records · page' not in hub_default and '>Next<' not in hub_default and
       'html body.admin .page-content .act-reveal {' in glass and
-      'margin-left: auto !important;' in glass)
+      'margin-left: auto !important;' in glass,
+      {'default': activity_rows(hub_default), 'all': activity_rows(hub_activity_all),
+       'showall': '>Show all<' in hub_default, 'less': 'Show less' in hub_activity_all,
+       'css': 'html body.admin .page-content .act-reveal {' in glass,
+       'mlauto': 'margin-left: auto !important;' in glass})
 
 check('Activity Reset clears filters and returns to five rows',
       reset_match is not None and 'id="aQ" name="q" value=""' in reset_page and
@@ -187,7 +204,9 @@ stage = home.split('<main class="container home-stage" id="top">', 1)[-1].split(
 dialog_home = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 
 check('Guest hero is fixed home and availability dialog remains',
-      'class="home-fixed"' in home and 'data-check-availability' not in stage and
+      'class="home-fixed"' in home and
+      'data-check-availability' in stage and
+      'data-open-dialog="resortDialog"' in stage and
       'id="dayResults"' in dialog_home and 'id="availability"' in dialog_home)
 
 check('Side calendar is gone; the calendar lives inside the popup',
@@ -220,10 +239,13 @@ check('Hero copy sits directly on the covered photo',
       'backdrop-filter: none !important;' in glass and
       '<p class="hero-tag">' not in home)
 
-check('Home hero has no resort logo or CTA buttons',
-      'class="hero-brand"' not in home and
+check('Home hero shows only the resort logo, with no box and no CTA buttons',
+      'class="hero-brand"' in home and
+      'class="hero-logo"' in home and
       'Check Availability' not in home and
-      'Explore Rooms' not in home)
+      'Explore Rooms' not in home and
+      'html.home-fixed body.guest #hero .hero-inner .hero-card,' in glass and
+      'html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {' in glass)
 
 check('Quick-plan fields and their styles are removed',
       'id="quickPlan"' not in home and 'id="qpIn"' not in home and
@@ -285,7 +307,7 @@ check('Guest home menu is one lowered glass pill with soft links',
 
 check('Guest home cover and CTA buttons use the blue soft surface',
       'rgba(2, 10, 36, .62)' in glass and
-      'rgba(242, 248, 255, .78)' in glass and
+      'rgba(4, 32, 56, .92)' in glass and
       'margin-top: 14px !important;' in glass and
       'html.home-fixed body.guest .hero-card .btn {' in glass and
       'background: var(--neu-base) !important;' in glass and
@@ -295,7 +317,9 @@ check('Guest home cover and CTA buttons use the blue soft surface',
       'box-shadow: var(--neu-raised) !important;' in glass and
       'box-shadow: var(--neu-inset) !important;' in glass)
 
-check('Home hero has no CTA buttons or quick plan',
+check('Home hero has the two bottom actions and no quick plan',
+      'class="home-actions"' in stage and
+      'Check availability' in stage and '<span>Resort</span>' in stage and
       'class="qp-actions"' not in home and 'Find a stay' not in home and
       'Up to 20 guests per room' not in home and
       'Check Availability' not in home and 'Explore Rooms' not in home)

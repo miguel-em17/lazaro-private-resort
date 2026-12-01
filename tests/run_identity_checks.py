@@ -125,10 +125,10 @@ check('Booking form opens with the verification popup',
       'id="bookingForm"' in gate_html and 'idv-invalid' in (ROOT / 'static' / 'identity.css').read_text(encoding='utf-8'))
 room = c.get('/rooms/%d' % ACC)
 room_html = room.get_data(as_text=True)
-check('Plan-your-visit button opens verification before booking',
-      room.status_code == 200 and 'id="identityDialog"' in room_html and
-      'id="rdForm"' in room_html and 'formSelector: "#rdForm"' in room_html and
-      'idv-stepper' not in room_html)
+check('Room detail Book now sends guests to /book for verification and dates',
+      room.status_code == 200 and
+      '/book?accommodation_id=%d' % ACC in room_html and
+      'id="identityDialog"' not in room_html and 'id="rdForm"' not in room_html)
 booking_without = c.post('/book', data={
     '_csrf': TOKEN, 'name': 'Juan Dela Cruz', 'email': 'juan@example.com', 'phone': '09171234567',
     'accommodation_id': ACC, 'guests': '2', 'checkin': (date.today() + timedelta(days=150)).isoformat(),
@@ -280,6 +280,11 @@ check('Retries are recorded on the verification record',
 check('Activity log and owner notification were written',
       conn.execute("SELECT 1 FROM activity_logs WHERE related_type='identity' AND action='Identity verified' LIMIT 1").fetchone() is not None and
       conn.execute("SELECT 1 FROM notifications WHERE category='Verifications' LIMIT 1").fetchone() is not None)
+check('Identity audit and notification details carry no PII',
+      all(FIELDS['full_name'] not in (r[0] or '') and FIELDS['id_number'] not in (r[0] or '')
+          for r in conn.execute("SELECT details FROM activity_logs WHERE related_type='identity'")) and
+      all(FIELDS['full_name'] not in (r[0] or '')
+          for r in conn.execute("SELECT message FROM notifications WHERE category='Verifications'")))
 check('No raw image columns exist on the verification table',
       not any(word in r[1].lower() for r in conn.execute('PRAGMA table_info(identity_verifications)')
               for word in ('image', 'photo', 'selfie_file', 'id_file')))
@@ -319,23 +324,49 @@ check('Verification record linked to the booked guest', linked and linked['guest
 check('No ID or selfie images were written to uploads',
       set(p.name for p in (ROOT / 'static' / 'uploads').glob('*')) == UPLOAD_BEFORE)
 
-demo_scan = client()
-demo_scan.get('/verify?demo=1')
-demo_sample = post_json(demo_scan, '/verify/scan', {
-    'id_type': 'Philippine National ID', 'full_name': 'SAMPLE Juan Dela Cruz',
-    'dob': '1994-08-12', 'address': '12 Sample Street, Lazaro, Batangas',
-    'id_number': 'PHL-1234-5678-9012', 'expiry': '2029-08-12',
-    'ocr_text': ocr_text('Philippine National ID').replace('Juan Dela Cruz', 'SAMPLE Juan Dela Cruz'),
-    'id_descriptor': ID_DESC})
-check('Explicit demo sample still passes the ID checks', demo_sample.status_code == 200, demo_sample.get_json())
+owner_id = conn.execute("SELECT id FROM users WHERE role='Owner' LIMIT 1").fetchone()['id']
+owner = lz.app.test_client()
+with owner.session_transaction() as s:
+    s['_csrf'] = TOKEN
+    s['user_id'] = owner_id
+reservation = conn.execute('SELECT id FROM reservations ORDER BY id DESC LIMIT 1').fetchone()
+confirmed = owner.post('/reservation/%d/confirm' % reservation['id'], data={'_csrf': TOKEN})
+purged = conn.execute('SELECT * FROM identity_verifications WHERE id=?', (row['id'],)).fetchone()
+guest_after = conn.execute('SELECT * FROM guests WHERE id=?', (guest['id'],)).fetchone()
+check('Identity data is anonymized after the booking is confirmed',
+      confirmed.status_code == 302 and purged['status'] == 'Purged' and purged['stage'] == 'upload' and
+      purged['consent'] == 0 and not purged['full_name'] and not purged['id_number'] and
+      not purged['id_descriptor'] and not purged['selfie_descriptor'] and
+      guest_after['dob'] == '' and guest_after['id_number'] == '' and
+      guest_after['identity_verification_id'] is None,
+      (confirmed.status_code, purged['status']))
 
-demo = client()
-demo_page = demo.get('/verify?demo=1')
-demo_key = key_of(demo)
-demo_row = conn.execute('SELECT is_demo FROM identity_verifications WHERE verify_key=?', (demo_key,)).fetchone()
-check('Synthetic sample mode is explicit and marked in the record',
-      demo_page.status_code == 200 and 'Use sample record (demo)' in demo_page.get_data(as_text=True) and
-      demo_row and demo_row['is_demo'] == 1)
+public_demo = client()
+public_demo_page = public_demo.get('/verify?demo=1')
+check('Public ?demo=1 does not enable sample records',
+      'Use sample record (demo)' not in public_demo_page.get_data(as_text=True))
+
+os.environ['IDENTITY_DEMO_MODE'] = '1'
+try:
+    demo_scan = client()
+    demo_scan.get('/verify?demo=1')
+    demo_sample = post_json(demo_scan, '/verify/scan', {
+        'id_type': 'Philippine National ID', 'full_name': 'SAMPLE Juan Dela Cruz',
+        'dob': '1994-08-12', 'address': '12 Sample Street, Lazaro, Batangas',
+        'id_number': 'PHL-1234-5678-9012', 'expiry': '2029-08-12',
+        'ocr_text': ocr_text('Philippine National ID').replace('Juan Dela Cruz', 'SAMPLE Juan Dela Cruz'),
+        'id_descriptor': ID_DESC})
+    check('Env-gated demo sample still passes the ID checks', demo_sample.status_code == 200, demo_sample.get_json())
+
+    demo = client()
+    demo_page = demo.get('/verify?demo=1')
+    demo_key = key_of(demo)
+    demo_row = conn.execute('SELECT is_demo FROM identity_verifications WHERE verify_key=?', (demo_key,)).fetchone()
+    check('Synthetic sample mode is explicit, env-gated and marked in the record',
+          demo_page.status_code == 200 and 'Use sample record (demo)' in demo_page.get_data(as_text=True) and
+          demo_row and demo_row['is_demo'] == 1)
+finally:
+    os.environ.pop('IDENTITY_DEMO_MODE', None)
 
 conn.close()
 print('\n%d/%d identity checks passed' % (sum(results), len(results)))

@@ -20,7 +20,7 @@ dialog.modal { max-height: 100vh; max-height: calc(100dvh - 24px); overflow-y: a
 
 @media (max-width: 640px) {
   /* Decorative blur/particles cost battery and cause jank on small phones. */
-  .jg-fx, #fxGlow { display: none !important; }
+  .jg-fx { display: none !important; }
   body::before, html::before { animation: none !important; }
   /* Respect iPhone home-indicator safe areas. */
   .g-footer, .sidebar-bottom { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }

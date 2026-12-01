@@ -5,7 +5,7 @@
 :root {
   --forest-950: #06150d; --forest-900: #0a1f13; --forest-800: #10301d; --forest-700: #17432a; --forest-500: #2f7a4b;
   --gold: #d4af37; --gold-soft: #f3d98a; --gold-deep: #a8841c;
-  --font-display: 'Cormorant Garamond', 'Montserrat', Georgia, serif;
+  --font-display: 'Playfair Display', Georgia, serif;
 }
 html[data-theme="dark"] {
   --veil: linear-gradient(180deg, rgba(5, 20, 12, .62), rgba(6, 24, 15, .82));

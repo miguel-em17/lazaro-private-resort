@@ -3,8 +3,8 @@
    Dark: deep navy + neon-cyan frames.  Light: sky blue + tropical leaves.
    ========================================================================== */
 :root {
-  --font: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Montserrat', 'DM Sans', system-ui, sans-serif;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
   --radius: 14px; --radius-sm: 10px;
   --bg-1: #dec173; --bg-2: #dec173;
   --blob-1: rgba(216, 182, 89, .35); --blob-2: rgba(222, 193, 115, .28); --blob-3: rgba(213, 177, 77, .22); --blob-4: rgba(255, 255, 255, .5);
@@ -153,7 +153,6 @@ body { animation: page-fade .35s ease both; }
 @keyframes ring-pulse { 0% { box-shadow: 0 0 0 0 var(--hud-glow); } 70%, 100% { box-shadow: 0 0 0 11px transparent; } }
 @keyframes slide-right { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
 @keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
-@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
 @keyframes line-run { from { background-position: 0 0; } to { background-position: 200px 0; } }
 @keyframes breathe { 0%, 100% { filter: drop-shadow(0 0 4px var(--hud-glow)); } 50% { filter: drop-shadow(0 0 14px var(--hud)); } }
 
@@ -165,9 +164,8 @@ body { animation: page-fade .35s ease both; }
 .hero h1 .hl-2 { animation: slide-right .8s .5s cubic-bezier(.2,.8,.2,1) both; }
 .hero .hero-tag { animation: slide-right .8s .7s cubic-bezier(.2,.8,.2,1) both; }
 .hero .row.wrap { animation: pop-in .7s .9s cubic-bezier(.2,.8,.2,1) both; }
-.hero .btn-primary { animation: ring-pulse 2.8s 2s infinite; }
+.hero .btn-primary { animation: none; }
 .btn:active { transform: scale(.96); }
-.btn .fx-ripple { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .55); width: 20px; height: 20px; margin: -10px 0 0 -10px; pointer-events: none; animation: ripple .6s ease-out forwards; }
 
 /* nav underline that "runs" */
 .g-nav { position: sticky; }
@@ -180,9 +178,9 @@ body { animation: page-fade .35s ease both; }
 
 /* calendars: cells wave in, today pulses, picks pop */
 .cal-day { animation: cell-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 14ms + .15s); }
-.cal-day.today { animation: cell-in .45s both, ring-pulse 2.4s 1s infinite; animation-delay: calc(var(--i, 0) * 14ms + .15s), 1s; }
-.cal-day:hover:not(.blocked):not(.out) { transform: translateY(-3px) scale(1.06); z-index: 2; box-shadow: 0 0 16px var(--hud-glow); }
-.cal-day.selected { animation: cell-in .3s both, ring-pulse 1.8s infinite; }
+.cal-day.today { animation: cell-in .45s both; animation-delay: calc(var(--i, 0) * 14ms + .15s); }
+.cal-day:hover:not(.blocked):not(.out) { transform: translateY(-3px) scale(1.06); z-index: 2; box-shadow: none; }
+.cal-day.selected { animation: cell-in .3s both; }
 .cal-nav b { transition: opacity .2s; }
 
 /* available-rooms panel under the guest calendar */
@@ -216,7 +214,6 @@ dialog.modal[open] { animation: pop-in .3s cubic-bezier(.2,.8,.2,1); }
 
 @media (prefers-reduced-motion: reduce) {
   .fx-ready [data-fx] { opacity: 1; transform: none; transition: none; }
-  #fxGlow { display: none; }
 }
 #availability.flash { animation: frame-pulse 1.4s ease 1; }
 

@@ -71,6 +71,7 @@
     <section class="analytics-detail-panel" data-analytics-panel="occ" hidden>
       <div class="card-head"><div><p class="eyebrow">Occupancy</p><h3>Monthly occupancy rate</h3><p>Overnight room-nights occupied by confirmed, in-house and completed stays; day-use bookings are excluded</p></div>
         <div class="occ-badge"><b>{{ metrics.occupancy['pct']|round(1) if metrics.occupancy else '—' }}{% if metrics.occupancy %}%{% endif %}</b><small>{{ metrics.occupancy['nights'] if metrics.occupancy else 0 }} room-nights</small></div>
+        <div class="chart-legend"><span><i style="background:var(--c-checked-in)"></i>Occupancy (%)</span></div>
       </div>
       <div class="chart-box" id="occChart"></div>
     </section>
@@ -81,7 +82,7 @@
       <div class="chart-box" id="payChart"></div>
     </section>
     <section class="analytics-detail-panel" data-analytics-panel="meth" hidden>
-      <div class="card-head"><div><p class="eyebrow">Payment methods</p><h3>Method distribution</h3><p>Share of verified collections</p></div></div>
+      <div class="card-head"><div><p class="eyebrow">Payment methods</p><h3>Method distribution</h3><p>Share of verified collections</p></div><div class="chart-legend"><span>Amounts in ₱ · share of verified collections</span></div></div>
       <div class="donut-wrap"><div class="chart-box" id="methChart" style="min-height:200px"></div><div class="legend-list" id="methLegend"></div></div>
     </section>
     {% endif %}

@@ -1,4 +1,4 @@
-/* Lazaro motion pack: scroll reveal, ripples, tilt, page transitions, particles, cursor glow */
+/* Lazaro motion pack: scroll reveal and page transitions */
 (function () {
   'use strict';
   var root = document.documentElement, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,27 +36,6 @@
   };
   setTimeout(startReveal, introMs ? introMs - 500 : 0);
 
-  /* button ripple */
-  document.addEventListener('pointerdown', function (e) {
-    var b = e.target.closest && e.target.closest('.btn, .cal-btn, .icon-btn');
-    if (!b || b.classList.contains('bell-btn')) return; /* bell has a badge that must not be clipped */
-    var r = b.getBoundingClientRect(), s = document.createElement('span');
-    s.className = 'fx-ripple'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
-    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
-    b.style.overflow = 'hidden'; b.appendChild(s); setTimeout(function () { s.remove(); }, 650);
-  });
-
-  /* card tilt on desktop pointers */
-  if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.addEventListener('pointermove', function (e) {
-      var c = e.target.closest && e.target.closest('.stay');
-      document.querySelectorAll('.stay.tilt').forEach(function (x) { if (x !== c) { x.classList.remove('tilt'); x.style.transform = ''; } });
-      if (!c || !c.classList.contains('fx-in')) return;
-      var r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
-      c.classList.add('tilt'); c.style.transform = 'translateY(-4px)';
-    }, { passive: true });
-  }
-
   /* page transition: quick fade-out before following internal links */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
@@ -66,19 +45,4 @@
     setTimeout(function () { location.href = a.href; }, 180);
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) document.body.classList.remove('fx-leave'); });
-
-  /* cursor glow: small, soft turquoise light that eases toward the pointer (sits behind all content) */
-  if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    var glow = document.createElement('div'); glow.id = 'fxGlow'; document.body.appendChild(glow);
-    var gx = -300, gy = -300, tx = gx, ty = gy, seen = false, running = true;
-    document.addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; if (!seen) { seen = true; gx = tx; gy = ty; glow.classList.add('on'); } }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', function () { glow.classList.remove('on'); seen = false; });
-    document.addEventListener('visibilitychange', function () { running = !document.hidden; if (running) loop(); });
-    (function loop() {
-      if (!running) return;
-      gx += (tx - gx) * .16; gy += (ty - gy) * .16;
-      glow.style.transform = 'translate3d(' + gx.toFixed(1) + 'px,' + gy.toFixed(1) + 'px,0)';
-      requestAnimationFrame(loop);
-    })();
-  }
 })();

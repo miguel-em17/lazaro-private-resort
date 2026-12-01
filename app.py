@@ -30,7 +30,7 @@ import lazaro_enhancements as enhance
 import lazaro_rooms as rooms
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
-                   render_template, request, session, url_for)
+                   render_template, request, send_from_directory, session, url_for)
 from markupsafe import Markup
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -86,8 +86,15 @@ DATA_DIR = os.path.dirname(os.path.abspath(DB_PATH))
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
 INSTANCE_DIR = os.path.join(DATA_DIR, 'instance')
 UPLOAD_DIR = os.path.join(BASE_DIR, 'static', 'uploads')
-for _d in (BACKUP_DIR, INSTANCE_DIR, UPLOAD_DIR):
+# Payment proofs are private; they are never placed in the public static tree.
+PAYMENT_UPLOAD_DIR = os.path.join(DATA_DIR, 'payment_uploads')
+for _d in (BACKUP_DIR, INSTANCE_DIR, UPLOAD_DIR, PAYMENT_UPLOAD_DIR):
     os.makedirs(_d, exist_ok=True)
+for _legacy in os.listdir(UPLOAD_DIR):
+    if _legacy.startswith('ref-') and os.path.isfile(os.path.join(UPLOAD_DIR, _legacy)):
+        _target = os.path.join(PAYMENT_UPLOAD_DIR, _legacy)
+        if not os.path.exists(_target):
+            os.replace(os.path.join(UPLOAD_DIR, _legacy), _target)
 
 
 def _load_secret_key():
@@ -116,7 +123,15 @@ app.config.update(
     # cache is safe and saves a repeat download on phones.
     TEMPLATES_AUTO_RELOAD=True,
     SEND_FILE_MAX_AGE_DEFAULT=3600,
+    # Secure cookies are opt-in so local HTTP development still works.
+    SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE', '0') == '1',
 )
+if os.environ.get('PREFERRED_URL_SCHEME'):
+    app.config['PREFERRED_URL_SCHEME'] = os.environ['PREFERRED_URL_SCHEME'].strip().lower()
+try:
+    PENDING_HOLD_HOURS = max(1.0, float(os.environ.get('PENDING_HOLD_HOURS', '24') or 24))
+except (TypeError, ValueError):
+    PENDING_HOLD_HOURS = 24.0
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 
 SCHEMA_VERSION = 7
@@ -528,6 +543,14 @@ def booking_target_url(values=None, accommodation_id=None):
     return url_for('book', **args)
 
 
+def demo_identity_allowed():
+    """Sample records are dev/admin-only, never a public ?demo=1 switch."""
+    if os.environ.get('IDENTITY_DEMO_MODE', '0') == '1':
+        return True
+    u = current_user()
+    return bool(u and u['role'] == 'Owner')
+
+
 def identity_view_context(next_url, modal=False, auto_open=False, form_selector='', demo=False):
     """Context for the shared verification slides, inline or in a popup."""
     v = current_verification()
@@ -543,6 +566,28 @@ def identity_view_context(next_url, modal=False, auto_open=False, form_selector=
         'fields': verification_fields(v), 'idv_modal': bool(modal),
         'idv_auto_open': bool(auto_open), 'idv_form': form_selector,
     }
+
+
+def purge_identity_for_guest(conn, guest_id):
+    """Anonymize extracted identity data once a booking is confirmed/completed.
+
+    Contact details used for the reservation stay; verification PII, face
+    descriptors and the guest-side identity copies do not. The verification
+    row remains as a non-identifying audit record with status 'Purged'.
+    """
+    if not guest_id:
+        return
+    stamp = now()
+    for row in conn.execute(
+            "SELECT id FROM identity_verifications WHERE guest_id=? AND status<>'Purged'", (guest_id,)).fetchall():
+        conn.execute(
+            "UPDATE identity_verifications SET full_name='', dob='', address='', id_number='', "
+            "expiry='', id_type='', age=0, id_descriptor='', selfie_descriptor='', match_score=0, "
+            "failure_reason='', consent=0, verified_at='', stage='upload', status='Purged', "
+            "updated_at=? WHERE id=?", (stamp, row['id']))
+    conn.execute(
+        "UPDATE guests SET dob='', address='', id_number='', id_type='', id_expiry='', "
+        "identity_verified_at='', identity_verification_id=NULL WHERE id=?", (guest_id,))
 
 
 def identity_audit(action, detail, related_id=0):
@@ -670,6 +715,19 @@ def security_headers(resp):
     resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
     resp.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     resp.headers.setdefault('Referrer-Policy', 'same-origin')
+    resp.headers.setdefault('X-XSS-Protection', '0')
+    resp.headers.setdefault('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
+    resp.headers.setdefault(
+        'Content-Security-Policy',
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
+        "form-action 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' data: https://fonts.gstatic.com; "
+        "img-src 'self' data: blob:; connect-src 'self' data: blob:; "
+        "worker-src 'self' blob:; media-src 'self' blob:"
+    )
+    if request.is_secure:
+        resp.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
     if request.endpoint not in ('static',):
         resp.headers.setdefault('Cache-Control', 'no-store')
     return resp
@@ -945,6 +1003,25 @@ def housekeeping():
             pass
 
 
+_last_pending_sweep = 0.0
+
+
+@app.before_request
+def sweep_expired_holds():
+    """Close stale Pending holds on public and staff requests (throttled)."""
+    global _last_pending_sweep
+    if request.endpoint in (None, 'static') or request.method not in ('GET', 'HEAD', 'POST'):
+        return
+    if time.time() - _last_pending_sweep < 60:
+        return
+    _last_pending_sweep = time.time()
+    try:
+        with tx() as c:
+            expire_stale_pending(c)
+    except sqlite3.Error:
+        app.logger.exception('Could not sweep expired pending reservations')
+
+
 # --------------------------------------------------------------------------
 # Email (sent when a client books)
 # --------------------------------------------------------------------------
@@ -1180,6 +1257,27 @@ def find_resort_conflicts(conn, start, end_excl, statuses, exclude_id=None):
         sql += ' AND r.id<>?'
         args.append(exclude_id)
     return conn.execute(sql + ' ORDER BY r.checkin', args).fetchall()
+
+
+def expire_stale_pending(conn=None):
+    """Decline Pending requests that have outlived their availability hold.
+
+    Pending requests are advisory for guests but still appear as holds to
+    staff. After PENDING_HOLD_HOURS they are closed so they stop affecting
+    availability, duplicate checks and reports. The transition is audited with
+    a PII-free reason and never sends an automatic guest email.
+    """
+    conn = conn or db()
+    cutoff = (datetime.now(APP_TZ) - timedelta(hours=PENDING_HOLD_HOURS)).strftime('%Y-%m-%d %H:%M:%S')
+    stale = conn.execute(
+        "SELECT id,reference FROM reservations WHERE status='Pending' AND created_at<?", (cutoff,)).fetchall()
+    for row in stale:
+        conn.execute(
+            "UPDATE reservations SET status='Declined', decline_reason=?, updated_at=? "
+            "WHERE id=? AND status='Pending'",
+            ('Auto-expired pending request', now(), row['id']))
+        enhance.on_status_change(conn, row['id'], 'Pending', 'Declined', 'Auto-expired pending request')
+    return len(stale)
 
 
 def compute_amount(acc, guests, checkin, checkout, booking_type):
@@ -1535,21 +1633,9 @@ def guest_accommodation_detail(aid):
         gallery = ['resort-hero.jpg', 'lazaro-bg.jpg']
     else:
         gallery = (['uploads/' + acc['image']] if acc['image'] else ['resort-hero.jpg']) + extras
-    related = [x for x in active_accommodations(conn) if x['id'] != aid and x['kind'] != 'Package'][:3]
-    pre_guests = parse_guests(request.args.get('guests'))
-    if not valid_guest_count(pre_guests):
-        pre_guests = ''
     ctx = {
-        'a': acc, 'calendar_data': build_calendar(request.args.get('month'), aid),
-        'amenities': split_amenities([acc]), 'gallery': gallery, 'related': related,
-        'pre_checkin': request.args.get('checkin', ''), 'pre_checkout': request.args.get('checkout', ''),
-        'pre_guests': pre_guests, 'max_guests': MAX_GUESTS,
+        'a': acc, 'amenities': split_amenities([acc]), 'gallery': gallery,
     }
-    if not booking_verification():
-        ctx['show_idv'] = True
-        ctx.update(identity_view_context(
-            booking_target_url(request.args, aid), modal=True, form_selector='#rdForm',
-            demo=request.args.get('demo') == '1'))
     return render_template('guest_room_detail.html', **ctx)
 
 
@@ -1604,7 +1690,7 @@ def api_availability():
 @app.route('/verify')
 def verify_identity():
     """Direct link to the same identity check used during booking."""
-    ctx = identity_view_context(safe_next(url_for('book')), demo=request.args.get('demo') == '1')
+    ctx = identity_view_context(safe_next(url_for('book')), demo=demo_identity_allowed())
     return render_template('identity_verify.html', **ctx)
 
 
@@ -1760,9 +1846,11 @@ def verify_finalize():
     stamp = now()
     update_identity_record(v['id'], stage='verified', status='Verified', consent=1, age=age,
                            verified_at=stamp, guest_id=session.get('guest_id'), **fields)
-    identity_audit('Identity verified', f"{fields['full_name']} ({v['verify_key'][:8]})", v['id'])
+    # Audit/notification details stay PII-free; extracted identity fields are
+    # only in the verification record and are purged after booking confirmation.
+    identity_audit('Identity verified', f"Record #{v['id']} ({v['verify_key'][:8]})", v['id'])
     identity_notify('Identity verification completed',
-                    f"{fields['full_name']} completed ID + face verification (record #{v['id']}).", v['id'])
+                    f"ID + face verification completed (record #{v['id']}).", v['id'])
 
     nxt = str(data.get('next') or '')
     if not (nxt.startswith('/') and not nxt.startswith('//') and '\\' not in nxt):
@@ -1804,7 +1892,7 @@ def render_book(errors=None, form_data=None, status=200):
         ctx['show_idv'] = True
         ctx.update(identity_view_context(
             booking_target_url(request.args), modal=True, auto_open=True,
-            form_selector='#bookingForm', demo=request.args.get('demo') == '1'))
+            form_selector='#bookingForm', demo=demo_identity_allowed()))
     return render_template('guest_book.html', **ctx), status
 
 
@@ -1938,12 +2026,13 @@ def login():
     if current_user():
         return redirect(url_for('dashboard'))
     if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
         key = 'login:' + (request.remote_addr or '')
-        if rate_limited(key, 8, 600):
-            enhance.log_login('Login failed', email=request.form.get('email', '').strip().lower())
+        user_key = 'login-user:' + email
+        if rate_limited(key, 8, 600) or rate_limited(user_key, 10, 900):
+            enhance.log_login('Login failed', email=email)
             flash('Too many failed attempts. Please wait a few minutes and try again.', 'danger')
             return render_template('login.html'), 429
-        email = request.form.get('email', '').strip().lower()
         u = db().execute('SELECT * FROM users WHERE email=? AND active=1', (email,)).fetchone()
         if u and check_password_hash(u['password_hash'], request.form.get('password', '')):
             session.clear()
@@ -1953,8 +2042,10 @@ def login():
             db().execute('UPDATE users SET last_login=? WHERE id=?', (now(), u['id']))
             log('Login')
             enhance.log_login('Login success', u)
+            _ATTEMPTS.pop(user_key, None)
             return redirect(safe_next(url_for('dashboard')))
         rate_hit(key)
+        rate_hit(user_key)
         enhance.log_login('Login failed', email=email)
         flash('Invalid email or password, or the account is inactive.', 'danger')
     return render_template('login.html')
@@ -2216,6 +2307,8 @@ def reservation_action(rid, action):
             sets += ',decline_reason=?'
             args.append(reason)
         c.execute(f'UPDATE reservations SET {sets} WHERE id=?', [*args, rid])
+        if new_status in ('Confirmed', 'Checked-out'):
+            purge_identity_for_guest(c, r['guest_id'])
         enhance.on_status_change(c, rid, r['status'], new_status, reason)
         notify('Bookings', f'Reservation {new_status.lower()}', f"{r['guest_name']} - {r['reference']} is now {new_status}.", 'reservation', rid, 'bookings')
     enhance.notify_status_email(rid, new_status)
@@ -2656,8 +2749,20 @@ def reference_image_ext(file):
 
 def save_reference_image(file, ext):
     name = 'ref-' + secrets.token_hex(10) + '.' + ext
-    file.save(os.path.join(UPLOAD_DIR, name))
+    file.save(os.path.join(PAYMENT_UPLOAD_DIR, name))
     return name
+
+
+@app.route('/payment-proof/<path:filename>')
+@login_required
+def payment_proof(filename):
+    """Private payment proof: never exposed through the public static tree."""
+    if not can('payments'):
+        abort(403)
+    name = os.path.basename(filename)
+    if not re.fullmatch(r'ref-[0-9a-f]{20}\.(png|jpg|jpeg|webp)', name):
+        abort(404)
+    return send_from_directory(PAYMENT_UPLOAD_DIR, name, max_age=0)
 
 
 @app.route('/payments', methods=['GET', 'POST'])
@@ -2716,7 +2821,7 @@ def payments():
                 except sqlite3.IntegrityError:
                     if reference_image:
                         try:
-                            os.remove(os.path.join(UPLOAD_DIR, reference_image))
+                            os.remove(os.path.join(PAYMENT_UPLOAD_DIR, reference_image))
                         except OSError:
                             pass
                     flash('This payment was already recorded. No duplicate was added.', 'warning')
@@ -2958,18 +3063,27 @@ def profile():
             log('Updated resort information', 'resort', 1)
             flash('Resort information saved.', 'success')
         elif action == 'photo_upload':
-            up = request.files.get('image')
-            if not up or not up.filename:
+            uploads = [u for u in request.files.getlist('image') if u and u.filename]
+            if not uploads:
                 flash('Choose an image to upload.', 'danger')
             else:
-                fn = save_image(up)
-                if not fn:
-                    flash('Use JPG, PNG, or WEBP images only.', 'danger')
-                else:
-                    cat = f.get('category') if f.get('category') in PHOTO_CATEGORIES else 'Resort Photos'
-                    conn.execute('INSERT INTO resort_photos(filename,caption,category,uploaded_by,created_at) VALUES(?,?,?,?,?)', (fn, f.get('caption', '').strip()[:120], cat, u['id'], now()))
+                cat = f.get('category') if f.get('category') in PHOTO_CATEGORIES else 'Resort Photos'
+                added = 0
+                for up in uploads:
+                    fn = save_image(up)
+                    if not fn:
+                        continue
+                    conn.execute('INSERT INTO resort_photos(filename,caption,category,uploaded_by,created_at) VALUES(?,?,?,?,?)',
+                                 (fn, f.get('caption', '').strip()[:120], cat, u['id'], now()))
+                    added += 1
+                if added:
                     log('Uploaded resort photo', 'photo')
-                    flash('Homepage banner added.' if cat == BANNER_CATEGORY else 'Photo uploaded.', 'success')
+                    if cat == BANNER_CATEGORY:
+                        flash(f"{added} homepage {'picture' if added == 1 else 'pictures'} added.", 'success')
+                    else:
+                        flash(f"{added} photo{'s' if added != 1 else ''} uploaded.", 'success')
+                else:
+                    flash('Use JPG, PNG, or WEBP images only.', 'danger')
             return redirect(url_for('profile') + ('#banners' if f.get('category') == BANNER_CATEGORY else '#photos'))
         elif action == 'photo_delete':
             ph = conn.execute('SELECT filename FROM resort_photos WHERE id=?', (f.get('id', type=int),)).fetchone()

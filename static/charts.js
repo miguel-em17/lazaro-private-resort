@@ -57,7 +57,7 @@
       var v = max * t / 4, yy = y(v);
       el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: grid, 'stroke-dasharray': t ? '3 6' : '' }, svg);
       var lab = el('text', { x: m.l - 10, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: text }, svg);
-      lab.textContent = o.money ? (v >= 1000 ? '₱' + Math.round(v / 1000) + 'k' : '₱' + Math.round(v)) : Math.round(v);
+      lab.textContent = o.money ? (v >= 1000 ? '₱' + Math.round(v / 1000) + 'k' : '₱' + Math.round(v)) : (Math.round(v) + (o.suffix || ''));
     }
     var step = Math.ceil(n / Math.max(Math.floor(iw / 66), 1));
     labels.forEach(function (l, i) {
@@ -81,7 +81,8 @@
       var hit = el('rect', { x: p[0] - Math.max(iw / (n * 2), 12), y: m.t, width: Math.max(iw / n, 24), height: ih, fill: 'transparent' }, svg);
       hit.addEventListener('mouseenter', function () {
         c.setAttribute('r', 7); cross.setAttribute('x1', p[0]); cross.setAttribute('x2', p[0]); cross.setAttribute('stroke-opacity', .5);
-        showTip(box, tip, '<b>' + labels[i] + '</b><br>' + (o.money ? peso(values[i]) : values[i] + ' reservation' + (values[i] === 1 ? '' : 's')), p[0], p[1]);
+        var reading = o.money ? peso(values[i]) : (o.suffix ? values[i] + o.suffix : values[i] + ' reservation' + (values[i] === 1 ? '' : 's'));
+        showTip(box, tip, '<b>' + labels[i] + '</b><br>' + reading, p[0], p[1]);
       });
       hit.addEventListener('mouseleave', function () { c.setAttribute('r', 4.5); cross.setAttribute('stroke-opacity', 0); tip.style.opacity = 0; });
     });
@@ -265,8 +266,8 @@
       return;
     }
     var c = ch.ctx, ar = ch.chartArea, cx = (ar.left + ar.right) / 2, cy = (ar.top + ar.bottom) / 2;
-    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 17 : 30) + 'px Fraunces, serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
-    c.fillStyle = css('--muted'); c.font = '12px Figtree, "DM Sans", sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
+    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 17 : 30) + 'px "Playfair Display", Georgia, serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
+    c.fillStyle = css('--muted'); c.font = '12px Inter, system-ui, sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
   function cjDonut(box, legend, items, o) {
     o = o || {}; var total = items.reduce(function (a, b) { return a + b.value; }, 0), cv = cjCanvas(box);
     var colors = items.map(function (it, i) { return css(STATUS_COLOR[it.label] || PALETTE[i % PALETTE.length]); });
@@ -324,7 +325,7 @@
       } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in detail charts', err); cjKill(); }
     }
     [boxes.occ, boxes.pay, boxes.meth].forEach(clearGraph);
-    if (boxes.occ && d.occupancy) lineChart(boxes.occ, d.months, d.occupancy, { color: '--c-checked-in', aria: 'Monthly occupancy line graph' });
+    if (boxes.occ && d.occupancy) lineChart(boxes.occ, d.months, d.occupancy, { color: '--c-checked-in', suffix: '%', aria: 'Monthly occupancy line graph' });
     if (boxes.pay && d.payments) lineChart(boxes.pay, d.months, d.payments, { money: true, color: '--gold', aria: 'Monthly verified collections line graph' });
     if (boxes.meth && d.methods) donut(boxes.meth, boxes.methLegend, d.methods, { money: true, center: 'collected', aria: 'Payment method doughnut chart' });
     return false;

@@ -27,7 +27,7 @@
 - Guest site: **Staff Login link removed** from the navigation. Staff/Owner open `/login` directly, press **Alt+Shift+L**, or tap the © in the footer 5 times. The login page is `noindex`.
 - Notification bell rebuilt: clean badge (was clipped after every click because the ripple effect set `overflow:hidden`; `fx.js` now skips the bell), solid readable panel with category icons, "x min ago" times, unread dot, **Mark all read** and "View all". The badge refreshes itself every 45 s (`static/notify.js`, `/notifications/summary`).
 - Notifications page: filter tabs (All / Unread / Bookings / Payments / Maintenance / Arrivals) with counts, grouped by Today / Yesterday / Earlier, per-item Open / Read buttons, friendly empty state. Newest first.
-- New `static/refine.css` (loaded last): Playfair Display + DM Sans fonts, single gold accent in dark mode, calmer buttons/inputs/tables/top bar, guest calendar legend colours now match the cells (Booked vs Some booked), guest nav bar colour fix.
+- New `static/refine.css` (loaded last): Playfair Display headings + Inter body fonts, single gold accent in dark mode, calmer buttons/inputs/tables/top bar, guest calendar legend colours now match the cells (Booked vs Some booked), guest nav bar colour fix.
 - Tests: `python tests/run_checks.py` -> 109/109.
 
 ## Email booking notifications

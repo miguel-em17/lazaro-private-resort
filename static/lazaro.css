@@ -6,8 +6,8 @@
 
 /* ---------- 1. design tokens ---------- */
 :root {
-  --font: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Montserrat', 'DM Sans', system-ui, sans-serif;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
   --radius: 28px; --radius-md: 20px; --radius-sm: 14px;
   --sidebar-w: 300px;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -60,12 +60,6 @@ html:root body::after { display: none !important; }
 html { scrollbar-width: thin; scrollbar-color: rgba(220, 190, 107, .35) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: rgba(220, 190, 107, .28); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(220, 190, 107, .5); background-clip: content-box; border: 2px solid transparent; } ::-webkit-scrollbar-track { background: transparent; }
-
-/* ---------- 3. cursor glow (small, soft, behind content) ---------- */
-#fxGlow { position: fixed; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: -1; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle, rgba(216, 182, 89, .26), rgba(216, 182, 89, .08) 45%, transparent 70%); opacity: 0; transition: opacity .5s; will-change: transform; }
-#fxGlow.on { opacity: .85; }
-html:not([data-theme="dark"]) #fxGlow { background: radial-gradient(circle, rgba(50, 160, 98, .20), transparent 68%); }
 
 /* ---------- 4. glass surfaces ---------- */
 html .glass, html .card {
@@ -413,7 +407,6 @@ html .gcal .cal-day small { text-align: center; }
 html .gcal .cal-day.blocked { opacity: .5; cursor: not-allowed; }
 html .home-cal .cal-grid { gap: 6px; }
 html .hero-dot.on { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
-.fx-ripple { background: rgba(255, 255, 255, .4) !important; }
 
 /* ---------- 19. responsive ---------- */
 @media (max-width: 1180px) { html .perf-row { grid-template-columns: minmax(130px, 190px) minmax(0, 1fr) minmax(130px, 190px); } }
@@ -447,9 +440,9 @@ html .hero-dot.on { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
 @media (max-width: 420px) { html .crumb span:first-child, html .crumb span:nth-child(2) { display: none; } .stat { padding: 14px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  #fxGlow { display: none; } .ln-line { stroke-dashoffset: 0 !important; } .ln-area, .ln-dot { opacity: 1 !important; } .perf-bar i { transition: none; }
+  .ln-line { stroke-dashoffset: 0 !important; } .ln-area, .ln-dot { opacity: 1 !important; } .perf-bar i { transition: none; }
 }
-@media print { html::before, html body::before, .side-palm, #fxGlow { display: none !important; } html body { background: #fff; color: #000; } }
+@media print { html::before, html body::before, .side-palm { display: none !important; } html body { background: #fff; color: #000; } }
 
 /* ==========================================================================
    v6.1 — guest intro, date picker, contact dialog, layouts requested in review

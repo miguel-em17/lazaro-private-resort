@@ -144,23 +144,17 @@ html dialog.day-modal .day-item .btn{flex:0 0 auto}
 /* ---- v18 full room catalog ---- */
 .table .acc-am{max-width:360px;font-size:.82rem;line-height:1.35;color:var(--muted);white-space:normal}
 
-/* ---- v18 room detail: 50/50 photo + info, booking table underneath ---- */
-.rd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+/* ---- v19 room detail: image on the left, facts on the right, CTA below ---- */
+.rd-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
 .rd-gallery,.rd-info{min-width:0}
-.rd-gallery{display:flex;align-items:center}
+.rd-gallery{display:block}
 .rd-gallery .rd-stage{width:100%;aspect-ratio:4/3}
-.rd-info h3{margin:18px 0 8px}
-.rd-book{margin-top:20px}
-.rd-book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.rd-booking-wrap{margin-top:14px;border:1px solid var(--line);border-radius:14px}
-.rd-booking-table{margin:0;font-size:.9rem}
-.rd-booking-table th{white-space:nowrap}
-.rd-booking-table td[data-book-out]{min-width:110px}
-.rd-booking-table b{color:var(--primary)}
-.rd-book .avail-msg{margin-top:12px}
-@media(max-width:960px){
+.rd-info h3{margin:24px 0 10px}
+.rd-book-cta{display:flex;justify-content:flex-end;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+@media(max-width:860px){
   .rd-grid{grid-template-columns:minmax(0,1fr)}
-  .rd-gallery .rd-stage{aspect-ratio:16/10}
+  .rd-book-cta{justify-content:stretch}
+  .rd-book-cta .btn{width:100%;justify-content:center}
 }
 
 /* ---- v18 Track your booking dialog (same pattern as Contact) ---- */

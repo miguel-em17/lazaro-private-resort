@@ -102,7 +102,7 @@
     if (o) { var d = document.getElementById(o.getAttribute('data-open-dialog')); if (d && d.showModal) { e.preventDefault(); e.stopImmediatePropagation(); d.showModal(); return; } }
     var c = e.target.closest && e.target.closest('[data-close-dialog]');
     if (c) { var m = c.closest('dialog'); if (m) m.close(); return; }
-    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal')) {
+    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal') && e.target.id !== 'identityDialog') {
       var opened = Number(e.target.dataset.openedAt || 0);
       if (!opened || Date.now() - opened > 300) e.target.close();
     }

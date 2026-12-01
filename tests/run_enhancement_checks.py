@@ -222,6 +222,8 @@ check('Audit Trail full view renders', client.get('/audit-trail?show=1').status_
 r = client.get('/integrity-check')
 check('Owner-only integrity check renders read-only report', r.status_code == 200 and
       'read-only' in r.get_data(as_text=True).lower())
+check('Integrity report includes manual-payment reconciliation',
+      'Verified payments on unconfirmed bookings' in r.get_data(as_text=True))
 check('Original Analytics donut chart preserved', 'donutChart' in client.get('/analytics').get_data(as_text=True))
 
 # ---------------------------------------------------------------------------

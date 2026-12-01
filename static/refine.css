@@ -8,14 +8,14 @@
    ========================================================================== */
 
 :root {
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-display: 'Playfair Display', Georgia, serif;
   --rf-gold: #d4af37; --rf-gold-soft: #f3d98a; --rf-ink: #1b1405;
   --rf-radius: 20px; --rf-radius-sm: 12px;
   --rf-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 /* ---------- 1. typography + accent ---------- */
-html body { font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+html body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 html h1, html h2, html .page-head h1, html .hero h1, html .card-head h3, html .cal-nav b {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em;
 }
@@ -68,7 +68,7 @@ html:not([data-theme="dark"]) .bell-btn.has-unread { color: var(--primary); }
 html .bell-btn[aria-expanded="true"] { background: rgba(212, 175, 55, .14); border-color: var(--rf-gold); }
 html .bell-badge {
   position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px;
-  display: grid; place-items: center; font: 700 .68rem/1 'DM Sans', system-ui, sans-serif; letter-spacing: 0; color: #fff;
+  display: grid; place-items: center; font: 700 .68rem/1 var(--font); letter-spacing: 0; color: #fff;
   background: linear-gradient(180deg, #ff6b6b, #e0393e); box-shadow: 0 0 0 2px var(--rf-bar, #0b2216), 0 4px 10px rgba(224, 57, 62, .45);
   pointer-events: none; animation: none;
 }
@@ -94,7 +94,7 @@ html .np-head small { display: block; margin-top: 2px; font-size: .78rem; color:
 html .np-head form { margin: 0; }
 html .np-mark {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; cursor: pointer; white-space: nowrap;
-  font: 700 .76rem/1 'DM Sans', system-ui, sans-serif; color: var(--rf-gold-soft); background: rgba(212, 175, 55, .10); border: 1px solid rgba(212, 175, 55, .35);
+  font: 700 .76rem/1 var(--font); color: var(--rf-gold-soft); background: rgba(212, 175, 55, .10); border: 1px solid rgba(212, 175, 55, .35);
   transition: background .2s, border-color .2s;
 }
 html .np-mark:hover { background: rgba(212, 175, 55, .22); border-color: var(--rf-gold); }
@@ -155,7 +155,7 @@ html .nf-tabs em { font-style: normal; font-size: .7rem; font-weight: 800; min-w
 html .nf-tabs a.on em { background: rgba(27, 20, 5, .85); }
 
 html .nf-group { margin-top: 18px; }
-html h2.nf-day { font: 700 .74rem/1 'DM Sans', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px 4px; }
+html h2.nf-day { font: 700 .74rem/1 var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px 4px; }
 html .nf-list { display: grid; gap: 10px; }
 html .nf-card {
   position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px;

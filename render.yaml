@@ -9,7 +9,7 @@ services:
     plan: free
     region: singapore          # closest Render region to the Philippines; cannot be changed later
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
@@ -24,6 +24,16 @@ services:
         sync: false            # verified Resend sender; resort copies go to lazaroprivresort@gmail.com
       - key: MAIL_FROM_NAME
         value: Lazaro Private Resort
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PREFERRED_URL_SCHEME
+        value: https
+      - key: IDENTITY_DEMO_MODE
+        value: "0"
+      - key: PENDING_HOLD_HOURS
+        value: "24"
 
 # ---------------------------------------------------------------------------
 # PRODUCTION NOTE (important): the Free plan has an ephemeral filesystem.

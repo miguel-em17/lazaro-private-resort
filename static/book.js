@@ -73,7 +73,10 @@
           if (!r.ok) return setMsg('', '');
           var cls = r.state === 'open' ? 'ok' : r.state === 'pending' ? 'warn' : r.state === 'nodate' ? '' : 'bad';
           setMsg(cls, r.message);
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          setMsg('bad', 'Could not check availability right now. Please try again.');
+        });
     }, 220);
   }
   ['change', 'input'].forEach(function (ev) {

@@ -66,7 +66,7 @@ def booking(**over):
 
 def verify_guest(c, name='Juan Dela Cruz'):
     """Seed a completed identity verification so the booking gate can open."""
-    key = 'testverify-' + str(id(c))
+    key = 'testverify-' + lz.secrets.token_hex(8)
     desc = lz.json.dumps([0.0] * 128)
     stamp = lz.now()
     cur = conn.execute(
@@ -296,8 +296,11 @@ check('9. Same maintenance report is not created twice',
       f'/maintenance?record={mid}' in r_dup.headers.get('Location', ''),
       (before_dup, after_dup, r_dup.status_code, r_dup.headers.get('Location')))
 check('9. Accommodation auto-marked unavailable', conn.execute('SELECT status FROM accommodations WHERE id=?', (VILLA,)).fetchone()[0] == 'Maintenance')
+# The earlier checkout anonymized this guest's identity record; re-verify to
+# exercise the maintenance validation rather than the verification gate.
+verify_guest(guest)
 r = post(guest, '/book', booking(name='Zed', email='zed@example.com', phone='09211112222', checkin=D(30), checkout=D(31)))
-check('9. Guests cannot book accommodation under maintenance', r.status_code == 422)
+check('9. Guests cannot book accommodation under maintenance', r.status_code == 422, r.status_code)
 # The maintenance form has no hidden fallback input: an unchecked box clears the block.
 post(owner, f'/maintenance/{mid}/update', {'status': 'In Progress', 'resolution': ''})
 check('9. Unchecking the block option during update frees the accommodation',
@@ -509,6 +512,37 @@ check('Tailscale startup uses this checkout, not a hard-coded path',
       '%~dp0start_lazaro_tailscale.ps1' in startup_bat)
 check('Tailscale startup logs email readiness',
       "print('MAIL_CONFIGURED', app.mail_configured())" in startup_ps)
+
+secure_page = guest.get('/', base_url='https://resort.example.ts.net', headers={'X-Forwarded-Proto': 'https'})
+check('Security headers are sent on guest pages',
+      secure_page.headers.get('X-Content-Type-Options') == 'nosniff' and
+      'Content-Security-Policy' in secure_page.headers and
+      'Permissions-Policy' in secure_page.headers and
+      'Strict-Transport-Security' in secure_page.headers)
+check('Production entrypoint and env template are present',
+      (ROOT / 'wsgi.py').exists() and 'wsgi:app' in (ROOT / 'Procfile').read_text(encoding='utf-8') and
+      'IDENTITY_DEMO_MODE' in (ROOT / '.env.example').read_text(encoding='utf-8'))
+
+stale_guest_id = conn.execute('SELECT id FROM guests ORDER BY id LIMIT 1').fetchone()[0]
+stale_ref = 'LZR-STALE-%s' % lz.secrets.token_hex(3).upper()
+conn.execute(
+    "INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,guests_count,amount,status,created_at,updated_at) "
+    "VALUES(?,?,?,?,?,1,0,'Pending','2020-01-01 00:00:00','2020-01-01 00:00:00')",
+    (stale_ref, stale_guest_id, VILLA, D(60), D(61)))
+conn.commit()
+with lz.app.test_request_context('/'):
+    swept = lz.expire_stale_pending(lz.db())
+stale_row = conn.execute('SELECT status,decline_reason FROM reservations WHERE reference=?', (stale_ref,)).fetchone()
+stale_audit = conn.execute(
+    "SELECT 1 FROM booking_status_history h JOIN reservations r ON r.id=h.reservation_id "
+    "WHERE r.reference=? AND h.to_status='Declined' AND h.reason='Auto-expired pending request'", (stale_ref,)).fetchone()
+check('Stale pending holds auto-expire with a PII-free audit trail',
+      swept >= 1 and stale_row['status'] == 'Declined' and
+      stale_row['decline_reason'] == 'Auto-expired pending request' and stale_audit is not None)
+
+for _ in range(9):
+    locked = post(client(), '/login', {'email': 'lockout@example.com', 'password': 'wrong'})
+check('Repeated failed logins are rate-limited', locked.status_code == 429, locked.status_code)
 
 failed = [n for n, ok in results if not ok]
 print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')

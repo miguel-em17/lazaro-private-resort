@@ -112,7 +112,7 @@ The app reads email settings from `.env` when Flask starts. A Gmail SMTP templat
 - **Final delivery:** `FINAL_DELIVERY.md` contains the delivery inventory, installation/run, migration, backup/recovery, testing and limitations.
 
 ## What's new in v6 (Premium Dark Tropical Glass)
-- **One design system**: `static/lazaro.css` (tokens + all components) replaces `premium.css`; the old HUD frames, dashed/animated turquoise strips, corner brackets, particles and the big cursor glow were removed. Cursor glow is now small and subtle.
+- **One design system**: `static/lazaro.css` (tokens + all components) replaces `premium.css`; the old HUD frames, dashed/animated turquoise strips, corner brackets and particles were removed. The cursor-follow glow was removed as well.
 - **Fixed brand logo** (`static/lazaro-logo.png`, background cleaned) used in sidebar, login, guest nav, hero and opening animation. It no longer depends on an uploaded image (the logo upload field was removed from Profile).
 - **Guest view**: jungle opening animation (logo plaque, progress bar, RELAX · UNWIND · RECONNECT), dark theme by default, "Availability" nav link removed, **Contact** opens a pop-up with the resort's phone, Facebook page, email and address (fill them in under Profile → Resort information), bottom "Contact & location" card removed, **Track your booking** opens as a pop-up (full-page `/track` fallback kept).
 - **Themed date picker** replaces the plain browser calendar everywhere (guest Rooms search, Reservations, Maintenance, Reports, Analytics). Real `<input type="date">` values are kept.
@@ -133,10 +133,10 @@ Flask + SQLite web system. Guests book **without an account**; Staff and Owner u
 ## What's new in v3.1
 - **Guest calendar is interactive**: click any open date (or *Check Availability*) to list the rooms available on that date with a Book Now button (`/api/day`, `static/guest.js`). The "Available" badge beside each room was removed.
 - **Owner & Staff**: the menu button is again **Hide sidebar / Show sidebar** (open by default on desktop, remembered).
-- **Motion pack** (`static/fx.js` + end of `static/theme.css`): scroll reveals, running-light frames, Ken Burns hero with scan line, neon title, calendar cell wave, button ripple, card tilt, page fade transitions, drifting particles and cursor glow. All disabled when the OS requests reduced motion.
+- **Motion pack** (`static/fx.js` + end of `static/theme.css`): scroll reveals, running-light frames, Ken Burns hero with scan line, neon title, calendar cell wave, page fade transitions and drifting particles. Cursor glow, button ripples and card tilt were removed. All disabled when the OS requests reduced motion.
 
 ## What's new in this version (HUD theme v3)
-- **New theme** (`static/theme.css`, loaded after `style.css`): neon-cyan HUD frames in dark mode, sky-blue + tropical leaves in light mode; Montserrat headings; subtle page/frame/button animations (disabled when the OS asks for reduced motion).
+- **New theme** (`static/theme.css`, loaded after `style.css`): neon-cyan HUD frames in dark mode, sky-blue + tropical leaves in light mode; Playfair Display headings with Inter body text; subtle page/frame/button animations (disabled when the OS asks for reduced motion).
 - **Guest home**: removed "How booking works", the promo feature cards and the old Check-in/Check-out/Guests filter bar. Only the hero and the large Availability Calendar remain (plus Gallery/Contact). The old "Find your space" room grid was removed too — rooms open from **Explore Rooms** in the hero or the **Rooms** link in the top nav. *Check Availability* jumps straight to the calendar.
 - **Owner & Staff**: sidebar is always visible on desktop (no "Hide sidebar" text; icon-only menu button on phones). Logout stays at the bottom of the sidebar. Removed the summary counters on Calendar & Bookings and the stat cards on Analytics. Revenue/collection columns in Analytics summaries are now Owner-only.
 

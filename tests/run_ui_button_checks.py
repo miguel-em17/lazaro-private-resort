@@ -101,13 +101,26 @@ check('Removed rooms are absent from the stored catalog',
 active_names = [r['name'] for r in conn.execute('SELECT name FROM accommodations WHERE active=1')]
 check('Only the three real rooms remain active', set(active_names) == set(SAMPLES))
 
-deleted_refs = ('LZR-261024-56PB', 'LZR-261120-TCUM', 'LZR-261117-VZQL')
-remaining = conn.execute(
-    'SELECT COUNT(*) FROM reservations WHERE reference IN (%s)' % ','.join('?' * len(deleted_refs)),
-    deleted_refs).fetchone()[0]
-check('Requested legacy reservations were deleted', remaining == 0)
-check('Stored booking references are five letters or numbers',
-      conn.execute("SELECT COUNT(*) FROM reservations WHERE LENGTH(reference)<>5 OR reference GLOB '*[^A-Z2-9]*'").fetchone()[0] == 0)
+# Compact-view checks need a predictable number of rows; the live DB may have
+# fewer, so seed deterministic rows in this throwaway copy only.
+seed_acc = next((ROOM_IDS[n] for n in SAMPLES if ROOM_IDS[n]), None)
+if seed_acc:
+    for i in range(8):
+        ref = 'UI' + chr(65 + i) + '22'
+        if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
+            conn.execute(
+                'INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,'
+                'guests_count,amount,status,created_at,updated_at) '
+                'VALUES(?,?,?,?,?,?,?,?,?,?)',
+                (ref, GUEST_ID, seed_acc, today, today, 2, 1000, 'Pending',
+                 today + ' 09:00:00', today + ' 09:00:00'))
+    conn.commit()
+
+generated_ref = lz.new_reference(conn)
+check('Legacy long booking references are no longer generated',
+      not generated_ref.startswith('LZR-') and len(generated_ref) == 5)
+check('New booking references are five letters or numbers',
+      re.fullmatch(r'[A-Z2-9]{5}', generated_ref) is not None)
 conn.close()
 
 
@@ -178,12 +191,14 @@ analytics = html(owner, '/analytics')
 receipt = html(owner, '/receipt/%d' % RECEIPT_ID)
 printable = html(owner, '/receipt/%d/print' % RECEIPT_ID)
 
+guest_nav = home.split('<nav', 1)[-1].split('</nav>', 1)[0]
 check('Guest navigation no longer exposes My Bookings',
-      'My Bookings' not in home and '/my-bookings' not in home)
+      'href="/my-bookings"' not in guest_nav and 'My Bookings' not in guest_nav)
 
 check('Guest navigation core links remain present',
       all(x in home for x in ('href="/"', 'href="/rooms"', 'href="/track"',
-                              'data-open-dialog="contactDialog"', 'data-theme-toggle')))
+                              'data-open-dialog="contactDialog"', 'data-theme-toggle')) and
+      '>Stays<' in guest_nav)
 
 check('Guest navigation has no Verify Identity link',
       'Verify Identity' not in home.split('<nav', 1)[-1].split('</nav>', 1)[0])
@@ -200,8 +215,10 @@ check('Quick-plan fields are removed from guest home',
       not any(x in home for x in ('id="quickPlan"', 'id="qpIn"', 'id="qpOut"',
                                   'id="qpKind"', 'id="qpGuests"', 'data-guest-stepper',
                                   'id="wholeSuggest"', 'id="wholeLink"')))
-check('Home hero has no CTA buttons but availability dialog remains',
-      'data-check-availability' not in home and 'Check Availability' not in home and
+check('Home hero keeps the availability dialog behind the bottom actions',
+      'data-check-availability' in home and 'Check availability' in home and
+      'data-open-dialog="resortDialog"' in home and 'id="resortDialog"' in home and
+      'Check Availability' not in home and
       'Explore Rooms' not in home and 'id="availabilityDialog"' in home)
 check('Neumorphic quick-plan styles are gone',
       'Neumorphic quick plan - the four guest home fields' not in home_css and
@@ -227,8 +244,7 @@ check('Removed rooms are no longer offered',
 
 whole_detail = html(anon, '/rooms/%d' % ROOM_IDS['Whole Resort']) if ROOM_IDS.get('Whole Resort') else ''
 check('Whole resort has no guest limit',
-      'No guest limit' in rooms and 'No guest limit' in whole_detail and
-      'max=' not in whole_detail.split('id="rdGuests"')[1].split('>')[0] if 'id="rdGuests"' in whole_detail else False)
+      'No guest limit' in rooms and 'No guest limit' in whole_detail)
 
 quote = anon.get('/api/availability?accommodation_id=%d&booking_type=Overnight'
                  '&checkin=2027-02-10&checkout=2027-02-11&guests=60' % ROOM_IDS['Whole Resort']).get_json()
@@ -259,7 +275,7 @@ check('Rooms search filters live and Reset clears both controls',
       "check.checked = false;" in rooms_tpl and
       "url.searchParams.delete('q');" in rooms_tpl and
       "url.searchParams.delete('only_available');" in rooms_tpl and
-      'No rooms match your search.' in rooms_tpl)
+      'No stays match your search.' in rooms_tpl)
 rooms_card_macro = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
 check('Rooms cards expose status and amenity data for the live filters',
       'data-room-kind=' in rooms_card_macro and 'data-status=' in rooms_card_macro and
@@ -284,8 +300,8 @@ azure = (ROOT / 'static' / 'azure.css').read_text(encoding='utf-8')
 room_js = (ROOT / 'static' / 'room.js').read_text(encoding='utf-8')
 ground_detail = html(anon, '/rooms/%d' % ROOM_IDS['Ground floor']) if ROOM_IDS.get('Ground floor') else ''
 
-check('Photo and info columns are equal halves',
-      '.rd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)' in css)
+check('Room detail gives the image a wider column with the facts beside it',
+      '.rd-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)' in css)
 
 check('Gallery advances only with left/right arrows',
       'data-dir="-1"' in whole_detail and 'data-dir="1"' in whole_detail and
@@ -295,25 +311,32 @@ check('Gallery advances only with left/right arrows',
       'whole-resort-house.jpg' in whole_detail and
       whole_detail.index('whole-resort-house.jpg') < whole_detail.index('whole-resort-01.jpg'))
 
-check('Room info keeps About this floor and drops removed blocks',
-      'About this floor' in ground_detail and
+check('Room info drops the About block and links back to the stay list',
+      'About this floor' not in ground_detail and
+      'View other stays' in ground_detail and
       'Questions about' not in whole_detail and 'Good to know' not in whole_detail)
 
 check('Availability calendar no longer sits below the room detail',
       'id="availability"' not in whole_detail and 'class="gcal"' not in whole_detail)
 
-check('Expanded booking table has a stay-type select, not a checkbox',
-      'rd-booking-table' in whole_detail and 'id="rdType"' in whole_detail and
-      'value="Day-use"' in whole_detail and 'value="Overnight"' in whole_detail and
-      'id="rdDay"' not in whole_detail and 'Day-use visit (no overnight stay)' not in whole_detail)
+check('Room detail ends with one Book now link into the booking flow',
+      'rd-booking-table' not in whole_detail and 'id="rdType"' not in whole_detail and
+      'id="rdForm"' not in whole_detail and 'Check rates and dates' not in whole_detail and
+      'Book now' in whole_detail and
+      '/book?accommodation_id=%d' % ROOM_IDS['Whole Resort'] in whole_detail)
 
 amen_block = whole_detail.split('<ul class="rd-amen">', 1)[1].split('</ul>', 1)[0] if '<ul class="rd-amen">' in whole_detail else ''
 shown_amenities = [re.sub(r'<[^>]+>', '', part).replace('&amp;', '&').strip()
-                   for part in amen_block.split('</li>') if '<li>' in part]
+                   for part in re.findall(r'<li[^>]*>(.*?)</li>', amen_block, flags=re.S)]
 expected_amenities = lz.rooms.amenity_list(CATALOG['Whole Resort']['amenities'])
 check('Guest amenities are sorted alphabetically',
       bool(expected_amenities) and shown_amenities == expected_amenities,
       {'shown': shown_amenities[:4], 'expected': expected_amenities[:4]})
+
+check('Amenities start at three with a Show all control',
+      'data-amen-toggle' in whole_detail and
+      whole_detail.count('rd-amen-more" hidden') == max(0, len(expected_amenities) - 3) and
+      ('Show all %d amenities' % len(expected_amenities)) in whole_detail)
 
 owner_cells = [re.sub(r'<[^>]+>', '', cell).replace('&amp;', '&').strip()
                for cell in re.findall(r'<td class="acc-am">(.*?)</td>', admin_rooms, flags=re.S)]
@@ -381,8 +404,16 @@ check('Payment form accepts an optional receipt/reference image',
       'enctype="multipart/form-data"' in hub and 'name="reference_image"' in hub and
       '(optional)' in hub)
 
-check('Receipt displays an attached reference image',
-      'receipt-attachment' in receipt and 'ui-fixture-reference.png' in receipt)
+check('Receipt displays an attached reference image through the private route',
+      'receipt-attachment' in receipt and '/payment-proof/' in receipt and 'ui-fixture-reference.png' in receipt)
+
+proof_name = 'ref-' + 'a' * 20 + '.png'
+(pathlib.Path(lz.PAYMENT_UPLOAD_DIR) / proof_name).write_bytes(b'\x89PNG\r\n\x1a\nfixture')
+proof_guest = anon.get('/payment-proof/' + proof_name)
+proof_owner = owner.get('/payment-proof/' + proof_name)
+check('Payment proof images are not publicly reachable',
+      proof_guest.status_code in (302, 403, 404) and proof_owner.status_code == 200,
+      (proof_guest.status_code, proof_owner.status_code))
 
 
 class _PngUpload:
@@ -698,10 +729,16 @@ check('Home hero reuses the glossy Rooms buttons',
       'border-radius: 12px !important;' in glass_css and
       'margin-top: 14px !important;' in glass_css)
 
-check('Home hero has no resort logo or CTA buttons',
-      'class="hero-brand"' not in home and
+check('Home hero shows only the resort logo, with no box and no CTA buttons',
+      'class="hero-brand"' in home and
+      'class="hero-logo"' in home and
       'Check Availability' not in home and
-      'Explore Rooms' not in home)
+      'Explore Rooms' not in home and
+      'html.home-fixed body.guest #hero .hero-inner .hero-card,' in glass_css and
+      'html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {' in glass_css and
+      'background: none !important;' in glass_css and
+      'background-image: none !important;' in glass_css and
+      'box-shadow: none !important;' in glass_css)
 
 check('Every guest button matches the home soft design',
       'Guest-wide buttons: Rooms, Track, Contact, booking forms and the shared nav' in glass_css and
@@ -729,7 +766,7 @@ check('Rooms page follows the gradient-and-glass spec',
       'linear-gradient(135deg, #030a24 0%, #0a2552 50%, #04122f 100%)' in glass_css and
       'max-width: 1180px !important;' in glass_css and
       'minmax(min(300px, 100%), 1fr)' in glass_css and
-      "'Enchanted Land', 'Great Vibes'" in glass_css and
+      "var(--font-display, 'Playfair Display', Georgia, serif)" in glass_css and
       'font-size: clamp(2.6rem, 4vw, 3.4rem) !important;' in glass_css)
 check('Rooms cards drop the doubled outlines',
       'Room cards stay transparent and outline-free' in glass_css and
@@ -760,6 +797,23 @@ check('Guest pages share the resort background with clean wrapping tables',
 
 check('Guest theme follows the device setting when no choice is saved',
       "(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)" in guest_base_tpl)
+
+font_pair_url = 'family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800'
+font_templates = ('guest_base.html', 'base.html', 'login.html', 'forgot_password.html',
+                  'reset_password.html', 'error.html', 'receipt.html')
+font_texts = [(ROOT / 'templates' / name).read_text(encoding='utf-8') for name in font_templates]
+font_css = {name: (ROOT / 'static' / name).read_text(encoding='utf-8') for name in
+            ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'refine.css', 'azure.css', 'glass-blue.css')}
+charts_js = (ROOT / 'static' / 'charts.js').read_text(encoding='utf-8')
+old_families = ('DM Sans', 'Montserrat', 'Cormorant Garamond', 'Fraunces', 'Figtree',
+                'Great Vibes', 'Enchanted Land')
+check('Website and system share the Inter + Playfair Display font pair',
+      all(font_pair_url in text for text in font_texts) and
+      not any(old in text for text in font_texts for old in old_families) and
+      all('--font:' not in css or "'Inter'" in css for css in font_css.values()) and
+      all('--font-display:' not in css or "'Playfair Display'" in css for css in font_css.values()) and
+      not any(old in css for css in font_css.values() for old in old_families) and
+      not any(old in charts_js for old in old_families))
 
 print('%d/%d UI/button checks passed' % (sum(results), len(results)))
 if not all(results):

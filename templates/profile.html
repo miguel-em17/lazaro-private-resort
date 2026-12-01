@@ -49,11 +49,11 @@
 </div>
 
 <section class="card hud mt-2" id="banners">
-  <div class="card-head"><div><h3>Guest homepage pictures</h3><p>These pictures slide behind the welcome banner on the guest website. Add as many as you like, or remove them to go back to the default picture.</p></div></div>
+  <div class="card-head"><div><h3>Guest homepage pictures</h3><p>These pictures slide behind the welcome banner on the guest website and appear in the homepage Resort gallery. Add as many as you like, or remove them to go back to the default picture.</p></div></div>
   {% if user.role=='Owner' %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('profile') }}" class="filters">{{ csrf_input() }}<input type="hidden" name="action" value="photo_upload"><input type="hidden" name="category" value="Homepage Banner">
-    <div class="field wide"><label for="bnf">Banner picture (JPG, PNG, WEBP · max 5 MB · wide photos look best)</label><input class="input" id="bnf" type="file" name="image" accept="image/png,image/jpeg,image/webp" required></div>
-    <div class="field"><label for="bnc">Caption (optional)</label><input class="input" id="bnc" name="caption" maxlength="120"></div><button class="btn btn-primary" type="submit">{{ icon('plus','ic-sm') }} Add picture</button></form>{% endif %}
+    <div class="field wide"><label for="bnf">Banner pictures (JPG, PNG, WEBP · max 5 MB each · select one or more)</label><input class="input" id="bnf" type="file" name="image" accept="image/png,image/jpeg,image/webp" multiple required></div>
+    <div class="field"><label for="bnc">Caption (optional)</label><input class="input" id="bnc" name="caption" maxlength="120"></div><button class="btn btn-primary" type="submit">{{ icon('plus','ic-sm') }} Add pictures</button></form>{% endif %}
   <div class="photo-grid">{% for p in banners %}
     <figure class="photo" style="margin:0"><img src="{{ static_v('uploads/' + p.filename) }}" alt="{{ p.caption or 'Homepage banner' }}" loading="lazy"><div><span class="eyebrow">Banner {{ loop.index }}</span><b class="small" style="display:block">{{ p.caption or 'Homepage picture' }}</b>
       {% if user.role=='Owner' %}<form method="post" action="{{ url_for('profile') }}" class="mt-1" data-confirm="Remove this picture from the homepage?" data-title="Remove picture" data-ok="Remove" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="back" value="banners"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-danger" type="submit">Remove</button></form>{% endif %}</div></figure>
@@ -61,7 +61,7 @@
 </section>
 
 <section class="card hud mt-2" id="photos">
-  <div class="card-head"><div><h3>Resort photos</h3><p>Rooms, cottages, villas, swimming pool and facilities shown on the guest website.</p></div></div>
+  <div class="card-head"><div><h3>Resort photos</h3><p>Rooms, cottages, villas, swimming pool and facilities shown on the guest website and in the homepage Resort gallery.</p></div></div>
   {% if user.role=='Owner' %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('profile') }}" class="filters">{{ csrf_input() }}<input type="hidden" name="action" value="photo_upload">
     <div class="field wide"><label for="phf">Image (JPG, PNG, WEBP · max 5 MB)</label><input class="input" id="phf" type="file" name="image" accept="image/png,image/jpeg,image/webp" required></div>

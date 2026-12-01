@@ -3,7 +3,7 @@
 {% set idv_form = idv_form|default('') %}
 {% if idv_modal %}<dialog class="modal idv-modal" id="identityDialog" aria-labelledby="idvDialogTitle">
   <div class="dialog-intro"><p class="eyebrow">Quick identity check</p><h3 id="idvDialogTitle">Verify your identity</h3>
-    <p class="muted small">This appears only while you book. Nothing is uploaded to the resort until the final check.</p></div>
+    <p class="muted small">One quick step before your booking request. The details you confirm here are carried straight into the booking form.</p></div>
 {% endif %}
   <div id="idvMessage" class="alert hidden" role="status" aria-live="polite"><span class="alert-body"></span></div>
 
@@ -18,7 +18,7 @@
         <div class="hint">PNG, JPG or WEBP, up to 5 MB. The image stays in this browser.</div></div>
     </div>
     <div class="idv-notice"><b>Privacy notice</b><p>OCR and face matching run locally in your browser. We keep only the extracted text fields and numeric face descriptors — no raw ID or selfie image is uploaded or stored.</p>
-      <p class="muted"><b>Limitation:</b> OCR accuracy and face similarity do not prove that an ID is genuine. The resort may still request manual review.</p></div>
+      <p class="muted"><b>Limitation:</b> OCR accuracy and face similarity do not prove that an ID is genuine. Since no images are stored, an image-based manual review is not available; you will be asked to verify again if a detail needs checking.</p></div>
     <div class="row end wrap mt-2 idv-actions">
       {% if demo %}<button class="btn btn-ghost" type="button" id="sampleBtn">Use sample record (demo)</button>{% endif %}
       <button class="btn btn-primary" type="button" id="scanBtn">Upload &amp; scan ID</button>
@@ -85,10 +85,7 @@
       <a class="btn btn-primary" id="continueBtn" href="{{ next_url }}">Continue to booking</a>
     </div>
   </section>
-{% if idv_modal %}
-  <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-idv-close>Not now</button></div>
-</dialog>
-{% endif %}
+{% if idv_modal %}</dialog>{% endif %}
 <script>window.LZ_VERIFY = {
   csrf: {{ csrf_token()|tojson }},
   verifyKey: {{ v.verify_key|tojson }},
