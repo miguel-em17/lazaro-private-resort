@@ -10,7 +10,7 @@
 <div class="grid maint-grid">
   <section>
     {% if can_manage %}
-    <form class="filters card card-tight" method="get" action="{{ url_for('maintenance') }}">
+    <form class="filters card card-tight maint-filters" method="get" action="{{ url_for('maintenance') }}">
       <div class="field wide"><label for="mq">Search</label><input class="input" id="mq" name="q" value="{{ f.get('q','') }}" placeholder="Item, description or reference">
         <div class="amt-presets" data-suggest-target="mq" data-suggest-apply="submit"
              data-suggest-values="Pool|Cottage|Aircon|Videoke|Billiards|Grill|Plumbing|Electrical" hidden>
@@ -24,6 +24,7 @@
       <div class="field"><label for="mf">Reported from</label><input class="input" type="date" id="mf" name="from" value="{{ f.get('from','') }}" placeholder="mm/dd/yyyy"></div>
       <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}" placeholder="mm/dd/yyyy"></div>
       <button class="btn btn-primary">Filter</button>
+      {% if can_manage %}<button class="btn btn-primary" type="submit" form="newIssueForm">Submit report</button>{% endif %}
     </form>
     {% endif %}
     <div class="mt-2">
@@ -62,7 +63,7 @@
 
   {% if can_manage %}<aside class="card" id="newIssue" style="position:sticky;top:92px">
     <h3>Report an issue</h3>
-    <form method="post" action="{{ url_for('maintenance') }}">{{ csrf_input() }}
+    <form id="newIssueForm" method="post" action="{{ url_for('maintenance') }}">{{ csrf_input() }}
       <div class="field"><label for="facility">Affected room, cottage, facility or equipment *</label><input class="input" id="facility" name="facility" required maxlength="120" placeholder="e.g. Pool pump, Cottage 2 aircon"></div>
       <div class="field"><label for="macc">Linked accommodation</label><select class="select" id="macc" name="accommodation_id"><option value="">Not linked</option>{% for a in accs %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
       <div class="form-grid">
@@ -72,7 +73,6 @@
       <div class="field"><label for="mas">Assign to</label><select class="select" id="mas" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
       <div class="field"><label for="mdesc">Description *</label><textarea class="input" id="mdesc" name="description" rows="3" required maxlength="1000"></textarea></div>
       <label class="check"><input type="checkbox" name="block" value="yes"> Mark the linked accommodation unavailable while under maintenance</label>
-      <button class="btn btn-primary btn-block">Submit report</button>
     </form>
   </aside>{% endif %}
 </div>

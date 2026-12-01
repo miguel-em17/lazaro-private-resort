@@ -56,7 +56,7 @@
     <div class="field"><label for="bnc">Caption (optional)</label><input class="input" id="bnc" name="caption" maxlength="120"></div><button class="btn btn-primary" type="submit">{{ icon('plus','ic-sm') }} Add pictures</button></form>{% endif %}
   <div class="photo-grid">{% for p in banners %}
     <figure class="photo" style="margin:0"><img src="{{ static_v('uploads/' + p.filename) }}" alt="{{ p.caption or 'Homepage banner' }}" loading="lazy"><div><span class="eyebrow">Banner {{ loop.index }}</span><b class="small" style="display:block">{{ p.caption or 'Homepage picture' }}</b>
-      {% if user.role=='Owner' %}<form method="post" action="{{ url_for('profile') }}" class="mt-1" data-confirm="Remove this picture from the homepage?" data-title="Remove picture" data-ok="Remove" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="back" value="banners"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-danger" type="submit">Remove</button></form>{% endif %}</div></figure>
+      {% if user.role=='Owner' %}<form method="post" action="{{ url_for('profile') }}" class="mt-1" data-confirm="Remove this picture from the homepage?" data-title="Remove picture" data-ok="Remove" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="back" value="banners"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-icon btn-danger" type="submit" aria-label="Remove picture" data-tip="Remove picture">{{ icon('trash','ic-sm') }}</button></form>{% endif %}</div></figure>
   {% else %}<div class="empty" style="grid-column:1/-1">Using the default picture. {% if user.role=='Owner' %}Add your own above, or set a single cover photo in Resort information.{% endif %}</div>{% endfor %}</div>
 </section>
 
@@ -69,7 +69,7 @@
     <div class="field"><label for="phd">Caption</label><input class="input" id="phd" name="caption" maxlength="120"></div><button class="btn btn-primary">{{ icon('plus','ic-sm') }} Upload</button></form>{% endif %}
   <div class="photo-grid">{% for p in photos %}
     <figure class="photo" style="margin:0"><img src="{{ static_v('uploads/' + p.filename) }}" alt="{{ p.caption or p.category }}" loading="lazy"><div><span class="eyebrow">{{ p.category }}</span><b class="small" style="display:block">{{ p.caption or 'Resort photo' }}</b>
-      {% if user.role=='Owner' %}<form method="post" action="{{ url_for('profile') }}" class="mt-1" data-confirm="Delete this photo?" data-title="Delete photo" data-ok="Delete" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-danger">Delete</button></form>{% endif %}</div></figure>
+      {% if user.role=='Owner' %}<form method="post" action="{{ url_for('profile') }}" class="mt-1" data-confirm="Delete this photo?" data-title="Delete photo" data-ok="Delete" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="photo_delete"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-icon btn-danger" aria-label="Delete photo" data-tip="Delete photo">{{ icon('trash','ic-sm') }}</button></form>{% endif %}</div></figure>
   {% else %}<div class="empty" style="grid-column:1/-1">No photos yet.{% if user.role=='Owner' %} Upload the first one above.{% endif %}</div>{% endfor %}</div>
 </section>
 {% endblock %}

@@ -109,7 +109,7 @@ check('Both in-place panels are present',
 
 check('Booking records open by default as status bubbles',
       'View All Bookings' not in hub and 'history-bubbles' in hub and
-      'name="show" value="1"' in hub and 'All bookings' in hub and
+      'All bookings' in hub and
       'Show Activity Logs' not in hub and 'Total actions' in hub)
 
 hub_css = (ROOT / 'static' / 'glass-blue.css').read_text(encoding='utf-8')
@@ -166,13 +166,12 @@ check('Activity tab is active server-side when requested',
       re.findall(r'<section class="hist-panel[^"]*" data-history-panel="[^"]+"', hub_activity))
 
 check('Activity records render inside the hub on demand',
-      FIXTURE in activity_full and 'name="ashow" value="1"' in activity_full and
-      'name="tab" value="activity"' in activity_full and 'Everyone' in activity_full,
+      FIXTURE in activity_full and '<th>Time</th>' in activity_full and
+      'class="card"' in activity_full and '>Show all<' in activity_full,
       FIXTURE in activity_full)
 
 check('Booking records still render on demand',
-      'name="show" value="1"' in hub_full and 'name="tab" value="history"' in hub_full and
-      'No bookings match these filters.' in hub_full or 'name="show" value="1"' in hub_full)
+      'history-records' in hub_full and 'href="/reservation/' in hub_full)
 
 check('Invalid tab falls back to booking history',
       '<section class="hist-panel" data-history-panel="history"' in html(owner, '/booking-history?tab=bogus'))
@@ -184,10 +183,14 @@ check('Staff sees booking history only',
       FIXTURE not in staff_hub and
       '<section class="hist-panel" data-history-panel="history"' in staff_activity)
 
-check('Sidebar hides Activity Logs, Receipts and Refunds',
-      all(x not in hub for x in ('href="/activity"', 'href="/receipts"', 'href="/refunds"',
-                                 '>Activity Logs<', '>Receipts<', '>Refunds<')) and
-      'class="nav-item active" href="/booking-history"' in hub)
+check('Sidebar links Activity Log for the owner and drops Booking History',
+      'href="/activity"' in hub and '>Activity Log<' in hub and
+      'href="/booking-history"' not in hub and
+      all(x not in hub for x in ('href="/receipts"', 'href="/refunds"', '>Receipts<', '>Refunds<')))
+
+check('Staff sidebar keeps Activity Log and Booking History out',
+      all(x not in staff_hub for x in ('href="/activity"', 'href="/booking-history"',
+                                       'href="/receipts"', 'href="/refunds"')))
 
 check('Focused legacy routes still work',
       all(owner.get(url).status_code == 200 for url in
@@ -197,21 +200,13 @@ check('Tab switching preserves scroll position',
       'window.scrollTo(0, y)' in hub and 'window.requestAnimationFrame' in hub and
       "url.searchParams.set('tab', name)" in hub and "getAttribute('data-history-tab')" in hub)
 
-check('Filter forms carry their tab through reloads',
-      'name="tab" value="history"' in hub_full and 'name="tab" value="activity"' in activity_full)
+check('Filter rows are gone from both history tabs',
+      '<form class="filters"' not in hub_full and '<form class="filters"' not in activity_full)
 
 filtered_hub = html(owner, '/booking-history?show=1&ashow=1&tab=activity&q=fixture&status=Confirmed&from=2026-01-01&to=2026-12-31&month=2026-01')
-reset_links = [u.replace('&amp;', '&') for u in
-               re.findall(r'<a[^>]*data-hub-reset[^>]*href="([^"]+)"', filtered_hub)]
-check('Reset links clear every active filter',
-      len(reset_links) == 2 and all(not any(x in u for x in ('q=', 'status=', 'from=', 'to=', 'month='))
-                                    for u in reset_links), reset_links)
-check('Reset keeps the revealed records and the correct tab',
-      any('show=1' in u and 'ashow=1' in u and 'tab=history' in u for u in reset_links) and
-      any('show=1' in u and 'ashow=1' in u and 'tab=activity' in u for u in reset_links), reset_links)
-check('Reset follows the tab selected in place',
-      "u.searchParams.set('tab', active.getAttribute('data-history-tab'))" in hub and
-      "[data-hub-reset]" in hub)
+check('Filter and reset controls are gone from the history hub',
+      'data-hub-reset' not in filtered_hub and '<form class="filters"' not in filtered_hub and
+      'data-hub-reset' not in hub)
 check('Reveal buttons preserve the other panel state',
       'ashow=1' in html(owner, '/booking-history?ashow=1&tab=history') and
       'show=1' in html(owner, '/booking-history?show=1&tab=activity'))

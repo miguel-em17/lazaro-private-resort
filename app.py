@@ -143,6 +143,7 @@ except ZoneInfoNotFoundError:
     APP_TZ = timezone(timedelta(hours=8))
 STATUSES = ['Pending', 'Confirmed', 'Declined', 'Cancelled', 'Checked-in', 'Checked-out']
 RESERVATION_PREVIEW_LIMIT = 5   # compact table by default; "Show all" reveals the rest
+MAINTENANCE_PREVIEW_LIMIT = 5
 BLOCKING = ('Confirmed', 'Checked-in')               # block the calendar
 LIVE = ('Pending', 'Confirmed', 'Checked-in')         # still active requests / stays
 REVENUE_STATUSES = ('Confirmed', 'Checked-in', 'Checked-out')
@@ -2507,8 +2508,22 @@ def analytics():
         'current': metrics['current'],
         'occupancy': metrics['occupancy'],
     }
+    # Booking history for the period: the same rows the status legend opens.
+    bookings = [{
+        'id': r['id'], 'reference': r['reference'], 'guest': r['guest_name'],
+        'phone': r['phone'] or '', 'email': r['email'] or '',
+        'accommodation': r['accommodation'], 'guests': r['guests_count'],
+        'dates': pdate(r['checkin']) + (' to ' + pdate(r['checkout']) if r['checkout'] else ' · Day-use'),
+        'amount_label': peso(r['amount']), 'status': r['status'], 'label': status_label(r['status']),
+    } for r in conn.execute(
+        f"""SELECT r.id,r.reference,r.status,r.checkin,r.checkout,r.guests_count,r.amount,
+        g.name guest_name,g.email,g.phone,a.name accommodation
+        FROM reservations r JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id
+        WHERE substr(r.created_at,1,10) BETWEEN ? AND ? ORDER BY r.created_at DESC, r.id DESC""", (s, e))]
+    chart['bookings'] = bookings
     return render_template('analytics.html', metrics=metrics, chart=chart, sums=sums, rng=rng,
-                           start=s, end=e, show_money=show_money, perf=perf, insights=insights)
+                           start=s, end=e, show_money=show_money, perf=perf, insights=insights,
+                           bookings=bookings)
 
 
 @app.route('/reports')
@@ -2597,11 +2612,20 @@ def maintenance():
             # Only the checkbox submits a value; the last value wins if a
             # client sends duplicates. An unchecked box means no block.
             block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0
-            ref = 'MNT-' + datetime.now().strftime('%y%m%d') + '-' + secrets.token_hex(2).upper()
-            mid = c.execute(
-                """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
-                VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?)""",
-                (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block)).lastrowid
+            for _ in range(10):
+                ref = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(5))
+                try:
+                    mid = c.execute(
+                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
+                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?)""",
+                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block)).lastrowid
+                    break
+                except Exception:
+                    mid = None
+                    continue
+            if not mid:
+                flash('Could not generate a unique reference. Please try again.', 'danger')
+                return redirect(url_for('maintenance'))
             if block:
                 c.execute("UPDATE accommodations SET status='Maintenance' WHERE id=?", (aid,))
             log('Created maintenance report', 'maintenance', mid, ref)
@@ -2647,7 +2671,8 @@ def maintenance():
     counts = {s: 0 for s in MAINT_STATUSES}
     for r in conn.execute('SELECT status,COUNT(*) n FROM maintenance GROUP BY status'):
         counts[r['status']] = r['n']
-    return render_template('maintenance.html', rows=rows, counts=counts, accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
+    return render_template('maintenance.html', rows=rows, counts=counts,
+                           accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
                            categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,
                            focused=bool(focused), can_manage=can('maintenance'),

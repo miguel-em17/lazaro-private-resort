@@ -2,7 +2,7 @@
 {% block title %}Payments{% endblock %}{% block crumb %}Payments{% endblock %}
 {% block content %}
 <style>
-  .pay-tabbar{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 1rem;padding:.35rem;border:1px solid var(--line);border-radius:14px;background:var(--glass)}
+  .pay-tabbar{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center;margin:0 0 1rem;padding:.35rem;border:1px solid var(--line);border-radius:14px;background:var(--glass)}
   .pay-tab{border:0;border-radius:10px;padding:.55rem .9rem;font:inherit;font-weight:650;color:var(--muted);background:transparent;cursor:pointer}
   .pay-tab:hover{color:var(--text);background:rgba(127,127,127,.12)}
   .pay-tab.active{color:#fff;background:var(--gold,#b8860b);box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -14,10 +14,8 @@
 
 <div class="pay-tabbar" role="tablist" aria-label="Payments sections" data-pay-dashboard>
   <button class="pay-tab active" type="button" role="tab" aria-selected="true" data-pay-tab="record">Record payment</button>
-  {% if show_receipts %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="receipts">Receipts</button>{% endif %}
-  {% if show_revenue %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="revenue">Revenue dashboard</button>{% endif %}
   {% if show_refunds %}<button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="refunds">Refunds</button>{% endif %}
-  <button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="history">Payment history</button>
+  <button class="pay-tab" type="button" role="tab" aria-selected="false" data-pay-tab="history">Receipts & Payment history</button>
 </div>
 
 <div data-pay-dashboard>
@@ -42,20 +40,6 @@
       </div>
     </div>
   </section>
-
-  {% if show_receipts %}
-  <section class="pay-panel" data-pay-panel="receipts">
-    {% with summary=receipt_summary, rows=receipt_rows, page=receipt_page, f=receipt_f, hub=True %}
-      {% include '_payments_receipts.html' %}
-    {% endwith %}
-  </section>
-  {% endif %}
-
-  {% if show_revenue %}
-  <section class="pay-panel" data-pay-panel="revenue">
-    {% include '_payments_revenue.html' %}
-  </section>
-  {% endif %}
 
   {% if show_refunds %}
   <section class="pay-panel" data-pay-panel="refunds">

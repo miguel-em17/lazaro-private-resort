@@ -744,6 +744,17 @@ def payment_history_context(hub=False):
         'receipts': conn.execute('SELECT COUNT(*) FROM receipts').fetchone()[0],
     }
     show = request.args.get('show') == '1'
+    all_rows = request.args.get('all') == '1'
+
+    def history_url(**extra):
+        params = {k: request.args[k] for k in ('q', 'from', 'to') if request.args.get(k)}
+        if hub:
+            params['tab'] = 'history'
+        else:
+            params['show'] = '1'
+        params.update({k: v for k, v in extra.items() if v})
+        return url_for('payments', **params) if hub else url_for('enh.payment_history', **params)
+
     rows, page = [], {}
     if show or hub:
         where, params = ['1=1'], []
@@ -762,8 +773,10 @@ def payment_history_context(hub=False):
         rows, page = _query_page(
             'SELECT p.*,r.reference,g.name guest_name,u.name verifier ' + base +
             ' ORDER BY p.payment_date DESC,p.id DESC',
-            params, 'SELECT COUNT(*) ' + base, params)
-    return {'summary': summary, 'rows': rows, 'page': page, 'show': show, 'f': request.args, 'hub': hub}
+            params, 'SELECT COUNT(*) ' + base, params,
+            per_page=200 if all_rows else 5)
+    return {'summary': summary, 'rows': rows, 'page': page, 'show': show, 'f': request.args, 'hub': hub,
+            'all_rows': all_rows, 'show_all_url': history_url(all='1'), 'show_less_url': history_url()}
 
 
 @bp.route('/payment-history')

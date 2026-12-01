@@ -14,7 +14,7 @@
     <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">All statuses</option>{% for st in statuses %}<option value="{{ st }}" {% if f.get('status')==st %}selected{% endif %}>{{ status_label(st) }}</option>{% endfor %}</select></div>
     <div class="field"><label for="from">Check-in from</label><input class="input" type="date" id="from" name="from" value="{{ f.get('from','') }}"></div>
     <div class="field"><label for="to">Check-in to</label><input class="input" type="date" id="to" name="to" value="{{ f.get('to','') }}"></div>
-    <button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="{{ url_for('enh.my_bookings', show=1) }}">Reset</a>
+    <button class="btn btn-primary">Filter</button>
   </form>
   <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Accommodation</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>
   {% for r in rows %}<tr>

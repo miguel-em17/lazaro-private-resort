@@ -2,8 +2,8 @@
 {% block title %}{{ r.reference }}{% endblock %}{% block crumb %}<span>Reservations</span><span>/</span><b>{{ r.reference }}</b>{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><p class="eyebrow">Booking details</p><h1>{{ r.reference }}</h1><p>Booked on {{ r.created_at|pdt }} · <span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span> {{ badge(r.payment_status) }}</p></div>
-  <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">{{ icon('calendar') }} Calendar</a></div>
+  <div><p class="eyebrow">Booking details</p><h1><span class="ref-code">{{ r.reference }}</span></h1></div>
+  <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a></div>
 </div>
 {% if conflicts %}<div class="alert alert-warning"><span class="alert-body"><b>Date conflict:</b> this request overlaps {% for c in conflicts %}<a href="{{ url_for('reservation_detail', rid=c.id) }}">{{ c.reference }}</a> ({{ status_label(c.status) }}){{ ', ' if not loop.last }}{% endfor %} for the same accommodation. A confirmed booking blocks confirmation of this one.</span></div>{% endif %}
 <div class="grid g2" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
@@ -32,13 +32,11 @@
         <button class="btn">Save note</button>
       </form>{% endif %}
     </section>
-    <section class="card mt-2"><h3>Activity</h3>
-      <ul class="timeline">{% for h in history %}<li><b>{{ h.action }}</b> · {{ h.username or 'System' }}<small class="sub">{{ h.created_at|pdt }}{% if h.details %} · {{ h.details }}{% endif %}</small></li>{% else %}<li class="muted">No staff actions recorded yet. Guest request received {{ r.created_at|pdt }}.</li>{% endfor %}</ul>
-    </section>
   </div>
   <div>
     <section class="card">
       <h3>Reservation actions</h3>
+      <div class="row wrap" style="gap:6px;margin-bottom:8px"><span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span>{{ badge(r.payment_status) }}</div>
       {% if not can('bookings') %}<p class="muted small">You do not have permission to change reservations.</p>
       {% elif r.status in ('Declined','Cancelled','Checked-out') %}<p class="muted small">No further actions: this reservation is {{ status_label(r.status)|lower }}.</p>
       {% else %}
@@ -61,4 +59,7 @@
     {% endif %}
   </div>
 </div>
+<section class="card mt-2"><h3>Activity</h3>
+  <ul class="timeline">{% for h in history %}<li><b>{{ h.action }}</b> · {{ h.username or 'System' }}<small class="sub">{{ h.created_at|pdt }}{% if h.details %} · {{ h.details }}{% endif %}</small></li>{% else %}<li class="muted">No staff actions recorded yet. Guest request received {{ r.created_at|pdt }}.</li>{% endfor %}</ul>
+</section>
 {% endblock %}

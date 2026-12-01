@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
 </head>
 <body class="receipt-page"{% if printable %} data-auto-print="1"{% endif %}>
-<div class="reveal-bar no-print" style="max-width:820px;margin:18px auto">
+<div class="reveal-bar no-print" style="max-width:420px;margin:18px auto">
   <a class="btn btn-ghost" href="javascript:history.back()">Back</a>
   <button class="btn btn-primary" type="button" onclick="window.print()">Print receipt</button>
   <a class="btn btn-ghost" href="{{ url_for('enh.receipt_print', rid=r.id) }}">Printable view</a>

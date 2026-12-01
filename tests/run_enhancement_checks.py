@@ -215,7 +215,7 @@ check('Inventory History full view renders', client.get('/inventory?show=1').sta
 history_default = client.get('/booking-history').get_data(as_text=True)
 check('Booking History records are visible by default with status bubbles',
       'View All Bookings' not in history_default and 'history-bubbles' in history_default and
-      'name="show" value="1"' in history_default)
+      '<table' in history_default)
 check('Booking History full view renders', client.get('/booking-history?show=1').status_code == 200)
 check('Audit Trail is compact by default', 'Show Activity Logs' in client.get('/audit-trail').get_data(as_text=True))
 check('Audit Trail full view renders', client.get('/audit-trail?show=1').status_code == 200)
@@ -267,18 +267,18 @@ check('Occupancy counts overnight room-nights only',
       bool(near_metrics['occupancy']) and near_metrics['occupancy']['nights'] == 2 and
       far_metrics['occupancy'] is None, str(near_metrics['occupancy']))
 
-nav_html = client.get('/booking-history').get_data(as_text=True)
-check('Booking History nav highlights correctly',
-      'class="nav-item active" href="/booking-history"' in nav_html)
+nav_html = client.get('/activity').get_data(as_text=True)
+check('Activity Log nav highlights correctly',
+      'class="nav-item active" href="/activity"' in nav_html and
+      'href="/booking-history"' not in nav_html)
 nav_html = client.get('/inventory').get_data(as_text=True)
 hub_html = client.get('/payments').get_data(as_text=True)
 check('Payments hub replaces removed sidebar pages',
       all(x not in nav_html for x in ('href="/inventory"', 'href="/login-activity"',
                                      'href="/audit-trail"', 'href="/integrity-check"')) and
       'class="nav-item active" href="/payments"' in hub_html and
-      all(x in hub_html for x in ('Record verified payment', 'Revenue dashboard',
-                                  'Payment history', 'data-pay-panel="receipts"',
-                                  'data-pay-panel="refunds"')))
+      all(x in hub_html for x in ('Record verified payment',
+                                  'Payment history', 'data-pay-panel="refunds"')))
 
 old_tls, old_port = os.environ.get('MAIL_USE_TLS'), os.environ.get('MAIL_PORT')
 os.environ['MAIL_USE_TLS'] = 'False'

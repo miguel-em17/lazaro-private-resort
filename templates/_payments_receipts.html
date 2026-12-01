@@ -13,7 +13,7 @@
     <div class="field"><label for="rc-from">From</label><input class="input" type="date" id="rc-from" name="from" value="{{ f.get('from','') }}"></div>
     <div class="field"><label for="rc-to">To</label><input class="input" type="date" id="rc-to" name="to" value="{{ f.get('to','') }}"></div>
     <button class="btn btn-primary">Filter</button>
-    <a class="btn btn-ghost" href="{{ url_for('payments', tab='receipts') if hub else url_for('enh.receipts') }}">Reset</a>
+    
   </form>
   <div class="table-wrap"><table class="table"><thead><tr><th>Receipt</th><th>Issued</th><th>Booking</th><th>Guest</th><th>Paid</th><th>Status</th><th></th></tr></thead><tbody>
   {% for rc in rows %}<tr><td><b>{{ rc.receipt_no }}</b></td><td class="nowrap">{{ rc.issued_at|pdt }}</td><td>{{ rc.reference }}</td><td>{{ rc.guest_name }}</td><td>{{ rc.amount_paid|peso }}</td><td>{{ rc.payment_status }}</td><td><div class="receipt-actions"><a class="btn btn-sm btn-ghost" href="{{ url_for('enh.receipt', rid=rc.id) }}">Receipt</a><a class="btn btn-sm btn-primary" href="{{ url_for('enh.receipt_print', rid=rc.id) }}">Print</a></div></td></tr>

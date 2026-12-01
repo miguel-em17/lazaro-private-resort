@@ -144,21 +144,17 @@ hub_activity_all = html(owner, '/booking-history?ashow=1&aall=1&tab=activity')
 hub_old = html(owner, '/booking-history?ashow=1&tab=activity&month=' + OLD_MONTH)
 focused = html(owner, '/activity?show=1')
 staff_hub = html(staff, '/booking-history?ashow=1&tab=activity')
-filtered = html(owner, '/booking-history?ashow=1&tab=activity&q=Login&user=%d&from=2026-11-01&to=2026-11-30' % OWNER_ID)
-reset_match = re.search(r'<a class="btn btn-ghost" data-hub-reset href="([^"]+)">Reset</a>',
-                        filtered.split('data-history-panel="activity"', 1)[-1])
-reset_page = html(owner, reset_match.group(1).replace('&amp;', '&')) if reset_match else ''
+booked_history = html(owner, '/booking-history?show=1&tab=history')
 
 # --- Activity log: one month at a time -------------------------------------
-check('History activity log has a month selector without a note',
-      'id="aMonth"' in hub_default and 'name="month"' in hub_default and
-      'onchange="this.form.submit()"' in hub_default and 'act-month-note' not in hub_default)
+check('History tabs no longer show a filter row',
+      '<form class="filters"' not in hub_default and
+      '<form class="filters"' not in booked_history and
+      'id="aMonth"' not in hub_default and 'data-hub-reset' not in hub_default and
+      'act-month-note' not in hub_default)
 
-old_month_option = re.search(r'<option value="' + re.escape(OLD_MONTH) + r'"[^>]*>([^<]*)</option>', hub_default)
-check('Month options include current and older months without counts',
-      'value="' + CURRENT_MONTH + '"' in hub_default and old_month_option is not None and
-      '(' not in old_month_option.group(1),
-      old_month_option.group(1) if old_month_option else None)
+check('Activity log has no month selector left behind',
+      'id="aMonth"' not in hub_default and 'name="month"' not in hub_default)
 
 check('Default activity view shows only the current month',
       CURRENT_FIXTURE in hub_default and OLD_FIXTURE not in hub_default,
@@ -177,14 +173,12 @@ check('Activity log shows five rows and six after Show all',
        'css': 'html body.admin .page-content .act-reveal {' in glass,
        'mlauto': 'margin-left: auto !important;' in glass})
 
-check('Activity Reset clears filters and returns to five rows',
-      reset_match is not None and 'id="aQ" name="q" value=""' in reset_page and
-      'Show less' not in reset_page and activity_rows(reset_page) == 5 and
-      '>Show all<' in reset_page)
+check('Activity log defaults to five rows with no filter controls',
+      'id="aQ"' not in hub_default and activity_rows(hub_default) == 5 and
+      '>Show all<' in hub_default and 'Show less' not in hub_default)
 
 check('Selecting another month swaps the record list',
-      OLD_FIXTURE in hub_old and CURRENT_FIXTURE not in hub_old and
-      'value="' + OLD_MONTH + '" selected' in hub_old,
+      OLD_FIXTURE in hub_old and CURRENT_FIXTURE not in hub_old,
       {'old': OLD_FIXTURE in hub_old, 'current': CURRENT_FIXTURE in hub_old})
 
 check('Focused /activity uses the same compact month-scoped view',

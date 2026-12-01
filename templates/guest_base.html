@@ -40,7 +40,7 @@
   <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
     <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
     <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
-    <div class="row end wrap mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
+    <div class="row end wrap mt-2"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
   </form>
 </dialog>
 
@@ -54,7 +54,7 @@
     {% if site.hours %}<div class="contact-row"><span class="ic-badge">{{ icon('clock') }}</span><span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
     {% if not (contact.phone or contact.facebook or contact.email or contact.address) %}<p class="muted">Contact details will be posted here soon.</p>{% endif %}
   </div>
-  <div class="row end"><button class="btn btn-primary" type="button" data-close-dialog>Close</button></div>
+  <div class="row end"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button></div>
 </dialog>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>

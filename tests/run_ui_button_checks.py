@@ -228,7 +228,8 @@ check('Neumorphic quick-plan styles are gone',
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
 check('Availability dialog has one Close control and no top X',
       '&times;' not in availability_dialog and 'Close availability results' not in availability_dialog and
-      availability_dialog.count('>Close<') == 1 and 'data-close-dialog' in availability_dialog)
+      availability_dialog.count('data-close-dialog') == 1 and
+      'aria-label="Close"' in availability_dialog and '>Close<' not in availability_dialog)
 
 check('Real room options appear with prices on /rooms',
       all(name in rooms and price in rooms for name, price in SAMPLES.items()))
@@ -340,9 +341,10 @@ check('Amenities start at three with a Show all control',
 
 owner_cells = [re.sub(r'<[^>]+>', '', cell).replace('&amp;', '&').strip()
                for cell in re.findall(r'<td class="acc-am">(.*?)</td>', admin_rooms, flags=re.S)]
+collapsed_amenities = ', '.join(expected_amenities[:5]) + ' +' + str(len(expected_amenities) - 5) + ' more'
 check('Owner Rooms & Cottages amenities are sorted alphabetically',
-      ', '.join(expected_amenities) in owner_cells,
-      {'cells': owner_cells[:1], 'expected': ', '.join(expected_amenities)[:120]})
+      collapsed_amenities in owner_cells,
+      {'cells': owner_cells[:1], 'expected': collapsed_amenities[:120]})
 
 track_page = html(anon, '/track')
 check('Track your booking opens from a Contact-style modal',
@@ -368,12 +370,12 @@ check('Guest menu and welcome page use a blue palette',
 check('/my-bookings remains available as a focused route',
       guest.get('/my-bookings').status_code == 200)
 
-check('Payments dashboard exposes five tabs',
+check('Payments dashboard combines receipts and payment history',
       set(re.findall(r'data-pay-tab="([^"]+)"', hub)) ==
-      {'record', 'receipts', 'revenue', 'refunds', 'history'})
+      {'record', 'refunds', 'history'})
 
-check('Receipt panel has Receipt and Print actions',
-      'id="receipts-panel"' in hub and 'class="receipt-actions"' in hub and
+check('Payment history has Receipt and Print actions',
+      'class="receipt-actions"' in hub and
       '/receipt/%d/print' % RECEIPT_ID in hub)
 
 history_part = hub.split('data-pay-panel="history"', 1)[1] if 'data-pay-panel="history"' in hub else ''
@@ -385,8 +387,8 @@ check('Payment history has an inline Print action',
        'has_fixture': 'UI-FIXTURE' in history_part,
        'tail': re.sub(r'\s+', ' ', history_part)[-700:]})
 
-check('Revenue panel Apply filter is present',
-      'id="revenue-dashboard"' in hub and '<button class="btn btn-primary">Apply</button>' in hub)
+check('Payment history Filter button is present',
+      '<button class="btn btn-primary">Filter</button>' in hub)
 
 check('Analytics dashboard exposes compact detail tiles, dialog and print action',
       all('data-analytics-view="%s"' % view in analytics for view in ('occ', 'pay', 'meth', 'perf')) and
@@ -496,7 +498,7 @@ check('History filters stay on one border line',
       'padding: 8px 18px !important;' in glass_css and
       'html body.admin .page-content [data-history-panel="history"] form.filters .field label[for="q"] {' in glass_css and
       'overflow: visible !important;' in glass_css)
-check('Admin filter rows get readable spacing and agreed wording',
+check('Admin filter rows stay readable and the history hub keeps bubbles only',
       'Filter rows on Maintenance, Booking History and Activity Log keep the flat' in glass_css and
       'html body.admin .page-content .filters {' in glass_css and
       'gap: 12px 14px !important;' in glass_css and
@@ -508,10 +510,10 @@ check('Admin filter rows get readable spacing and agreed wording',
           ('Item, description or reference',
            'Type to see suggested searches, ordered by the ones you use most.',
            'Reported from', 'Reported to', 'mm/dd/yyyy', 'Filter')) and
-      all(s in (ROOT / 'templates' / 'booking_history.html').read_text(encoding='utf-8') for s in
-          ('Reference, guest or accommodation', 'All statuses', 'From', 'To', 'mm/dd/yyyy', 'Filter', 'Reset')) and
+      '<form class="filters"' not in (ROOT / 'templates' / 'booking_history.html').read_text(encoding='utf-8') and
+      'history-bubbles' in (ROOT / 'templates' / 'booking_history.html').read_text(encoding='utf-8') and
       all(s in (ROOT / 'templates' / 'activity.html').read_text(encoding='utf-8') for s in
-          ('Month', 'Everyone', 'Search action or details', 'From', 'To', 'mm/dd/yyyy', 'Filter', 'Reset')))
+          ('Month', 'Everyone', 'Search action or details', 'From', 'To', 'mm/dd/yyyy', 'Filter')))
 macros = (ROOT / 'templates' / '_macros.html').read_text(encoding='utf-8')
 actions_macro = macros[macros.index('{% macro res_actions'):macros.index('{%- endmacro %}', macros.index('{% macro res_actions'))]
 check('Confirm and Decline sit together above View Details',
@@ -751,7 +753,8 @@ check('Every guest button matches the home soft design',
       'border-radius: 16px !important;' in glass_css and
       'box-shadow: var(--neu-inset) !important;' in glass_css and
       all('class="btn' in page for page in (home, rooms, track_page, book_page)) and
-      'class="btn btn-primary" type="button" data-close-dialog' in home.split('id="contactDialog"', 1)[-1])
+      'aria-label="Close"' in home.split('id="contactDialog"', 1)[-1] and
+      'data-close-dialog' in home.split('id="contactDialog"', 1)[-1])
 check('Owner and staff menu buttons have more space',
       'A little more breathing room between owner/staff menu tab buttons.' in glass_css and
       'html .sidebar .nav-item,' in glass_css and

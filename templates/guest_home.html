@@ -28,7 +28,7 @@
     {{ gcal(calendar_data, url_for('index', month=calendar_data.prev_month, acc=acc_filter), url_for('index', month=calendar_data.next_month, acc=acc_filter), acc_filter) }}
   </section>
   <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Select a date above to see the available rooms, cottages and villas.</p></div>
-  <div class="row end mt-2"><button class="btn btn-ghost" type="button" data-close-dialog>Close</button></div>
+  <div class="row end mt-2"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button></div>
 </dialog>
 
 <dialog class="modal resort-gallery-modal" id="resortDialog" aria-labelledby="resortTitle">

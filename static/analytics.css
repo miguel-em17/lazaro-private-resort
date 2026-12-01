@@ -1,0 +1,912 @@
+/* ==========================================================================
+   Analytics dashboard - approved reference layout.
+   Glass cards on the resort navy, a pink trend line with mint markers, a
+   clean status dial and four summary tiles with captions.
+   Loaded only on /analytics, after every other stylesheet.
+   ========================================================================== */
+
+html {
+  --an-card: #ffffff;
+  --an-card-hi: #f8fcff;
+  --an-edge: rgba(24, 119, 173, .16);
+  --an-inset: #eef5fa;
+  --an-ink: #14304a;
+  --an-muted: #5d7b92;
+  --an-blue: #1b7fb8;
+  --an-green: #12846f;
+  --an-gold: #a97a10;
+  --an-line: #cf6e88;
+  --an-dot: #12907a;
+  --an-occ: #2f8fc4;
+  --an-pay: #b8860b;
+  --an-meth: #b8860b;
+  --an-perf: #2f8fc4;
+}
+html[data-theme="dark"] {
+  --an-card: #16293d;
+  --an-card-hi: #1a3046;
+  --an-edge: rgba(146, 196, 226, .16);
+  --an-inset: #0d1e30;
+  --an-ink: #eaf3fb;
+  --an-muted: #90aac0;
+  --an-blue: #63bce9;
+  --an-green: #57d3a0;
+  --an-gold: #f0bf68;
+  --an-line: #f4a3b5;
+  --an-dot: #6fd6a4;
+  --an-occ: #63bce9;
+  --an-pay: #f0bf68;
+  --an-meth: #f0bf68;
+  --an-perf: #79c6ee;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --an-card: #16293d;
+    --an-card-hi: #1a3046;
+    --an-edge: rgba(146, 196, 226, .16);
+    --an-inset: #0d1e30;
+    --an-ink: #eaf3fb;
+    --an-muted: #90aac0;
+    --an-blue: #63bce9;
+    --an-green: #57d3a0;
+    --an-gold: #f0bf68;
+    --an-line: #f4a3b5;
+    --an-dot: #6fd6a4;
+    --an-occ: #63bce9;
+    --an-pay: #f0bf68;
+    --an-meth: #f0bf68;
+    --an-perf: #79c6ee;
+  }
+}
+
+/* ---------- top bar: page title and subtitle ---------- */
+html body.admin .topbar .an-title {
+  display: flex; align-items: center; gap: 13px; min-width: 0;
+}
+html body.admin .topbar .an-title-ic {
+  width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 11px; color: var(--an-blue);
+  background: linear-gradient(180deg, rgba(99, 188, 233, .20), rgba(99, 188, 233, .06));
+  border: 1px solid rgba(99, 188, 233, .32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+html body.admin .topbar .an-title-ic .ic { width: 19px; height: 19px; }
+html body.admin .topbar .an-title h1 {
+  position: relative; margin: 0; padding-bottom: 9px;
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 600;
+  line-height: 1; letter-spacing: .005em; color: var(--an-ink);
+}
+html body.admin .topbar .an-title h1::after {
+  content: ""; position: absolute; left: 1px; bottom: 0; width: 56px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--an-blue), rgba(99, 188, 233, 0));
+  box-shadow: 0 0 10px rgba(99, 188, 233, .55);
+}
+html body.admin .topbar .an-title p {
+  margin: 4px 0 0; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .76rem; letter-spacing: .01em; color: var(--an-muted);
+}
+
+/* ---------- page canvas: no outer panel, cards float on the navy ---------- */
+html body.admin .page-content .analytics-page {
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  padding: 6px 0 0 !important;
+}
+html body.admin .page-content:has(.analytics-page)::before { display: none !important; }
+
+html body.admin .page-content .analytics-page .card,
+html body.admin .page-content .analytics-page .analytics-tile {
+  background: linear-gradient(180deg, var(--an-card-hi), var(--an-card)) !important;
+  background-image: linear-gradient(180deg, var(--an-card-hi), var(--an-card)) !important;
+  border: 1px solid var(--an-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 40px -32px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body.admin .page-content .analytics-page .card { padding: 18px 20px 20px !important; }
+
+html body.admin .page-content .analytics-page .card-head {
+  align-items: flex-start !important; gap: 14px !important;
+  margin-bottom: 12px !important; padding: 0 !important;
+}
+html body.admin .page-content .analytics-page .card-head h3 {
+  margin: 0; font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.32rem; font-weight: 600; line-height: 1.2; letter-spacing: -.005em; color: var(--an-ink);
+}
+html body.admin .page-content .analytics-page .card-head p {
+  margin: 5px 0 0; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .8rem; line-height: 1.45; color: var(--an-muted) !important;
+}
+html body.admin .page-content .analytics-page .eyebrow {
+  margin: 0 0 7px !important; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .66rem !important; font-weight: 700; letter-spacing: .18em;
+  text-transform: uppercase; color: #8fb9d6 !important;
+}
+html:not([data-theme="dark"]) body.admin .page-content .analytics-page .eyebrow { color: #3f7fa7 !important; }
+html[data-theme="dark"] body.admin .page-content .analytics-page .eyebrow { color: #8fb9d6 !important; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) body.admin .page-content .analytics-page .eyebrow { color: #8fb9d6 !important; }
+}
+html body.admin .page-content .analytics-page .chart-legend {
+  display: flex; align-items: center; gap: 8px; margin-top: 4px;
+  font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .72rem; color: var(--an-muted) !important;
+}
+html body.admin .page-content .analytics-page .chart-legend i {
+  width: 9px; height: 9px; margin-right: 7px; border-radius: 50%;
+  background: var(--an-blue) !important; box-shadow: 0 0 8px rgba(99, 188, 233, .55);
+}
+
+html body.admin .page-content .analytics-page .analytics-top-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 18px !important; margin-bottom: 18px !important;
+}
+
+/* the trend graph sits in its own recessed panel */
+html body.admin .page-content .analytics-page .chart-box {
+  background: var(--an-inset) !important; background-image: none !important;
+  border: 1px solid rgba(146, 196, 226, .10) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03) !important;
+  padding: 12px 10px 2px !important;
+  min-height: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body.admin .page-content .analytics-page #lineChart { height: 200px; }
+html body.admin .page-content .analytics-page .chart-box.static { background: var(--an-inset) !important; }
+
+/* ---------- reservation status: plain dial + chip legend ---------- */
+html body.admin .page-content .analytics-page .neu-status-card {
+  background: linear-gradient(180deg, var(--an-card-hi), var(--an-card)) !important;
+  background-image: linear-gradient(180deg, var(--an-card-hi), var(--an-card)) !important;
+  border: 1px solid var(--an-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 40px -32px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  padding: 18px 18px 20px !important;
+  color: var(--an-ink) !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card .card-head { border-bottom: 0 !important; }
+html body.admin .page-content .analytics-page .neu-status-card h3 {
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif !important;
+  font-size: 1.32rem !important; color: var(--an-ink) !important;
+}
+html body.admin .page-content .analytics-page .neu-status-card .eyebrow,
+html body.admin .page-content .analytics-page .neu-status-card .card-head p { color: var(--an-muted) !important; }
+
+html body.admin .page-content .analytics-page .neu-donut-wrap {
+  grid-template-columns: 168px minmax(0, 1fr) !important;
+  gap: 10px !important; align-items: center !important; align-content: center !important;
+  margin-top: 16px;
+}
+html body.admin .page-content .analytics-page .neu-donut-plate {
+  width: 168px !important; height: 168px !important; aspect-ratio: 1 !important;
+  margin: 0 auto !important; padding: 0 !important;
+  border-radius: 50% !important; background: none !important; box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-groove {
+  width: 100% !important; height: 100% !important; padding: 0 !important;
+  border-radius: 50% !important; background: none !important; box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-groove .chart-box {
+  width: 100% !important; height: 100% !important; min-height: 0 !important;
+  background: none !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-canvas canvas,
+html body.admin .page-content .analytics-page .neu-donut-groove svg { filter: none !important; }
+html body.admin .page-content .analytics-page .neu-donut-knob {
+  width: auto !important; aspect-ratio: auto !important;
+  border-radius: 0 !important; background: none !important; box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-knob b {
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif !important;
+  font-size: 2rem !important; line-height: 1 !important; color: var(--an-ink) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-knob small {
+  margin-top: 4px !important; font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  font-size: .52rem !important; font-weight: 700 !important; letter-spacing: .17em !important;
+  color: var(--an-muted) !important;
+}
+
+html body.admin .page-content .analytics-page .neu-status-legend {
+  gap: 6px !important; width: 100% !important; align-self: center;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row {
+  min-height: 0 !important; padding: 5px 7px !important;
+  border: 1px solid rgba(146, 196, 226, .10) !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, .03) !important;
+  box-shadow: none !important;
+  color: var(--an-ink) !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif !important;
+  font-size: .71rem !important;
+}
+html body.admin .page-content .analytics-page .neu-status-legend .is-live,
+html body.admin .page-content .analytics-page .neu-status-legend .is-empty {
+  box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .neu-legend-row .neu-label {
+  position: relative; display: inline-block !important; width: auto !important;
+  padding: 0 0 0 14px !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; color: var(--an-ink) !important;
+  font-size: .71rem !important; font-weight: 600 !important; letter-spacing: .01em;
+}
+html body.admin .page-content .analytics-page .neu-legend-row .neu-label::before {
+  content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--c);
+}
+html body.admin .page-content .analytics-page .neu-legend-row .neu-count,
+html[data-theme="dark"] body.admin .page-content .analytics-page .neu-legend-row .neu-count {
+  width: 23px !important; height: 20px !important; min-width: 23px !important;
+  border-radius: 7px !important; background: var(--c) !important;
+  color: #08192a !important; font-size: .66rem !important; font-weight: 800 !important;
+  text-shadow: none !important; box-shadow: none !important;
+}
+
+/* ---------- toolbar: period + apply + print ---------- */
+html body.admin .page-content .analytics-page .analytics-head {
+  margin: 0 0 18px !important; align-items: flex-end !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions {
+  align-items: stretch !important; gap: 12px !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions .range-form {
+  display: flex; align-items: flex-end; gap: 10px;
+  background: var(--an-card) !important; background-image: none !important;
+  border: 1px solid var(--an-edge) !important; border-radius: 14px !important;
+  padding: 10px 12px !important; box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions .filters .field { min-width: 0 !important; }
+html body.admin .page-content .analytics-page .analytics-head-actions label {
+  display: block; margin: 0 0 5px 2px !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .62rem !important; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--an-muted) !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions .select {
+  width: 222px !important; height: 38px !important; min-height: 38px !important;
+  padding: 0 34px 0 12px !important; border-radius: 10px !important;
+  background-color: var(--an-inset) !important; border: 1px solid var(--an-edge) !important;
+  color: var(--an-ink) !important; font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .82rem;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d7b92' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 15px 15px !important;
+}
+html[data-theme="dark"] body.admin .page-content .analytics-page .analytics-head-actions .select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2390aac0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions #customDates { gap: 8px; }
+html body.admin .page-content .analytics-page .analytics-head-actions #customDates .input {
+  height: 38px; padding: 0 10px; border-radius: 10px;
+  background-color: var(--an-inset); border: 1px solid var(--an-edge); color: var(--an-ink);
+}
+html body.admin .page-content .analytics-page .analytics-head-actions .btn-primary {
+  height: 38px !important; padding: 0 22px !important; border-radius: 10px !important;
+  background: linear-gradient(180deg, #6fc3ef, #3f9bd4) !important; background-image: linear-gradient(180deg, #6fc3ef, #3f9bd4) !important;
+  border: 1px solid rgba(147, 210, 243, .7) !important;
+  color: #fff !important; font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .82rem; font-weight: 700;
+  box-shadow: 0 10px 20px -12px rgba(79, 169, 221, .9) !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions #printAnalytics {
+  align-self: center; height: 40px !important; padding: 0 16px !important;
+  border-radius: 10px !important; border: 1px solid var(--an-edge) !important;
+  background: var(--an-card) !important; background-image: none !important;
+  color: var(--an-ink) !important; font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .78rem; font-weight: 600;
+  box-shadow: none !important;
+}
+html body.admin .page-content .analytics-page .analytics-head-actions #printAnalytics .ic { width: 15px; height: 15px; }
+html body.admin .page-content .analytics-page .note {
+  background: none !important; border: 0 !important; padding: 6px 2px 0 !important;
+  color: var(--an-muted); font-size: .8rem;
+}
+
+/* ---------- summary tiles ---------- */
+html body.admin .page-content .analytics-page .analytics-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important; margin-top: 18px !important;
+}
+html body.admin .page-content .analytics-page .analytics-tile {
+  --tile-c: var(--an-blue);
+  display: flex !important; flex-direction: column; gap: 10px;
+  min-height: 0 !important; padding: 13px 14px 12px !important;
+  text-align: left; border-color: color-mix(in srgb, var(--tile-c) 34%, transparent) !important;
+  transform: none;
+}
+html body.admin .page-content .analytics-page .analytics-tile[data-analytics-view="pay"] { --tile-c: var(--an-green); }
+html body.admin .page-content .analytics-page .analytics-tile[data-analytics-view="meth"] { --tile-c: var(--an-gold); }
+html body.admin .page-content .analytics-page .analytics-tile[data-analytics-view="perf"] { --tile-c: var(--an-perf); }
+html body.admin .page-content .analytics-page .analytics-tile:hover {
+  transform: none !important;
+  border-color: color-mix(in srgb, var(--tile-c) 62%, transparent) !important;
+  box-shadow: 0 20px 40px -32px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+}
+html body.admin .page-content .analytics-page .analytics-tile:hover .tile-name {
+  color: var(--an-ink); text-decoration: none;
+}
+html body.admin .page-content .analytics-page .tile-head { gap: 9px; }
+html body.admin .page-content .analytics-page .tile-ic {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: color-mix(in srgb, var(--tile-c) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tile-c) 34%, transparent);
+  color: var(--tile-c);
+}
+html body.admin .page-content .analytics-page .tile-ic .ic { width: 16px; height: 16px; }
+html body.admin .page-content .analytics-page .tile-name {
+  font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .9rem; font-weight: 700;
+  letter-spacing: .005em; color: var(--an-ink); line-height: 1.25;
+}
+html body.admin .page-content .analytics-page .tile-mini {
+  display: block; width: 100%; height: 48px; padding: 6px 7px;
+  border-radius: 10px; overflow: hidden;
+  background: var(--an-inset); border: 1px solid rgba(146, 196, 226, .08);
+}
+html body.admin .page-content .analytics-page .tile-mini svg { width: 100%; height: 100%; }
+html body.admin .page-content .analytics-page .tile-foot {
+  display: flex; flex-direction: column; gap: 5px; margin-top: auto;
+  font-family: 'Figtree', 'DM Sans', sans-serif;
+}
+html body.admin .page-content .analytics-page .tile-cap {
+  display: block; font-size: .71rem; line-height: 1.3; color: var(--an-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html body.admin .page-content .analytics-page .tile-link {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: .71rem; font-weight: 700; letter-spacing: .01em; color: var(--tile-c);
+}
+html body.admin .page-content .analytics-page .tile-link .ic { width: 13px; height: 13px; }
+
+/* ---------- detail dialog inherits the same skin ---------- */
+html dialog.modal.analytics-detail {
+  background: var(--an-card) !important; background-image: none !important;
+  border: 1px solid var(--an-edge) !important; border-radius: 18px !important;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .8) !important;
+}
+html dialog.modal.analytics-detail .analytics-detail-panel { background: none !important; border: 0 !important; }
+html dialog.modal.analytics-detail .chart-box {
+  background: var(--an-inset) !important; border: 1px solid rgba(146, 196, 226, .10) !important;
+  border-radius: 12px !important;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1180px) {
+  html body.admin .page-content .analytics-page .analytics-top-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  html body.admin .page-content .analytics-page .analytics-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 860px) {
+  html body.admin .topbar .an-title h1 { font-size: 1.55rem; }
+  html body.admin .page-content .analytics-page .neu-donut-wrap { grid-template-columns: 150px minmax(0, 1fr) !important; }
+  html body.admin .page-content .analytics-page .neu-donut-plate { width: 150px !important; height: 150px !important; }
+}
+@media (max-width: 640px) {
+  html body.admin .topbar .an-title-ic { display: none; }
+  html body.admin .page-content .analytics-page .analytics-head-actions { flex-wrap: wrap; }
+  html body.admin .page-content .analytics-page .analytics-head-actions .range-form { flex: 1 1 100%; flex-wrap: wrap; }
+  html body.admin .page-content .analytics-page .analytics-head-actions .select { width: 100% !important; }
+  html body.admin .page-content .analytics-page .neu-donut-wrap { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; }
+  html body.admin .page-content .analytics-page .neu-status-legend { width: 100% !important; }
+  html body.admin .page-content .analytics-page .analytics-tiles { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ---------- print ---------- */
+@media print {
+  html body.admin .page-content .analytics-page .card,
+  html body.admin .page-content .analytics-page .chart-box {
+    background: #fff !important; background-image: none !important;
+    border: 1px solid #d5dde5 !important; box-shadow: none !important;
+  }
+  html body.admin .page-content .analytics-page .chart-box { background: #f7fafc !important; }
+  html body.admin .page-content .analytics-page .neu-legend-row {
+    border-color: #d5dde5 !important; background: #fff !important;
+  }
+  html body.admin .topbar .an-title h1,
+  html body.admin .page-content .analytics-page .card-head h3,
+  html body.admin .page-content .analytics-page .tile-name { color: #102a3f !important; }
+}
+
+/* ==========================================================================
+   Detailed views - the four tile buttons open a report panel: title bar with
+   a Close pill, one framed panel with a headline, stat box, meta cards and the
+   chart or ranked list underneath.
+   ========================================================================== */
+html {
+  --an-well: rgba(20, 48, 74, .045);
+  --an-well-line: rgba(24, 119, 173, .14);
+  --an-track: rgba(20, 48, 74, .10);
+  --an-plum: #5b6bc0;
+}
+html[data-theme="dark"] {
+  --an-well: rgba(255, 255, 255, .045);
+  --an-well-line: rgba(146, 196, 226, .13);
+  --an-track: rgba(255, 255, 255, .09);
+  --an-plum: #aab8f2;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --an-well: rgba(255, 255, 255, .045);
+    --an-well-line: rgba(146, 196, 226, .13);
+    --an-track: rgba(255, 255, 255, .09);
+    --an-plum: #aab8f2;
+  }
+}
+
+html dialog.modal.analytics-detail {
+  width: min(880px, calc(100vw - 40px)) !important;
+  max-width: calc(100vw - 40px) !important;
+  max-height: 92vh;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--an-edge) !important;
+  border-radius: 18px !important;
+  background: var(--an-card) !important;
+  background-image: none !important;
+  color: var(--an-ink) !important;
+  font-family: 'Figtree', 'DM Sans', sans-serif;
+}
+html dialog.modal.analytics-detail[open] { display: flex; flex-direction: column; }
+
+html dialog.modal.analytics-detail .an-detail-head {
+  flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 18px; padding: 20px 26px 14px;
+}
+html dialog.modal.analytics-detail .an-detail-title { min-width: 0; }
+html dialog.modal.analytics-detail .an-detail-title .eyebrow {
+  margin: 0 0 6px !important; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .64rem !important; font-weight: 700; letter-spacing: .2em;
+  text-transform: uppercase; color: #8fb9d6 !important;
+}
+html dialog.modal.analytics-detail .an-detail-title h3 {
+  margin: 0; font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.85rem; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
+  color: var(--an-ink);
+}
+html dialog.modal.analytics-detail .an-detail-close {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px 0 12px; border-radius: 9px;
+  border: 1px solid var(--an-well-line); background: var(--an-well);
+  color: var(--an-ink); font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .76rem; font-weight: 600; cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+html dialog.modal.analytics-detail .an-detail-close:hover {
+  border-color: rgba(146, 196, 226, .40); background: rgba(146, 196, 226, .08);
+}
+html dialog.modal.analytics-detail .an-detail-close .ic { width: 12px; height: 12px; opacity: .8; }
+
+html dialog.modal.analytics-detail .analytics-detail-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 26px 26px;
+}
+html body.admin .page-content .analytics-page dialog.analytics-detail .analytics-detail-panel {
+  padding: 0 !important;
+}
+
+html dialog.modal.analytics-detail .an-panel {
+  background: var(--an-card-hi); background-image: none;
+  border: 1px solid var(--an-well-line); border-radius: 14px;
+  padding: 20px 22px 22px;
+  box-shadow: 0 18px 36px -34px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+html dialog.modal.analytics-detail .an-panel-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+  margin-bottom: 16px;
+}
+html dialog.modal.analytics-detail .an-panel-intro { min-width: 0; }
+html dialog.modal.analytics-detail .an-panel-intro .eyebrow {
+  margin: 0 0 7px !important; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .64rem !important; font-weight: 700; letter-spacing: .19em;
+  text-transform: uppercase; color: #8fb9d6 !important;
+}
+html:not([data-theme="dark"]) dialog.modal.analytics-detail .an-panel-intro .eyebrow,
+html:not([data-theme="dark"]) dialog.modal.analytics-detail .an-detail-title .eyebrow { color: #3f7fa7 !important; }
+html dialog.modal.analytics-detail .an-panel-intro h4 {
+  margin: 0; font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.32rem; font-weight: 600; line-height: 1.2; letter-spacing: -.005em;
+  color: var(--an-ink);
+}
+html dialog.modal.analytics-detail .an-panel-intro p:last-child {
+  margin: 6px 0 0; max-width: 52ch; font-size: .76rem; line-height: 1.45; color: var(--an-muted);
+}
+
+html dialog.modal.analytics-detail .an-stat {
+  flex: 0 0 auto; min-width: 132px; padding: 9px 14px 10px; text-align: center;
+  border: 1px solid var(--an-well-line); border-radius: 12px; background: var(--an-well);
+}
+html dialog.modal.analytics-detail .an-stat b {
+  display: block; font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.5rem; font-weight: 600; line-height: 1.15; color: var(--an-gold);
+}
+html dialog.modal.analytics-detail .an-stat small {
+  display: block; margin-top: 3px; font-size: .66rem; color: var(--an-muted);
+}
+
+html dialog.modal.analytics-detail .an-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px; margin-bottom: 16px;
+}
+html dialog.modal.analytics-detail .an-meta-card {
+  display: flex; align-items: center; gap: 11px; min-width: 0; padding: 9px 12px;
+  border: 1px solid var(--an-well-line); border-radius: 11px; background: var(--an-well);
+}
+html dialog.modal.analytics-detail .an-meta-ic {
+  width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 9px; border: 1px solid transparent;
+}
+html dialog.modal.analytics-detail .an-meta-ic .ic { width: 16px; height: 16px; }
+html dialog.modal.analytics-detail .an-ic-blue { color: #79c6ee; background: rgba(99, 188, 233, .14); border-color: rgba(99, 188, 233, .28); }
+html dialog.modal.analytics-detail .an-ic-gold { color: #f0bf68; background: rgba(240, 191, 104, .14); border-color: rgba(240, 191, 104, .28); }
+html dialog.modal.analytics-detail .an-ic-green { color: #6fd6a4; background: rgba(87, 211, 160, .14); border-color: rgba(87, 211, 160, .28); }
+html dialog.modal.analytics-detail .an-ic-plum { color: var(--an-plum); background: rgba(150, 166, 242, .14); border-color: rgba(150, 166, 242, .28); }
+html dialog.modal.analytics-detail .an-meta-card b {
+  display: block; font-size: .85rem; font-weight: 700; line-height: 1.3; color: var(--an-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html dialog.modal.analytics-detail .an-meta-card small {
+  display: block; margin-top: 1px; font-size: .66rem; color: var(--an-muted);
+}
+
+html dialog.modal.analytics-detail .an-chart-label {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px;
+  font-size: .72rem; font-weight: 600; color: var(--an-muted);
+}
+html dialog.modal.analytics-detail .an-chart-label i { width: 8px; height: 8px; border-radius: 50%; }
+html dialog.modal.analytics-detail .chart-box { border-radius: 12px !important; }
+html dialog.modal.analytics-detail #occChart,
+html dialog.modal.analytics-detail #payChart { height: 290px !important; min-height: 0 !important; }
+
+html dialog.modal.analytics-detail .an-progress {
+  padding: 12px 14px 13px; margin-bottom: 16px;
+  border: 1px solid var(--an-well-line); border-radius: 12px; background: var(--an-well);
+}
+html dialog.modal.analytics-detail .an-progress-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: .74rem; color: var(--an-ink);
+}
+html dialog.modal.analytics-detail .an-progress-head b { font-size: .72rem; font-weight: 700; color: var(--an-green); }
+html dialog.modal.analytics-detail .an-progress-bar {
+  height: 8px; margin: 9px 0 8px; border-radius: 99px; background: var(--an-track); overflow: hidden;
+}
+html dialog.modal.analytics-detail .an-progress-bar i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #2fae7d, #7de3b6);
+  box-shadow: 0 0 12px rgba(87, 211, 160, .40);
+}
+html dialog.modal.analytics-detail .an-progress-foot {
+  display: flex; justify-content: space-between; gap: 12px; font-size: .68rem; color: var(--an-muted);
+}
+
+html dialog.modal.analytics-detail .an-method {
+  display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; align-items: center;
+}
+html dialog.modal.analytics-detail .an-method-dial {
+  position: relative; width: 210px; height: 210px; margin: 0 auto;
+  display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--an-well-line);
+  background: radial-gradient(circle at 50% 34%, rgba(255, 255, 255, .05), rgba(0, 0, 0, .20));
+  box-shadow: inset 0 2px 20px rgba(0, 0, 0, .35);
+}
+html:not([data-theme="dark"]) dialog.modal.analytics-detail .an-method-dial {
+  background: radial-gradient(circle at 50% 34%, #ffffff, #eaf2f8);
+  box-shadow: inset 0 2px 16px rgba(20, 48, 74, .10);
+}
+html dialog.modal.analytics-detail #methChart {
+  width: 172px !important; height: 172px !important; min-height: 0 !important;
+  padding: 0 !important; background: none !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html dialog.modal.analytics-detail .an-method-list { display: grid; gap: 10px; min-width: 0; }
+html dialog.modal.analytics-detail .an-method-row {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--an-well-line); border-radius: 11px; background: var(--an-well);
+}
+html dialog.modal.analytics-detail .an-method-top {
+  display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--an-ink);
+}
+html dialog.modal.analytics-detail .an-method-top .an-dot {
+  width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--an-gold);
+}
+html dialog.modal.analytics-detail .an-method-top b { font-weight: 700; }
+html dialog.modal.analytics-detail .an-method-top .an-amt { margin-left: auto; font-weight: 600; }
+html dialog.modal.analytics-detail .an-method-top .an-pct {
+  min-width: 42px; text-align: right; font-size: .72rem; color: var(--an-muted);
+}
+html dialog.modal.analytics-detail .an-track {
+  height: 7px; margin-top: 9px; border-radius: 99px; background: var(--an-track); overflow: hidden;
+}
+html dialog.modal.analytics-detail .an-track i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #d9a83f, #f4d493);
+}
+html dialog.modal.analytics-detail .an-foot {
+  margin: 16px 2px 0; text-align: right; font-size: .68rem; color: var(--an-muted);
+}
+html dialog.modal.analytics-detail .an-empty { margin: 0; font-size: .78rem; color: var(--an-muted); }
+
+html dialog.modal.analytics-detail .perf-list { gap: 10px; }
+html dialog.modal.analytics-detail .perf-row {
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(150px, 190px);
+  gap: 16px; align-items: center; padding: 11px 14px;
+  border: 1px solid var(--an-well-line); border-radius: 12px; background: var(--an-well);
+}
+html dialog.modal.analytics-detail .perf-name { gap: 11px; }
+html dialog.modal.analytics-detail .perf-name .rank {
+  width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 9px; font-size: .72rem; font-weight: 800; color: #10202f;
+  background: linear-gradient(180deg, #f4d493, #d9a83f);
+}
+html dialog.modal.analytics-detail .perf-row:nth-child(2) .rank { background: linear-gradient(180deg, #c3cdf6, #93a2e6); }
+html dialog.modal.analytics-detail .perf-row:nth-child(3) .rank { background: linear-gradient(180deg, #cdd6df, #a7b4c1); }
+html dialog.modal.analytics-detail .perf-name b { font-size: .84rem; font-weight: 700; color: var(--an-ink); }
+html dialog.modal.analytics-detail .perf-name small { font-size: .65rem; color: var(--an-muted); }
+html dialog.modal.analytics-detail .perf-bar {
+  height: 8px; border: 0; border-radius: 99px; background: var(--an-track); box-shadow: none; overflow: hidden;
+}
+html dialog.modal.analytics-detail .perf-bar i { background: linear-gradient(90deg, #d9a83f, #f4d493); box-shadow: none; }
+html dialog.modal.analytics-detail .perf-row:nth-child(2) .perf-bar i { background: linear-gradient(90deg, #93a2e6, #c3cdf6); }
+html dialog.modal.analytics-detail .perf-row:nth-child(3) .perf-bar i { background: linear-gradient(90deg, #a7b4c1, #cdd6df); }
+html dialog.modal.analytics-detail .perf-num b {
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.18rem; font-weight: 600; color: var(--an-ink);
+}
+html dialog.modal.analytics-detail .perf-num small { font-size: .64rem; color: var(--an-muted); }
+
+@media (max-width: 760px) {
+  html dialog.modal.analytics-detail {
+    width: calc(100vw - 16px) !important; max-width: calc(100vw - 16px) !important; max-height: 94vh;
+  }
+  html dialog.modal.analytics-detail .an-detail-head { padding: 16px 16px 12px; }
+  html dialog.modal.analytics-detail .an-detail-title h3 { font-size: 1.45rem; }
+  html dialog.modal.analytics-detail .analytics-detail-body { padding: 0 14px 16px; }
+  html dialog.modal.analytics-detail .an-panel { padding: 16px 14px 18px; }
+  html dialog.modal.analytics-detail .an-panel-head { flex-direction: column; gap: 12px; }
+  html dialog.modal.analytics-detail .an-stat { width: 100%; }
+  html dialog.modal.analytics-detail .an-method { grid-template-columns: minmax(0, 1fr); }
+  html dialog.modal.analytics-detail .perf-row { grid-template-columns: minmax(0, 1fr) auto; }
+  html dialog.modal.analytics-detail .perf-bar { grid-column: 1 / -1; }
+  html dialog.modal.analytics-detail .perf-num { text-align: right; }
+}
+
+/* ---------- shorter desktop windows: keep the whole page on screen ---------- */
+@media (min-width: 961px) {
+  html body.admin.ep-analytics .page-content { padding-bottom: 10px !important; }
+}
+@media (min-width: 961px) and (max-height: 880px) {
+  html body.admin .page-content .analytics-page .analytics-head { margin-bottom: 12px !important; }
+  html body.admin .page-content .analytics-page .analytics-top-grid { margin-bottom: 12px !important; }
+  html body.admin .page-content .analytics-page .analytics-tiles { margin-top: 12px !important; }
+  html body.admin .page-content .analytics-page #lineChart { height: 220px; }
+}
+@media (min-width: 961px) and (max-height: 820px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 200px; }
+}
+@media (min-width: 961px) and (max-height: 780px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 150px; }
+  html body.admin .page-content .analytics-page .tile-mini { height: 40px; }
+  html body.admin .page-content .analytics-page .analytics-tile { padding: 10px 12px 10px !important; gap: 8px !important; }
+  html body.admin .page-content .analytics-page .neu-donut-plate { width: min(100%, 140px) !important; }
+  html body.admin .page-content .analytics-page .neu-status-legend { gap: 4px !important; }
+  html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row { padding: 3px 7px !important; }
+  html body.admin .page-content .analytics-page .neu-legend-row .neu-count { height: 18px !important; }
+}
+
+/* ---------- booking history lives on Analytics ---------- */
+html body.admin .page-content .analytics-page { display: flex; flex-direction: column; }
+html body.admin .page-content .analytics-page .an-bookings {
+  flex: 1 1 auto; min-height: 0; margin-top: 18px !important;
+  display: flex; flex-direction: column;
+}
+html body.admin .page-content .analytics-page .an-bookings .card-head { margin-bottom: 8px !important; }
+html body.admin .page-content .analytics-page .an-bookings .an-book-wrap {
+  flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px !important;
+}
+html body.admin .page-content .analytics-page .an-book-table { width: 100%; }
+html body.admin .page-content .analytics-page .an-book-table td small {
+  display: block; margin-top: 2px;
+  font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .72rem; color: var(--an-muted);
+}
+html body.admin .page-content .analytics-page .an-book-table td { color: var(--an-ink); }
+html body.admin .page-content .analytics-page .neu-legend-row.is-pickable { cursor: pointer; }
+html body.admin .page-content .analytics-page .neu-legend-row.is-pickable:hover,
+html body.admin .page-content .analytics-page .neu-legend-row.is-pickable:focus-visible {
+  border-color: rgba(99, 188, 233, .55) !important;
+  box-shadow: 0 0 0 2px rgba(99, 188, 233, .22) !important;
+  outline: none;
+}
+
+/* ---------- status popup: who booked ---------- */
+html body.admin dialog.an-status-dialog {
+  width: min(640px, 92vw); max-width: 640px; max-height: 80vh; padding: 0;
+  border: 1px solid var(--an-edge, rgba(24, 119, 173, .16)); border-radius: 18px;
+  background: var(--an-card, #fff); color: var(--an-ink, #14304a);
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .8);
+}
+html body.admin dialog.an-status-dialog .an-status-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 20px 22px 0;
+}
+html body.admin dialog.an-status-dialog .an-status-head h3 {
+  margin: 0; font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.5rem; font-weight: 600; line-height: 1.15;
+}
+html body.admin dialog.an-status-dialog .an-status-head .eyebrow {
+  margin: 0 0 6px !important; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .64rem !important; font-weight: 700; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--an-muted, #5d7b92);
+}
+html body.admin dialog.an-status-dialog .an-status-sub {
+  margin: 6px 22px 12px; font-family: 'Figtree', 'DM Sans', sans-serif;
+  font-size: .82rem; color: var(--an-muted, #5d7b92);
+}
+html body.admin dialog.an-status-dialog .an-status-list {
+  padding: 0 14px 18px; max-height: 56vh; overflow-y: auto; overscroll-behavior: contain;
+}
+html body.admin dialog.an-status-dialog .an-status-row {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) auto;
+  gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid transparent; color: inherit; text-decoration: none;
+}
+html body.admin dialog.an-status-dialog .an-status-row:hover {
+  background: transparent; border-color: transparent;
+}
+html body.admin dialog.an-status-dialog .an-status-row b {
+  display: block; font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .86rem; font-weight: 700;
+}
+html body.admin dialog.an-status-dialog .an-status-row small {
+  display: block; margin-top: 2px; color: var(--an-muted, #5d7b92);
+  font-family: 'Figtree', 'DM Sans', sans-serif; font-size: .72rem;
+}
+html body.admin dialog.an-status-dialog .an-status-amt { text-align: right; }
+@media (max-width: 640px) {
+  html body.admin dialog.an-status-dialog .an-status-row { grid-template-columns: minmax(0, 1fr) auto; }
+  html body.admin dialog.an-status-dialog .an-status-meta { display: none; }
+}
+
+/* The booking-history list shares the column, so the fixed blocks keep their size. */
+html body.admin .page-content .analytics-page > .analytics-head,
+html body.admin .page-content .analytics-page > .analytics-top-grid,
+html body.admin .page-content .analytics-page > .analytics-tiles { flex: 0 0 auto; }
+html body.admin .page-content .analytics-page > .an-bookings { flex: 1 1 auto; min-height: 150px; }
+
+@media (min-width: 961px) and (max-height: 880px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 200px; }
+}
+@media (min-width: 961px) and (max-height: 820px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 186px; }
+}
+@media (min-width: 961px) and (max-height: 800px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 120px; }
+  html body.admin .page-content .analytics-page .tile-mini { display: none; }
+  html body.admin .page-content .analytics-page .analytics-tile { padding: 10px 12px !important; }
+}
+
+/* Tighter status legend so the booking-history list keeps a usable height. */
+html body.admin .page-content .analytics-page .neu-status-legend { gap: 4px !important; }
+html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row { padding: 3px 7px !important; }
+html body.admin .page-content .analytics-page .neu-legend-row .neu-count { height: 18px !important; }
+
+/* Short desktop windows: trim the toolbar, tiles and card headers so the
+   booking-history list still gets a readable height with no page scroll. */
+@media (min-width: 961px) and (max-height: 920px) {
+  html body.admin .page-content .analytics-page .analytics-head-actions .range-form { padding: 6px 10px !important; }
+  html body.admin .page-content .analytics-page .analytics-tile { padding: 10px 12px !important; gap: 8px !important; }
+  html body.admin .page-content .analytics-page .tile-mini { height: 40px; }
+  html body.admin .page-content .analytics-page [data-analytics-top] .card-head p { display: none; }
+  html body.admin .page-content .analytics-page .an-bookings .card-head h3 { font-size: 1.15rem; }
+  html body.admin .page-content .analytics-page .an-bookings .card-head p { font-size: .74rem; }
+}
+
+/* Very short desktop windows: the donut and trend shrink to keep the
+   booking-history list readable instead of collapsing to its header. */
+@media (min-width: 961px) and (max-height: 860px) {
+  html body.admin .page-content .analytics-page #lineChart { height: 110px; }
+  html body.admin .page-content .analytics-page .neu-status-legend { display: grid !important; grid-template-columns: 1fr 1fr; }
+  html body.admin .page-content .analytics-page .neu-donut-plate { width: min(100%, 118px) !important; }
+  html body.admin .page-content .analytics-page .tile-mini { display: none; }
+  html body.admin .page-content .analytics-page .analytics-tile { padding: 8px 10px !important; }
+  html body.admin .page-content .analytics-page .analytics-tile .tile-value { font-size: 1.45rem !important; }
+  html body.admin .page-content .analytics-page .an-bookings { min-height: 210px; }
+  html body.admin .page-content .analytics-page .an-bookings .card-head p { display: none; }
+}
+
+/* ==========================================================================
+   The whole Analytics page is a fixed frame: header, trend + status, the four
+   tiles and the booking list share the height, so nothing on the page scrolls.
+   ========================================================================== */
+html body.admin .page-content .analytics-page {
+  display: flex !important; flex-direction: column !important;
+  min-height: 0 !important; overflow: hidden !important; gap: 14px !important;
+}
+html body.admin .page-content .analytics-page > .analytics-head { flex: 0 0 auto; margin: 0 !important; }
+html body.admin .page-content .analytics-page > .analytics-top-grid {
+  flex: 1.1 1 0 !important; min-height: 0 !important; margin: 0 !important;
+}
+html body.admin .page-content .analytics-page > .analytics-tiles { flex: 0 0 auto !important; margin: 0 !important; }
+html body.admin .page-content .analytics-page > .an-bookings { flex: 1 1 0 !important; min-height: 132px !important; margin: 0 !important; }
+
+/* the two top cards and the booking card are columns, so their inside can flex */
+html body.admin .page-content .analytics-page > .analytics-top-grid > .card,
+html body.admin .page-content .analytics-page > .an-bookings {
+  display: flex !important; flex-direction: column !important; min-height: 0 !important;
+}
+html body.admin .page-content .analytics-page > .analytics-top-grid > .card .card-head { flex: 0 0 auto; }
+html body.admin .page-content .analytics-page > .analytics-top-grid > .card > .chart-box,
+html body.admin .page-content .analytics-page > .analytics-top-grid > .card > .donut-wrap { flex: 1 1 auto; min-height: 0 !important; }
+html body.admin .page-content .analytics-page #lineChart { height: auto !important; }
+html body.admin .page-content .analytics-page .neu-donut-wrap { min-height: 0 !important; height: 100%; }
+html body.admin .page-content .analytics-page .neu-donut-groove { min-height: 0; }
+html body.admin .page-content .analytics-page .neu-donut-plate { height: 100% !important; max-height: 100%; }
+html body.admin .page-content .analytics-page .neu-donut-groove .chart-box { min-height: 0 !important; }
+html body.admin .page-content .analytics-page .neu-status-legend { min-height: 0; overflow: hidden; }
+
+/* the booking list scrolls inside its own card */
+html body.admin .page-content .analytics-page .an-book-wrap {
+  flex: 1 1 auto !important; min-height: 0 !important; overflow: auto !important;
+}
+
+/* ==========================================================================
+   Detail dialog: no inner scroll - the panel is sized to the window.
+   ========================================================================== */
+html dialog.modal.analytics-detail { max-height: 90vh !important; }
+html dialog.modal.analytics-detail .analytics-detail-body { overflow: hidden !important; padding-bottom: 18px !important; }
+html dialog.modal.analytics-detail .an-panel { padding: 16px 20px 18px !important; }
+html dialog.modal.analytics-detail .an-panel-head { margin-bottom: 12px !important; }
+html dialog.modal.analytics-detail .an-meta { margin-bottom: 12px !important; }
+html dialog.modal.analytics-detail #occChart,
+html dialog.modal.analytics-detail #payChart { height: clamp(150px, 24vh, 260px) !important; }
+html dialog.modal.analytics-detail .an-method { grid-template-columns: clamp(150px, 20vh, 190px) minmax(0, 1fr) !important; gap: 18px !important; }
+html dialog.modal.analytics-detail .an-method-dial {
+  width: clamp(150px, 20vh, 190px) !important; height: clamp(150px, 20vh, 190px) !important;
+}
+html dialog.modal.analytics-detail #methChart {
+  width: clamp(118px, 15vh, 146px) !important; height: clamp(118px, 15vh, 146px) !important;
+}
+html dialog.modal.analytics-detail .an-method-list { gap: 7px !important; }
+html dialog.modal.analytics-detail .an-method-row { padding: 8px 12px 9px !important; }
+html dialog.modal.analytics-detail .perf-list { gap: 8px !important; }
+html dialog.modal.analytics-detail .perf-row { padding: 8px 12px !important; }
+
+/* ==========================================================================
+   Collection progress: the two amounts sit inside the bar, not under it.
+   ========================================================================== */
+html dialog.modal.analytics-detail .an-progress-bar {
+  position: relative !important; height: 56px !important; margin: 10px 0 0 !important;
+  border-radius: 13px !important; overflow: hidden !important;
+}
+html dialog.modal.analytics-detail .an-progress-bar i {
+  position: absolute !important; inset: 0 auto 0 0; height: 100% !important;
+  border-radius: 13px !important;
+  background: linear-gradient(90deg, #2fae7d, #7de3b6) !important;
+  box-shadow: 0 0 16px rgba(87, 211, 160, .35) !important;
+}
+html dialog.modal.analytics-detail .an-bar-col,
+html dialog.modal.analytics-detail .an-bar-out {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: baseline; gap: 7px; white-space: nowrap;
+}
+html dialog.modal.analytics-detail .an-bar-col { left: 16px; }
+html dialog.modal.analytics-detail .an-bar-out { right: 16px; }
+html dialog.modal.analytics-detail .an-bar-col b {
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.28rem; font-weight: 700; color: #05271a; letter-spacing: -.01em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+}
+html dialog.modal.analytics-detail .an-bar-col small { font-size: .68rem; font-weight: 700; color: #0b3a27; letter-spacing: .04em; text-transform: uppercase; }
+html dialog.modal.analytics-detail .an-bar-out b {
+  font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+  font-size: 1.28rem; font-weight: 700; color: var(--an-ink); letter-spacing: -.01em;
+}
+html dialog.modal.analytics-detail .an-bar-out small { font-size: .68rem; font-weight: 700; color: var(--an-muted); letter-spacing: .04em; text-transform: uppercase; }
+
+/* The status dial keeps a readable size now that the booking table is gone. */
+@media (min-width: 961px) {
+  html body.admin .page-content .analytics-page .neu-donut-wrap { grid-template-columns: 220px minmax(0, 1fr) !important; gap: 18px !important; }
+  html body.admin .page-content .analytics-page .neu-donut-plate {
+    width: min(100%, 220px) !important; height: auto !important;
+    aspect-ratio: 1 !important; max-height: 100% !important;
+  }
+}
+
+@media print {
+  html body.admin .page-content .analytics-page,
+  html body.admin .page-content .analytics-page * { visibility: visible !important; }
+  html body.admin .page-content .analytics-page { position: static !important; }
+}

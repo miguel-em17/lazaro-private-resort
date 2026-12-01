@@ -11,7 +11,7 @@
     {% if f.show_all %}<input type="hidden" name="show" value="all">{% endif %}
     <label class="sr-only" for="q">Search</label>
     <div class="search-box">{{ icon('search') }}<input class="input" id="q" name="q" value="{{ f.q }}" placeholder="Guest name or booking reference{% if can('guests') %}, phone, email{% endif %}" autocomplete="off"></div>
-    <button class="btn btn-primary" type="submit">Search</button>{% if filtered %}<a class="btn btn-ghost" href="{{ url_for('reservations') }}">Reset</a>{% endif %}
+    <button class="btn btn-primary" type="submit">Search</button>
   </form>
   <div class="table-wrap">
     <table class="table" id="reservationTable">
