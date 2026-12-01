@@ -63,7 +63,7 @@
 {%- endif %}
 {%- endif %}
 </div>{% endif %}
-{%- if detail %}<a class="btn btn-sm" href="{{ url_for('reservation_detail', rid=r.id) }}">View Details</a>{% endif %}
+{%- if detail %}<a class="btn btn-sm" href="{{ url_for('reservation_detail', rid=r.id) }}" data-drawer="Reservation details" data-drawer-crumb="{{ r.reference }}">View Details</a>{% endif %}
 </div>
 {%- endmacro %}
 
