@@ -43,7 +43,7 @@
       </div>
       {% if can_manage or (focused and r.assigned_to == assigned_id) %}<details>
         <summary>Update this report</summary>
-        <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
+        <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1" data-undo="Maintenance update saved" data-undo-detail="{{ r.reference }} · undo within 5 seconds to restore the previous status.">{{ csrf_input() }}
           <div class="form-grid">
             <div class="field"><label for="st{{ r.id }}">Status</label><select class="select" id="st{{ r.id }}" name="status">{% for s in statuses %}<option {% if r.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
             {% if can_manage %}<div class="field"><label for="as{{ r.id }}">Assigned staff</label><select class="select" id="as{{ r.id }}" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}" {% if r.assigned_to==s.id %}selected{% endif %}>{{ s.name }} ({{ s.role }})</option>{% endfor %}</select></div>{% endif %}

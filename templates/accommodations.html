@@ -56,7 +56,7 @@
   <section class="card"><h3>Accommodation list</h3>
     <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Rate</th><th>Capacity</th><th>Amenities</th><th>Availability</th><th></th></tr></thead><tbody>
     {% for a in rows %}<tr><td><b>{{ a.name }}</b><small>{{ a.kind }}{% if not a.active %} · Hidden from guests{% endif %}</small></td><td>{{ a.price|peso }}<small>{{ a.price_unit }}</small></td><td>{{ capacity_label(a.capacity) }}</td><td class="acc-am">{{ amenity_list(a.amenities)|join(', ') or '—' }}</td><td>{{ badge(a.status) }}</td><td>
-      <div class="row wrap" style="gap:6px"><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form">Edit</a>
+      <div class="row wrap" style="gap:6px"><a class="btn btn-sm" href="{{ url_for('accommodations', edit=a.id) }}#form" data-drawer="Edit {{ a.name }}" data-drawer-crumb="Accommodation" data-drawer-selector="#form">Edit</a>
         <form method="post" action="{{ url_for('accommodations') }}" data-confirm="Delete {{ a.name }} from the guest list? Existing reservations, photos and history will be kept." data-title="Delete accommodation" data-ok="Delete" data-danger>{{ csrf_input() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-danger" type="submit">Delete</button></form>
       </div></td></tr>
     {% else %}<tr><td colspan="6"><div class="empty">No accommodations yet.</div></td></tr>{% endfor %}</tbody></table></div>
