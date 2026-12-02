@@ -443,7 +443,7 @@ check('10. Delete is reversible in the owner edit form',
 check('10. Logout works and blocks dashboard', post(owner, '/logout').status_code == 302 and owner.get('/dashboard').status_code == 302)
 check('10. 404 page is friendly', guest.get('/nope').status_code == 404 and 'Page not found' in guest.get('/nope').get_data(as_text=True))
 
-# ---- 11. self-service password reset (no real SMTP/network calls)
+# ---- 11. self-service password reset: emailed 6-digit code, no links
 sent = []
 original_send_email = lz.send_email
 lz.send_email = lambda to, subject, body: (sent.append((to, subject, body)), True)[1]
@@ -453,38 +453,56 @@ try:
     check('11. Forgot-password link exists on the login page',
           'forgot-password' in guest.get('/login').get_data(as_text=True))
     check('11. Forgot password sends a neutral response',
-          r.status_code == 302 and 'If an active account exists' in forgot.get('/forgot-password').get_data(as_text=True))
-    check('11. Reset email contains a signed link and no password',
-          len(sent) == 1 and '/reset-password/' in sent[0][2] and 'NewOwner123' not in sent[0][2])
-    link_match = re.search(r'/reset-password/([A-Za-z0-9_\-\.]+)', sent[0][2])
-    check('11. Reset token was generated', bool(link_match))
-    token = link_match.group(1) if link_match else ''
+          r.status_code == 302 and '/reset-password' in r.headers['Location'] and
+          'If an active account exists' in forgot.get('/reset-password').get_data(as_text=True))
+    body = sent[0][2] if sent else ''
+    code_match = re.search(r'\b(\d{6})\b', body)
+    check('11. Reset email carries a 6-digit code and no link',
+          len(sent) == 1 and bool(code_match) and '/reset-password/' not in body)
+    check('11. Codes for a local-only account go to the resort inbox',
+          len(sent) == 1 and sent[0][0] == lz.RESORT_EMAIL and 'owner@lazaro.local' in body)
+    code = code_match.group(1) if code_match else ''
     r_unknown = post(forgot, '/forgot-password', {'email': 'nobody@example.com'})
     check('11. Unknown email gets the same neutral response and no second email',
           r_unknown.status_code == 302 and len(sent) == 1)
+
     reset_client = client()
-    bad_link = reset_client.get('/reset-password/not-a-real-token')
-    check('11. Invalid reset link redirects to the request form',
-          bad_link.status_code == 302 and '/forgot-password' in bad_link.headers['Location'])
-    reset_page = reset_client.get('/reset-password/' + token).get_data(as_text=True)
-    check('11. Reset page accepts a valid link and shows both password fields',
-          reset_page and 'new_password' in reset_page and 'confirm_password' in reset_page)
-    weak = post(reset_client, '/reset-password/' + token, {'new_password': 'short', 'confirm_password': 'short'})
+    first_page = reset_client.get('/reset-password').get_data(as_text=True)
+    check('11. Reset page asks for the emailed code first',
+          'name="code"' in first_page and 'name="new_password"' not in first_page)
+    wrong_code = '000000' if code != '000000' else '111111'
+    wrong = post(reset_client, '/reset-password',
+                 {'action': 'code', 'email': 'owner@lazaro.local', 'code': wrong_code})
+    wrong_page = wrong.get_data(as_text=True)
+    check('11. A wrong code is rejected without revealing the password fields',
+          wrong.status_code == 200 and 'not correct' in wrong_page and 'name="new_password"' not in wrong_page)
+    step_two = post(reset_client, '/reset-password',
+                    {'action': 'code', 'email': 'owner@lazaro.local', 'code': code})
+    step_page = step_two.get_data(as_text=True)
+    check('11. A correct code reveals the same change-password fields as Account Settings',
+          step_two.status_code == 200 and 'name="new_password"' in step_page and
+          'name="confirm_password"' in step_page and 'New password (8+ characters)' in step_page)
+    weak = post(reset_client, '/reset-password', {'action': 'password', 'new_password': 'short', 'confirm_password': 'short'})
     check('11. Short new password is rejected', weak.status_code == 200 and 'at least 8 characters' in weak.get_data(as_text=True))
-    mismatch = post(reset_client, '/reset-password/' + token, {'new_password': 'ResetOwner123!', 'confirm_password': 'Different123!'})
+    mismatch = post(reset_client, '/reset-password',
+                    {'action': 'password', 'new_password': 'ResetOwner123!', 'confirm_password': 'Different123!'})
     check('11. Mismatched passwords are rejected', mismatch.status_code == 200 and 'do not match' in mismatch.get_data(as_text=True))
-    done = post(reset_client, '/reset-password/' + token, {'new_password': 'ResetOwner123!', 'confirm_password': 'ResetOwner123!'})
+    done = post(reset_client, '/reset-password',
+                {'action': 'password', 'new_password': 'ResetOwner123!', 'confirm_password': 'ResetOwner123!'})
     check('11. Valid reset redirects to login', done.status_code == 302 and '/login' in done.headers['Location'])
     check('11. New password works and the old one does not',
           lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'ResetOwner123!') and
           not lz.check_password_hash(conn.execute("SELECT password_hash FROM users WHERE role='Owner'").fetchone()[0], 'NewOwner123'))
-    check('11. Reset link cannot be reused',
-          reset_client.get('/reset-password/' + token).status_code == 302)
+    reuse = post(client(), '/reset-password', {'action': 'code', 'email': 'owner@lazaro.local', 'code': code})
+    check('11. A used code cannot be replayed', 'name="new_password"' not in reuse.get_data(as_text=True))
+    legacy = client().get('/reset-password/old-token')
+    check('11. Old emailed links now ask for a code',
+          legacy.status_code == 302 and '/forgot-password' in legacy.headers['Location'])
     fresh_login = client()
     check('11. Owner can log in with the reset password',
           post(fresh_login, '/login', {'email': 'owner@lazaro.local', 'password': 'ResetOwner123!'}).status_code == 302)
     check('11. Password reset is written to the audit log',
-          conn.execute("SELECT COUNT(*) FROM activity_logs WHERE action='Password reset via email'").fetchone()[0] >= 1)
+          conn.execute("SELECT COUNT(*) FROM activity_logs WHERE action='Password reset via email code'").fetchone()[0] >= 1)
 
     sent.clear()
     ts_client = client()
@@ -494,8 +512,8 @@ try:
                    data={'email': 'owner@lazaro.local', '_csrf': TOKEN},
                    base_url='https://resort.example.ts.net',
                    headers={'X-Forwarded-Proto': 'https'})
-    check('11. Reset link uses the public Tailscale host over HTTPS',
-          len(sent) == 1 and 'https://resort.example.ts.net/reset-password/' in sent[0][2])
+    check('11. Reset codes are emailed behind the public Tailscale host',
+          len(sent) == 1 and bool(re.search(r'\b(\d{6})\b', sent[0][2])))
 finally:
     lz.send_email = original_send_email
 

@@ -157,7 +157,9 @@ PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Po
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
 MAX_GUESTS = 100          # safety ceiling for "no guest limit" requests
-RESET_TOKEN_AGE = 1800    # password-reset links expire after 30 minutes
+RESET_CODE_MINUTES = 15   # an emailed password-reset code lives this long
+RESET_CODE_ATTEMPTS = 5   # wrong guesses allowed before a new code is needed
+RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
@@ -221,6 +223,7 @@ CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NO
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS resort_photos (id INTEGER PRIMARY KEY, filename TEXT NOT NULL, caption TEXT DEFAULT '', category TEXT NOT NULL DEFAULT 'Resort Photos', uploaded_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS accommodation_photos (id INTEGER PRIMARY KEY, accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), filename TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS password_reset_codes (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 '''
 
 INDEXES = '''
@@ -2053,14 +2056,11 @@ def login():
 
 
 # --------------------------------------------------------------------------
-# Self-service password reset (signed, short-lived email link)
+# Self-service password reset: a six digit code is emailed to the account, then
+# the same "new password / confirm" step used by Account Settings finishes it.
 # --------------------------------------------------------------------------
-def password_reset_serializer():
-    return URLSafeTimedSerializer(app.secret_key, salt='lazaro-password-reset')
-
-
 def password_fingerprint(user):
-    """Invalidate outstanding links as soon as the stored password changes."""
+    """Invalidate an open reset as soon as the stored password changes."""
     return hashlib.sha256((user['password_hash'] or '').encode('utf-8')).hexdigest()[:16]
 
 
@@ -2071,28 +2071,75 @@ def reset_audit(action, user, details=''):
         (user['id'] if user else None, action, 'user', user['id'] if user else 0, details, now()))
 
 
-def reset_link_url(token, nxt=''):
-    """Build an email-safe absolute URL that keeps HTTPS behind Render's proxy."""
-    link = url_for('reset_password', token=token, next=nxt, _external=True)
-    proto = (request.headers.get('X-Forwarded-Proto') or '').split(',')[0].strip().lower()
-    if proto == 'https':
-        link = link.replace('http://', 'https://', 1)
-    return link
+def reset_code_hash(user_id, code):
+    return hashlib.sha256(f'{user_id}:{code}:{app.secret_key}'.encode('utf-8')).hexdigest()
 
 
-def reset_user_for_token(token):
-    try:
-        data = password_reset_serializer().loads(token, max_age=RESET_TOKEN_AGE)
-    except (BadSignature, SignatureExpired):
-        return None, None
-    if not isinstance(data, dict) or not isinstance(data.get('uid'), int):
-        return None, None
-    u = db().execute('SELECT * FROM users WHERE id=? AND active=1', (data['uid'],)).fetchone()
-    if not u or (u['email'] or '').strip().lower() != str(data.get('email', '')).strip().lower():
-        return None, None
-    if not secrets.compare_digest(password_fingerprint(u), str(data.get('pw', ''))):
-        return None, None
-    return u, data
+def reset_expiry(minutes):
+    return (datetime.now(APP_TZ) + timedelta(minutes=minutes)).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def issue_reset_code(conn, user):
+    """Create a fresh six digit code for the account, replacing any older one."""
+    code = f'{secrets.randbelow(10 ** 6):06d}'
+    conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (user['id'],))
+    conn.execute(
+        'INSERT INTO password_reset_codes(user_id,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,0,?)',
+        (user['id'], reset_code_hash(user['id'], code), reset_expiry(RESET_CODE_MINUTES), now()))
+    return code
+
+
+def reset_delivery_address(user):
+    """(address, account without a mailbox) for the code email.
+
+    A staff account may only have a local address such as owner@lazaro.local;
+    those cannot receive mail, so the code goes to the resort inbox instead and
+    the email says which account it belongs to.
+    """
+    own = deliverable_email(user['email'])
+    if own:
+        return own, ''
+    for addr in resort_inbox():
+        return addr, user['email']
+    return '', ''
+
+
+def code_reset_user(conn, email, code):
+    """Return (user, error) for an emailed reset code."""
+    u = conn.execute('SELECT * FROM users WHERE email=? AND active=1', (email,)).fetchone()
+    if not u:
+        return None, 'invalid'
+    row = conn.execute(
+        'SELECT * FROM password_reset_codes WHERE user_id=? ORDER BY id DESC LIMIT 1',
+        (u['id'],)).fetchone()
+    if not row or (row['expires_at'] or '') <= now():
+        return None, 'expired'
+    if (row['attempts'] or 0) >= RESET_CODE_ATTEMPTS:
+        return None, 'locked'
+    if not secrets.compare_digest(row['code_hash'], reset_code_hash(u['id'], code)):
+        conn.execute('UPDATE password_reset_codes SET attempts=attempts+1 WHERE id=?', (row['id'],))
+        return None, 'invalid'
+    return u, ''
+
+
+def reset_session_user():
+    """The account that verified a code, while the new password form is open."""
+    proof = session.get('pwd_reset') or {}
+    if not isinstance(proof, dict):
+        return None
+    if (proof.get('until') or '') <= now():
+        session.pop('pwd_reset', None)
+        return None
+    u = db().execute('SELECT * FROM users WHERE id=? AND active=1', (proof.get('uid'),)).fetchone()
+    if not u or not secrets.compare_digest(password_fingerprint(u), str(proof.get('fp', ''))):
+        session.pop('pwd_reset', None)
+        return None
+    return u
+
+
+def render_reset(step, email, status=200):
+    return render_template('reset_password.html', step=step, email=email or '',
+                           minutes=RESET_CODE_MINUTES), status
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
@@ -2106,58 +2153,104 @@ def forgot_password():
             flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
             return render_template('forgot_password.html', next=nxt), 429
         email = request.form.get('email', '').strip().lower()
-        u = db().execute('SELECT * FROM users WHERE email=? AND active=1', (email,)).fetchone()
+        conn = db()
+        u = conn.execute('SELECT * FROM users WHERE email=? AND active=1', (email,)).fetchone()
         if u:
-            token = password_reset_serializer().dumps(
-                {'uid': u['id'], 'email': u['email'], 'pw': password_fingerprint(u)})
-            link = reset_link_url(token, nxt)
-            reset_audit('Password reset requested', u, 'Reset link sent to ' + u['email'])
-            body = (f"Hello {u['name']},\n\n"
-                    f"Use this link to reset your Lazaro Private Resort password within {RESET_TOKEN_AGE // 60} minutes:\n"
-                    f"{link}\n\n"
-                    "If you did not request this, you can ignore this email.\n\n"
-                    f"- {resort_row()['name'] if resort_row() else 'Lazaro Private Resort'}")
-            if not send_email(email, 'Reset your Lazaro Private Resort password', body):
-                app.logger.warning('Password reset email could not be delivered for an active account')
+            code = issue_reset_code(conn, u)
+            to, fallback_for = reset_delivery_address(u)
+            site = resort_row()
+            site_name = (site['name'] if site else '') or 'Lazaro Private Resort'
+            reset_audit('Password reset requested', u,
+                        'Reset code sent to ' + (to if to else 'no deliverable inbox'))
+            if to:
+                lines = ['Hello %s,' % u['name'], '',
+                         'Your %s password reset code is: %s' % (site_name, code), '',
+                         'Enter it on the reset page within %s minutes.' % RESET_CODE_MINUTES,
+                         'If you did not request this, you can ignore this email.']
+                if fallback_for:
+                    lines += ['', '(This code is for the account %s, which has no external mailbox, '
+                                  'so it was sent to the resort inbox.)' % fallback_for]
+                lines += ['', '- %s' % site_name]
+                if not send_email(to, 'Your password reset code', '\n'.join(lines)):
+                    app.logger.warning('Password reset code email could not be delivered for user %s', u['id'])
+            else:
+                app.logger.warning('Password reset requested for an account with no deliverable email')
+            session['reset_email'] = email
         rate_hit(key)
-        flash('If an active account exists for that email, a reset link has been sent. Check your inbox and spam folder.', 'success')
-        return redirect(url_for('forgot_password', next=nxt))
+        flash('If an active account exists for that email, we sent a 6-digit code that expires in '
+              + str(RESET_CODE_MINUTES) + ' minutes.', 'success')
+        return redirect(url_for('reset_password'))
     return render_template('forgot_password.html', next=nxt)
 
 
-@app.route('/reset-password/<token>', methods=['GET', 'POST'])
-def reset_password(token):
-    u, data = reset_user_for_token(token)
-    if not u or not data:
-        flash('This reset link is invalid or has expired. Request a new one.', 'danger')
-        return redirect(url_for('forgot_password'))
-    nxt = safe_next('')
+@app.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    if current_user():
+        return redirect(url_for('dashboard'))
+    conn = db()
+    verified = reset_session_user()
+    email = (request.form.get('email') or session.get('reset_email') or '').strip().lower()
     if request.method == 'POST':
         key = 'reset:' + (request.remote_addr or '')
-        if rate_limited(key, 8, 600):
+        if rate_limited(key, 10, 600):
             flash('Too many reset attempts. Please wait a few minutes and try again.', 'danger')
-            return render_template('reset_password.html', token=token, next=nxt), 429
-        new = request.form.get('new_password', '')
-        confirm = request.form.get('confirm_password', '')
-        if len(new) < 8:
-            flash('The new password must be at least 8 characters.', 'danger')
-        elif new != confirm:
-            flash('The new password and confirmation do not match.', 'danger')
-        else:
-            changed = db().execute(
-                'UPDATE users SET password_hash=? WHERE id=? AND password_hash=?',
-                (generate_password_hash(new), u['id'], u['password_hash']))
-            if not changed.rowcount:
-                flash('This reset link was already used. Request a new one.', 'danger')
+            return render_reset('password' if verified else 'code', email, 429)
+        if request.form.get('action') == 'password':
+            if not verified:
+                flash('Verify the emailed code again before choosing a new password.', 'danger')
+                return render_reset('code', email)
+            new = request.form.get('new_password', '')
+            confirm = request.form.get('confirm_password', '')
+            if len(new) < 8:
+                flash('The new password must be at least 8 characters.', 'danger')
+            elif new != confirm:
+                flash('The new password and confirmation do not match.', 'danger')
+            else:
+                changed = conn.execute(
+                    'UPDATE users SET password_hash=? WHERE id=? AND password_hash=?',
+                    (generate_password_hash(new), verified['id'], verified['password_hash']))
+                if not changed.rowcount:
+                    session.pop('pwd_reset', None)
+                    flash('This reset was already used. Request a new code.', 'danger')
+                    rate_hit(key)
+                    return redirect(url_for('forgot_password'))
+                conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (verified['id'],))
+                reset_audit('Password reset via email code', verified)
+                enhance.log_login('Password reset via email code', verified)
+                session.pop('pwd_reset', None)
+                session.pop('reset_email', None)
                 rate_hit(key)
-                return redirect(url_for('forgot_password'))
-            reset_audit('Password reset via email', u)
-            enhance.log_login('Password reset via email', u)
+                flash('Password reset successfully. Please log in with your new password.', 'success')
+                return redirect(url_for('login', next=safe_next('')))
             rate_hit(key)
-            flash('Password reset successfully. Please log in with your new password.', 'success')
-            return redirect(url_for('login', next=nxt))
+            return render_reset('password', verified['email'])
+        # step one: check the emailed code
+        code = (request.form.get('code') or '').strip()
+        found, error = code_reset_user(conn, email, code)
         rate_hit(key)
-    return render_template('reset_password.html', token=token, next=nxt)
+        if found:
+            conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (found['id'],))
+            session['pwd_reset'] = {'uid': found['id'], 'fp': password_fingerprint(found),
+                                    'until': reset_expiry(RESET_VERIFIED_MINUTES)}
+            session['reset_email'] = found['email']
+            reset_audit('Password reset code verified', found)
+            flash('Code verified. Choose a new password.', 'success')
+            return render_reset('password', found['email'])
+        if error == 'expired':
+            flash('That code has expired. Request a new one.', 'danger')
+        elif error == 'locked':
+            flash('Too many wrong codes for this reset. Request a new code.', 'danger')
+        else:
+            flash('That code is not correct. Check the email and try again.', 'danger')
+        return render_reset('code', email)
+    return render_reset('password' if verified else 'code', verified['email'] if verified else email)
+
+
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password_link(token):
+    """Old emailed links are retired: a code is used now."""
+    flash('Password reset links are no longer used. Request a 6-digit code instead.', 'danger')
+    return redirect(url_for('forgot_password'))
 
 
 @app.route('/logout', methods=['POST'])

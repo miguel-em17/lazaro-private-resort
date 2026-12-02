@@ -4242,7 +4242,8 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
     flex: 1 1 auto; min-height: 0; overflow: auto;
   }
 
-  /* Calendar: the month grid takes exactly the space that is left. */
+  /* Calendar: the month grid takes exactly the space that is left, and every
+     week shrinks with it so the last row never spills out of the card. */
   html body.admin.ep-dashboard .page-content > .dash-layout {
     flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
     align-items: stretch;
@@ -4255,10 +4256,17 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
     width: 100%; max-width: 900px; margin-inline: auto;
   }
   html body.admin.ep-dashboard .booking-cal .cal-grid {
-    flex: 1 1 auto; min-height: 0;
-    grid-template-rows: auto; grid-auto-rows: minmax(52px, 1fr);
+    flex: 1 1 auto; min-height: 0; overflow: hidden;
+    grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr);
   }
-  html body.admin.ep-dashboard .booking-cal .cal-day { min-height: 52px; }
+  html body.admin.ep-dashboard .booking-cal .cal-day,
+  html body.admin.ep-dashboard .booking-cal .cal-dow {
+    min-height: 0 !important; height: auto !important;
+  }
+  html body.admin.ep-dashboard .booking-cal .cal-day { padding: 4px 6px !important; }
+  html body.admin.ep-dashboard .booking-cal .cal-day .d {
+    padding: 0 !important; line-height: 1.15 !important;
+  }
 
   /* Analytics: fits the window; only a very short window scrolls its canvas. */
   html body.admin.ep-analytics .analytics-page {
@@ -4517,3 +4525,373 @@ html body.admin.ep-payments #revenue-dashboard .summary-card small { font-size: 
 
 html body.admin .page-content .booking-cal .cal-day .d { font-size: .95rem !important; line-height: 1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 html body.admin .page-content .booking-cal .cal-day { overflow: hidden !important; }
+
+/* ==========================================================================
+   Owner polish: flat top titles, a search icon with its own gutter, and
+   Activity / Maintenance frames that fit the window without a scrollbar.
+   ========================================================================== */
+
+/* Top bar title keeps the serif face but a single flat colour - no metallic
+   gradient, stroke or glow, in either theme. */
+html[data-theme="dark"] body.admin .topbar .crumb b,
+html[data-theme="dark"] body.admin .topbar .an-title h1 {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: 0 !important;
+  color: var(--text, #e8f3fb) !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* Reservations search: the magnifier sits in its own gutter instead of on
+   top of the placeholder. */
+html body.admin .page-content .res-search .search-box { position: relative !important; }
+html body.admin #main .res-search .search-box .input {
+  padding: 8px 14px 8px 42px !important;
+}
+html body.admin #main .res-search .search-box .ic {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 17px !important;
+  height: 17px !important;
+  color: var(--neu-muted) !important;
+  pointer-events: none !important;
+}
+
+/* Activity log: roomier filter controls, tighter rhythm, and enough height for
+   the six summary rows without the table scrolling inside its frame. */
+html body.admin.ep-activity .activity-page { gap: 8px !important; }
+/* Heading block and summary figures read from the same left edge as the
+   filters and the table. */
+html body.admin.ep-activity .activity-page > .page-head {
+  margin: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+html body.admin.ep-activity .activity-page > .page-head > div { text-align: left !important; }
+html body.admin.ep-activity .activity-page .summary-card {
+  align-items: flex-start !important;
+  text-align: left !important;
+}
+html body.admin.ep-activity .activity-page > .page-head h1 { font-size: 1.8rem !important; }
+html body.admin.ep-activity .activity-page > .page-head p { margin: 2px 0 0 !important; }
+html body.admin.ep-activity .activity-page > .summary-grid { gap: 10px !important; }
+html body.admin.ep-activity .activity-page .summary-card { padding: 6px 14px !important; gap: 1px !important; }
+html body.admin.ep-activity .activity-page .summary-card b { font-size: 1.45rem !important; }
+html body.admin.ep-activity .activity-page > .card { gap: 6px !important; }
+html body.admin.ep-activity .activity-page .filters {
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  gap: 8px 10px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  background: var(--glass) !important;
+}
+html body.admin.ep-activity #main .activity-page .filters {
+  flex-wrap: wrap !important;
+}
+html body.admin.ep-activity #main .activity-page .filters > .field {
+  flex: 1 1 120px !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+html body.admin.ep-activity #main .activity-page .filters > .field.wide {
+  flex: 1.6 1 200px !important;
+  min-width: 0 !important;
+}
+html body.admin.ep-activity .activity-page .filters label {
+  margin-bottom: 3px !important;
+  font-size: .7rem !important;
+  letter-spacing: .05em !important;
+}
+html body.admin.ep-activity #main .activity-page .filters .input,
+html body.admin.ep-activity #main .activity-page .filters .select {
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  font-size: .82rem !important;
+  line-height: 1.2 !important;
+}
+html body.admin.ep-activity #main .activity-page .filters > .btn {
+  flex: 0 0 auto !important;
+  min-height: 32px !important;
+  padding: 6px 26px !important;
+  font-size: .86rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .01em !important;
+  align-self: flex-end !important;
+}
+html body.admin.ep-activity .activity-page .table th { padding: 5px 12px !important; }
+html body.admin.ep-activity .activity-page .table td {
+  padding: 3px 12px !important;
+  font-size: .8rem !important;
+  line-height: 1.3 !important;
+}
+html body.admin.ep-activity .activity-page .act-reveal { margin: 0 !important; padding: 4px 2px 0 !important; }
+html body.admin.ep-activity .activity-page .act-reveal .btn { min-height: 30px !important; }
+
+/* Maintenance: one full-width filter row above the two columns, and reports
+   compact enough that the column fits the window. */
+html body.admin.ep-maintenance .page-content > .maint-filters {
+  margin: 0 0 8px !important;
+  padding: 8px 12px !important;
+  gap: 6px 10px !important;
+  grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(112px, 1fr)) auto auto !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  background: var(--glass) !important;
+}
+html body.admin.ep-maintenance .page-content > .maint-filters .field.wide { grid-column: auto !important; }
+html body.admin.ep-maintenance .page-content > .maint-filters label {
+  margin-bottom: 3px !important;
+  font-size: .68rem !important;
+  letter-spacing: .05em !important;
+}
+html body.admin.ep-maintenance #main > .maint-filters .input,
+html body.admin.ep-maintenance #main > .maint-filters .select {
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  font-size: .82rem !important;
+}
+html body.admin.ep-maintenance #main > .maint-filters > .btn {
+  min-height: 32px !important;
+  padding: 6px 20px !important;
+  font-size: .84rem !important;
+  font-weight: 700 !important;
+  align-self: end !important;
+  white-space: nowrap !important;
+}
+html body.admin.ep-maintenance .page-content .maint-grid { gap: 16px !important; }
+html body.admin.ep-maintenance .page-content .maint-grid .mt-2 { margin-top: 0 !important; }
+html body.admin.ep-maintenance .page-content .issue { padding: 10px 16px 8px !important; margin-bottom: 8px !important; }
+html body.admin.ep-maintenance .page-content .issue-top { padding-bottom: 4px !important; }
+html body.admin.ep-maintenance .page-content .issue p.mt-1 { margin: 4px 0 0 !important; }
+html body.admin.ep-maintenance .page-content .issue .detail-list {
+  margin-top: 4px !important;
+  padding: 6px 12px !important;
+  gap: 4px 16px !important;
+}
+html body.admin.ep-maintenance .page-content .issue details { margin-top: 4px !important; }
+html body.admin.ep-maintenance .page-content .issue details summary { padding: 6px 12px !important; }
+/* The "Report an issue" panel is a short form: keep it inside the column. */
+html body.admin.ep-maintenance .page-content > .page-head h1 { font-size: 1.8rem !important; }
+html body.admin.ep-maintenance .page-content > .page-head p { margin: 2px 0 0 !important; }
+html body.admin.ep-maintenance #main .maint-grid > aside { padding: 8px 12px !important; }
+html body.admin.ep-maintenance #main .maint-grid > aside h3 {
+  margin: 0 0 4px !important; font-size: 1.1rem !important; line-height: 1.2 !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside .field { margin: 0 0 2px !important; }
+html body.admin.ep-maintenance #main .maint-grid > aside .field label {
+  margin-bottom: 3px !important; font-size: .7rem !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside .input,
+html body.admin.ep-maintenance #main .maint-grid > aside .select {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  font-size: .82rem !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside textarea.input {
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 6px 10px !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside .form-grid { gap: 8px 10px !important; }
+html body.admin.ep-maintenance #main .maint-grid > aside .check { gap: 6px !important; font-size: .76rem !important; }
+@media (max-width: 1180px) {
+  html body.admin.ep-maintenance .page-content > .maint-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  html body.admin.ep-maintenance .page-content > .maint-filters {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* ==========================================================================
+   Calendar cells: the shared spacing pass further up pads every button with
+   var(--space-2) var(--space-4). That rule carries an ID inside :not(), so it
+   outranks the calendar rules and a seven column month ends up squeezed -
+   "10" paints as "1." and each cell grows past its track, so the last column
+   is clipped at the card edge. Give the date cells their own padding back and
+   let them shrink with the track at any window width.
+   ========================================================================== */
+html body.admin #main .dash-layout .booking-cal,
+html.home-fixed body.guest #top .home-cal .gcal,
+html body.guest dialog#availabilityDialog .home-cal .gcal { min-width: 0; }
+
+html body.admin #main .booking-cal .cal-grid,
+html.home-fixed body.guest #top .gcal .cal-grid,
+html body.guest dialog#availabilityDialog .gcal .cal-grid {
+  min-width: 0; overflow: hidden;
+}
+
+html body.admin #main .booking-cal .cal-grid .cal-day,
+html.home-fixed body.guest #top .gcal .cal-grid .cal-day,
+html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
+  min-width: 0 !important;
+  padding: 6px 4px !important;
+  overflow: hidden !important;
+}
+
+html body.admin #main .booking-cal .cal-grid .cal-day .d,
+html.home-fixed body.guest #top .gcal .cal-grid .cal-day .d,
+html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day .d {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  font-size: clamp(.78rem, 1.5vw, .95rem) !important;
+  line-height: 1.1 !important;
+}
+
+html body.admin #main .booking-cal .cal-grid .cal-day small,
+html.home-fixed body.guest #top .gcal .cal-grid .cal-day small,
+html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
+  min-width: 0 !important; max-width: 100% !important;
+}
+
+@media (max-width: 700px) {
+  html body.admin #main .dash-layout .booking-cal { padding: 16px 10px 18px !important; }
+  html body.admin #main .booking-cal .cal-grid,
+  html.home-fixed body.guest #top .gcal .cal-grid,
+  html body.guest dialog#availabilityDialog .gcal .cal-grid { gap: 6px 4px !important; }
+  html body.admin #main .booking-cal .cal-grid .cal-day,
+  html.home-fixed body.guest #top .gcal .cal-grid .cal-day,
+  html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day { padding: 4px 2px !important; }
+  html body.admin #main .booking-cal .cal-grid .cal-dow {
+    padding: 6px 2px !important; font-size: .64rem !important; letter-spacing: .04em !important;
+  }
+}
+
+/* ==========================================================================
+   Calendar & Bookings: the month card sits in the middle of the workspace
+   instead of hugging the sidebar, starts a little higher, and stops short of
+   the bottom edge on a tall window - extra height goes below the card, not
+   into taller and taller week rows.
+   ========================================================================== */
+html body.admin.ep-dashboard #main::before { margin-bottom: 6px !important; }
+html body.admin.ep-dashboard #main { gap: 8px !important; }
+
+html body.admin #main .dash-layout.single .booking-cal {
+  margin-top: 0 !important;
+  margin-right: auto !important;
+  margin-bottom: auto !important;
+  margin-left: auto !important;
+  max-height: min(100%, 640px);
+}
+
+/* ==========================================================================
+   Maintenance filters: room to breathe. The seven column grid squeezed the
+   row until the fields (which kept a 168px min-width) overlapped each other,
+   so their borders sat on top of the next control. Lay the filters out as a
+   wrapping row instead: taller fields, a wide gap between them, and the two
+   actions kept together at the end of the row. The .card/.card-tight classes
+   are repeated so these beat the global spacing pass, which carries an ID.
+   ========================================================================== */
+html body.admin #main > .maint-filters.card.card-tight {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: flex-end !important;
+  gap: 14px 16px !important;
+  padding: 15px 16px 16px !important;
+  margin: 0 0 14px !important;
+  border-radius: 14px !important;
+}
+html body.admin #main > .maint-filters.card .field {
+  flex: 1 0 118px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  grid-column: auto !important;
+}
+html body.admin #main > .maint-filters.card .field.wide { flex: 2 0 210px !important; }
+html body.admin #main > .maint-filters.card label {
+  display: block !important;
+  margin: 0 0 7px !important;
+  font-size: .72rem !important;
+  letter-spacing: .04em !important;
+}
+html body.admin #main > .maint-filters.card .input,
+html body.admin #main > .maint-filters.card .select {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  font-size: .85rem !important;
+  border-radius: 10px !important;
+}
+html body.admin #main > .maint-filters.card .hint { display: none !important; }
+html body.admin #main > .maint-filters.card > .maint-filters-actions {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 12px !important;
+  margin-left: auto !important;
+}
+html body.admin #main > .maint-filters.card .maint-filters-actions > .btn {
+  min-height: 38px !important;
+  padding: 8px 20px !important;
+  font-size: .85rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 640px) {
+  html body.admin #main > .maint-filters.card .field { flex: 1 1 100% !important; }
+  html body.admin #main > .maint-filters.card > .maint-filters-actions {
+    width: 100% !important; margin-left: 0 !important;
+  }
+  html body.admin #main > .maint-filters.card .maint-filters-actions > .btn {
+    flex: 1 1 auto !important; justify-content: center !important;
+  }
+}
+
+/* ==========================================================================
+   Password reset: the emailed six digit code reads as one centred field, and
+   both reset steps stay comfortable on a phone.
+   ========================================================================== */
+html body.auth-bg .code-input {
+  text-align: center !important;
+  font-variant-numeric: tabular-nums !important;
+  font-weight: 700 !important;
+  font-size: 1.2rem !important;
+  letter-spacing: .34em !important;
+  padding-left: calc(var(--space-4) + .2em) !important;
+}
+html body.auth-bg .code-input::placeholder {
+  letter-spacing: .3em !important; font-weight: 600 !important; opacity: .5;
+}
+@media (max-width: 480px) {
+  html body.auth-bg .code-input {
+    font-size: 1.05rem !important;
+    letter-spacing: .24em !important;
+  }
+  html body.auth-bg .auth-card h1 { font-size: 1.5rem !important; }
+}
+
+/* Forgot / Reset password: the card keeps the page centre, and everything
+   inside it lines up on that same axis. */
+html body.auth-bg .auth-card.auth-center { text-align: center; }
+html body.auth-bg .auth-card.auth-center h1,
+html body.auth-bg .auth-card.auth-center .muted,
+html body.auth-bg .auth-card.auth-center .field label { text-align: center !important; }
+html body.auth-bg .auth-card.auth-center .input:not(.code-input) { text-align: center; }
+html body.auth-bg .auth-card.auth-center .alert { justify-content: center; text-align: center; }
+html body.auth-bg .auth-card.auth-center .alert-body { text-align: center; }
+html body.auth-bg .auth-card.auth-center .auth-foot { justify-content: center !important; gap: 18px; }
+html body.auth-bg .auth-card.auth-center .auth-foot .auth-forgot { margin-left: 0 !important; }
+html body.auth-bg .auth-card.auth-center .brand { justify-content: center; }
+@media (max-width: 480px) {
+  html body.auth-bg .auth-card.auth-center .auth-foot { gap: 12px; flex-wrap: wrap; }
+}

@@ -212,7 +212,7 @@ The complete inventory, installation/run, migration, backup/recovery, testing re
 
 ## v19 self-service password reset and payment details (2026-11-27)
 
-- `/forgot-password` accepts an active staff email and sends a stateless signed reset link valid for about 30 minutes; no new table or column was added. `/reset-password` rejects reused, expired or tampered links, and a successful reset invalidates older links.
+- `/forgot-password` accepts an active staff email and emails a six digit code (15 minutes, five wrong guesses, `password_reset_codes` table) instead of a link; a local-only account such as `owner@lazaro.local` has its code delivered to the resort inbox and the email names the account. `/reset-password` asks for the code first, then the same new-password/confirm fields as Account Settings, and a successful reset invalidates the code and any open reset. Old emailed links now redirect to `/forgot-password`.
 - Both **Reset** controls in the Booking History hub clear every active filter, stay on the selected tab and preserve the other panel's revealed state.
 - **Rooms & Cottages** has a confirmed **Delete** action that soft-deletes (`active = 0`) so reservations, photos, receipts and history survive; the edit form can restore it.
 - **Pay through** details are owner-configurable in Profile → Resort information: bank name/number, bank QR image, GCash number, plus always-available Cash. The same plain-text block is now asserted inside the automatic booking email body.
