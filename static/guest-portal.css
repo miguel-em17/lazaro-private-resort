@@ -184,12 +184,14 @@ html.rooms-page-shell body.guest .rooms-page {
   backdrop-filter: none !important;
 }
 
-/* body background photo matching home, no outer wrapper card/table behind stays */
+/* Stays page background = the same resort photo the home hero uses. */
 html.rooms-page-shell body.guest {
-  background-image: linear-gradient(rgba(6,14,28,.55), rgba(6,14,28,.55)), var(--gg-bg-url, url('resort-hero.jpg')) !important;
-  background-position: center !important;
-  background-size: cover !important;
-  background-attachment: fixed !important;
+  background: linear-gradient(rgba(6, 14, 28, .42), rgba(6, 14, 28, .42)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest {
+  background: linear-gradient(rgba(6, 14, 28, .52), rgba(6, 14, 28, .52)),
+              url('resort-hero.jpg') center / cover no-repeat fixed !important;
 }
 
 /* ---- Stay details: top action bar above image; ordered details below ------ */
