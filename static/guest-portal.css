@@ -163,12 +163,25 @@ html body.rooms-page-shell .room-filters { background: transparent !important; b
 html body.rooms-page-shell .stay {
   background-color: transparent !important;
 }
+/* Stays page: the room name is plain solid text, never the metallic gradient. */
+html.rooms-page-shell body.guest .stay .metal-blue,
 html body.rooms-page-shell .stay .metal-blue {
   color: inherit !important;
   -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal !important;
   text-shadow: none !important;
   filter: none !important;
   background: none !important;
+}
+
+/* Stays page: no outer frame around the page - only the search bar and cards remain. */
+html.rooms-page-shell body.guest .rooms-page {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* body background photo matching home, no outer wrapper card/table behind stays */
