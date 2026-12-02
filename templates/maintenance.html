@@ -34,8 +34,11 @@
     {% for r in rows %}
     <article class="glass issue" id="issue-{{ r.id }}">
       <div class="issue-top">
-        <div><b>{{ r.reference }}</b> · <b>{{ r.facility }}</b><small class="sub">{{ r.category }}{% if r.accommodation %} · {{ r.accommodation }}{% endif %} · Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</small></div>
-        <div class="row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
+        <div class="issue-identity">
+          <div class="issue-title"><b>{{ r.reference }}</b><span class="issue-dot" aria-hidden="true">·</span><strong>{{ r.facility }}</strong></div>
+          <small class="sub">{{ r.category }}{% if r.accommodation %} · {{ r.accommodation }}{% endif %} · Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</small>
+        </div>
+        <div class="issue-badges row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
       </div>
       <p class="mt-1">{{ r.description }}</p>
       <div class="detail-list small">

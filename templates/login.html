@@ -21,15 +21,15 @@
 <div class="glass auth-card anim">
   <a class="brand" href="{{ url_for('index') }}" style="padding-left:0"><img class="auth-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></a>
   <h1 style="margin-top:14px">Login</h1>
-  <p class="muted">Sign in to manage reservations and resort operations.</p>
+  <!-- Sign-in form follows the title. -->
   {% with messages = get_flashed_messages(with_categories=true) %}{% for c, m in messages %}<div class="alert alert-{{ c }}" role="alert"><span class="alert-body">{{ m }}</span></div>{% endfor %}{% endwith %}
-  <form method="post" autocomplete="on" style="margin-top:14px">
+  <form method="post" autocomplete="on" style="margin-top:14px" id="loginForm">
     {{ csrf_input() }}<input type="hidden" name="next" value="{{ request.args.get('next','') }}">
     <div class="field"><label for="email">Email address</label><input class="input" id="email" type="email" name="email" required autocomplete="username" placeholder="you@example.com" autofocus></div>
     {{ pw_input('loginPassword', 'password', 'Password', 'Enter your password') }}
+    <div class="auth-foot mt-2 mb-0 small"><label class="remember-me" for="rememberMe"><input class="remember-me-input" id="rememberMe" type="checkbox" name="remember_me" value="1"> Remember Me</label><a class="auth-forgot" href="{{ url_for('forgot_password', next=request.args.get('next','')) }}">Forgot password?</a></div>
     <button class="btn btn-primary btn-block btn-lg" type="submit">Login</button>
   </form>
-  <p class="auth-foot mt-2 mb-0 small"><a href="{{ url_for('index') }}">← Back to the guest website</a><a class="auth-forgot" href="{{ url_for('forgot_password', next=request.args.get('next','')) }}">Forgot password?</a></p>
 </div></div>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>

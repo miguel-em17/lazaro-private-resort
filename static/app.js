@@ -153,7 +153,7 @@
     input.parentNode.insertBefore(wrap, input); wrap.appendChild(btn); wrap.appendChild(input);
     input.classList.add('dp-native'); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');
     var txt = btn.querySelector('.dp-txt');
-    function sync() { var t = nice(input.value); txt.textContent = t || 'Select date'; txt.classList.toggle('ph', !t); btn.disabled = input.disabled; }
+    function sync() { var t = nice(input.value); txt.textContent = t || 'mm/dd/yyyy'; txt.classList.toggle('ph', !t); btn.disabled = input.disabled; }
     var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     Object.defineProperty(input, 'value', { get: function () { return desc.get.call(this); }, set: function (v) { desc.set.call(this, v); sync(); }, configurable: true });
     var dd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'disabled');
@@ -418,5 +418,74 @@
       apply(wrap, input, value);
       render(wrap, input);
     });
+  });
+})();
+
+// Password-reset helpers: a quiet countdown for the emailed code and a small
+// chooser for people who already have a code but want to use their phone.
+(function () {
+  document.querySelectorAll('[data-auth-timer]').forEach(function (el) {
+    var total = parseInt(el.getAttribute('data-auth-timer'), 10);
+    var left = total;
+    var clock = el.querySelector('.auth-timer-clock');
+    if (!clock || !isFinite(left) || left < 0) return;
+    var timer = null;
+    var waiting = el.hasAttribute('data-auth-timer-wait-start') || el.getAttribute('data-auth-timer-wait-start') === '1';
+    function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(paint, 1000); }
+    function paint() {
+      clock.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+      el.classList.toggle('is-done', left === 0);
+      if (!waiting && left > 0) { left -= 1; schedule(); }
+    }
+    function start() {
+      if (!waiting) return;
+      waiting = false;
+      left = total;
+      paint();
+    }
+    paint();
+    if (waiting) {
+      var form = el.closest('form');
+      if (form) form.addEventListener('submit', start);
+    }
+  });
+
+  // Six-digit reset codes and 11-digit phone numbers accept digits only.
+  document.querySelectorAll('.code-input').forEach(function (input) {
+    function digitsOnly() {
+      var clean = input.value.replace(/\D/g, '').slice(0, 6);
+      if (input.value !== clean) input.value = clean;
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key && e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+    });
+    input.addEventListener('input', digitsOnly);
+    input.addEventListener('paste', function () { setTimeout(digitsOnly, 0); });
+  });
+
+  var phone = document.getElementById('reset-phone');
+  if (phone) {
+    phone.addEventListener('keydown', function (e) {
+      if (e.key && e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+    });
+    phone.addEventListener('input', function () {
+      var clean = phone.value.replace(/\D/g, '').slice(0, 11);
+      if (phone.value !== clean) phone.value = clean;
+    });
+    phone.addEventListener('paste', function () { setTimeout(function () {
+      var clean = phone.value.replace(/\D/g, '').slice(0, 11);
+      if (phone.value !== clean) phone.value = clean;
+    }, 0); });
+  }
+
+  var chooser = document.getElementById('codeChoiceDialog');
+  var opener = document.querySelector('[data-code-choice]');
+  if (!chooser || !opener || !chooser.showModal) return;
+  opener.addEventListener('click', function (e) {
+    e.preventDefault();
+    chooser.showModal();
+  });
+  chooser.addEventListener('click', function (e) {
+    if (e.target === chooser) chooser.close();
   });
 })();

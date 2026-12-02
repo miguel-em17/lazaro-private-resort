@@ -10,7 +10,7 @@
   .pay-panel.active{display:block}
   .pay-panel>.card+.card{margin-top:1rem}
 </style>
-<div class="page-head headless"><div><p class="eyebrow">Financial monitoring</p><h1>Payments</h1><p>Record collections, issue receipts, review revenue, record refunds and inspect payment history in one place. Collections are not profit.</p></div></div>
+<div class="page-head headless"><div><p class="eyebrow">Financial monitoring</p><h1>Payments</h1><p>Record collections, issue receipts, review revenue, record refunds and inspect payment history in one place.</p></div></div>
 
 <div class="pay-tabbar" role="tablist" aria-label="Payments sections" data-pay-dashboard>
   <button class="pay-tab active" type="button" role="tab" aria-selected="true" data-pay-tab="record">Record payment</button>
@@ -30,7 +30,7 @@
               {% for r in open_res %}<option value="{{ r.id }}" {% if pre==r.id %}selected{% endif %}>{{ r.reference }} · {{ r.guest_name }} · balance {{ (r.amount-r.paid)|peso }}</option>{% endfor %}</select>
               {% if not open_res %}<div class="hint">No reservations with an outstanding balance.</div>{% endif %}</div>
             <div class="field"><label for="pamt">Amount (₱) *</label><input class="input" id="pamt" name="amount" type="number" min="0" step="100" placeholder="e.g. 1,000" required>{{ amount_presets('pamt') }}</div>
-            <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" required></div>
+            <div class="field"><label for="pdate">Payment date *</label><input class="input" id="pdate" name="payment_date" type="date" value="{{ today }}" max="{{ today }}" placeholder="mm/dd/yyyy" required></div>
             <div class="field"><label for="pmeth">Method</label><select class="select" id="pmeth" name="method">{% for m in ['Cash','GCash','Bank Transfer','E-wallet','Other'] %}<option>{{ m }}</option>{% endfor %}</select></div>
             <div class="field"><label for="pref">Receipt / reference</label><input class="input" id="pref" name="reference_note" maxlength="150"></div>
             <div class="field"><label for="pimage">Receipt / reference image <span class="muted">(optional)</span></label><input class="input" id="pimage" type="file" name="reference_image" accept="image/png,image/jpeg,image/webp"><div class="hint">PNG, JPG or WEBP only. It will appear on the generated receipt.</div></div>

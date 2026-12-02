@@ -37,16 +37,18 @@
 {% block body %}{% endblock %}
 
 <dialog class="modal contact-modal track-modal" id="trackDialog" aria-labelledby="tkTitle">
-  <p class="eyebrow">No account needed</p><h3 id="tkTitle">Track your booking</h3>
+  <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
+  <h3 id="tkTitle">Track your booking <small class="track-no-account">(No account needed)</small></h3>
   <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
     <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
     <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
-    <div class="row end wrap mt-2"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
+    <div class="row end wrap mt-2"><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
   </form>
 </dialog>
 
 <dialog class="modal contact-modal" id="contactDialog" aria-labelledby="ctTitle">
-  <p class="eyebrow">Get in touch</p><h3 id="ctTitle">Contact {{ site.name }}</h3>
+  <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
+  <h3 id="ctTitle">Contact {{ site.name }}</h3>
   <div class="contact-list">
     {% if contact.phone %}<a class="contact-row" href="tel:{{ contact.phone|replace(' ','') }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact number</small><b>{{ contact.phone }}</b></span></a>{% endif %}
     {% if contact.facebook %}<a class="contact-row" href="{{ contact.facebook }}" target="_blank" rel="noopener"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook page</small><b>{{ contact.facebook|replace('https://','')|replace('http://','')|replace('www.','') }}</b></span></a>{% endif %}
@@ -55,7 +57,6 @@
     {% if site.hours %}<div class="contact-row"><span class="ic-badge">{{ icon('clock') }}</span><span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
     {% if not (contact.phone or contact.facebook or contact.email or contact.address) %}<p class="muted">Contact details will be posted here soon.</p>{% endif %}
   </div>
-  <div class="row end"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button></div>
 </dialog>
 <script src="{{ static_v('app.js') }}"></script>
 <script src="{{ static_v('fx.js') }}" defer></script>

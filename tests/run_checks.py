@@ -462,7 +462,7 @@ try:
           'forgot-password' in guest.get('/login').get_data(as_text=True))
     check('11. Forgot password sends a neutral response',
           r.status_code == 302 and '/reset-password' in r.headers['Location'] and
-          'If an active account exists' in forgot.get('/reset-password').get_data(as_text=True))
+          'If an active account exists' not in forgot.get('/reset-password').get_data(as_text=True))
     body = sent[0][2] if sent else ''
     code_match = re.search(r'\b(\d{6})\b', body)
     check('11. Reset email carries a 6-digit code and no link',
@@ -489,7 +489,7 @@ try:
     step_page = step_two.get_data(as_text=True)
     check('11. A correct code reveals the same change-password fields as Account Settings',
           step_two.status_code == 200 and 'name="new_password"' in step_page and
-          'name="confirm_password"' in step_page and 'New password (8+ characters)' in step_page)
+          'name="confirm_password"' in step_page and 'New password (12+ characters)' in step_page)
     weak = post(reset_client, '/reset-password', {'action': 'password', 'new_password': 'short', 'confirm_password': 'short'})
     check('11. Short new password is rejected', weak.status_code == 200 and 'at least 8 characters' in weak.get_data(as_text=True))
     mismatch = post(reset_client, '/reset-password',

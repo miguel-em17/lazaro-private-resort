@@ -591,3 +591,24 @@ html.rooms-page-shell body.guest .g-nav {
 }
 html body.guest .g-nav a { color: inherit !important; }
 
+
+/* Simply Boom hero description + larger welcome; override late guest rules. */
+@font-face { font-family: 'Simply Boom'; src: local('Simply Boom'), local('SimplyBoom'), local('Smply Boom'); font-display: swap; }
+html body.guest.home-fixed #hero .hero-card .hero-welcome-desc,
+html body.guest.home-fixed #hero .hero-welcome-desc {
+  font-family: 'Simply Boom', 'Smply Boom', 'Caveat', 'Playfair Display', serif !important;
+  font-size: clamp(1.05rem, 1.35vw, 1.2rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+}
+html body.guest.home-fixed #hero .hero-card .hero-welcome-title,
+html body.guest.home-fixed #hero .hero-welcome-title {
+  font-size: clamp(3.2rem, 6.8vw, 5.8rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.08 !important;
+}
+/* Guest menu buttons: no box, glassmorphism. */
+html body.guest .g-nav.g-nav,
+html[data-theme="dark"] body.guest .g-nav.g-nav { border:0 !important; box-shadow:none !important; background:none !important; background-color:transparent !important; }
+html body.guest .g-nav .g-links.g-links a:not(.btn),
+html[data-theme="dark"] body.guest .g-nav .g-links.g-links a:not(.btn) { border:0 !important; box-shadow:none !important; background:rgba(255,255,255,.13) !important; -webkit-backdrop-filter:blur(12px) saturate(140%) !important; backdrop-filter:blur(12px) saturate(140%) !important; }

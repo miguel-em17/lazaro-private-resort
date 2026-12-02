@@ -4977,3 +4977,927 @@ html body .pw > button[data-toggle-password] .ic {
   display: block !important;
   pointer-events: none !important;
 }
+
+/* ==========================================================================
+   Maintenance dashboard: use the full workspace, keep the report cards on a
+   clean left edge, and pin the full-height report form beside the list.
+   ========================================================================== */
+/* The shared spacing pass gives .page-content a large row gap with an ID in
+   :not(), so this needs #main to actually take effect. */
+html body.admin.ep-maintenance #main.page-content {
+  max-width: none !important;
+  width: 100% !important;
+  row-gap: 0 !important;
+}
+html body.admin.ep-maintenance .page-content > .maint-filters {
+  margin-bottom: 10px !important;
+}
+html body.admin.ep-maintenance .page-content > .page-head {
+  margin: 0 0 10px !important;
+}
+html body.admin.ep-maintenance .page-content > .page-head h1 {
+  margin-bottom: 2px !important;
+}
+/* The old centred-card rule made the reference, description and facts drift
+   away from each other. Reports read from one left edge again. */
+html body.admin.ep-maintenance .page-content .issue,
+html body.admin.ep-maintenance .page-content .issue p,
+html body.admin.ep-maintenance .page-content .issue small,
+html body.admin.ep-maintenance .page-content .issue b,
+html body.admin.ep-maintenance .page-content .issue strong,
+html body.admin.ep-maintenance .page-content .issue span,
+html body.admin.ep-maintenance .page-content .issue .detail-list > div {
+  text-align: left !important;
+}
+html body.admin.ep-maintenance .page-content .issue-top {
+  align-items: flex-start !important;
+  gap: 16px !important;
+}
+html body.admin.ep-maintenance .page-content .issue-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+html body.admin.ep-maintenance .page-content .issue-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  line-height: 1.25;
+}
+html body.admin.ep-maintenance .page-content .issue-title b,
+html body.admin.ep-maintenance .page-content .issue-title strong {
+  display: inline-block !important;
+  margin: 0 !important;
+  font-size: .98rem;
+  line-height: 1.25;
+}
+html body.admin.ep-maintenance .page-content .issue-title .issue-dot {
+  color: var(--muted);
+  font-weight: 700;
+}
+html body.admin.ep-maintenance .page-content .issue-title strong {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-maintenance .page-content .issue-badges {
+  flex: 0 0 auto;
+  margin-left: auto;
+  justify-content: flex-end !important;
+  align-items: center;
+  gap: 6px !important;
+}
+html body.admin.ep-maintenance .page-content .issue .sub {
+  margin-top: 4px !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list > div {
+  min-width: 0;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list small {
+  display: block;
+  margin-bottom: 2px;
+}
+/* The "mark unavailable" control is a full-width callout in the report form,
+   not a stray line under the fields. */
+html body.admin.ep-maintenance .maint-grid > aside .check {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  width: 100% !important;
+  margin-top: 8px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  background: var(--glass) !important;
+  line-height: 1.4 !important;
+  text-align: left !important;
+}
+html body.admin.ep-maintenance .maint-grid > aside .check input {
+  flex: 0 0 auto;
+  margin: 2px 0 0 !important;
+}
+html body.admin.ep-maintenance .maint-grid > aside .check span {
+  display: block;
+  min-width: 0;
+}
+@media (min-width: 961px) {
+  html body.admin.ep-maintenance .page-content > .maint-grid {
+    overflow: hidden !important;
+    align-items: stretch !important;
+    padding-right: 0 !important;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid > section {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid > aside {
+    position: static !important;
+    align-self: stretch !important;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 961px) and (max-width: 1100px) {
+  /* One column: let the whole page scroll instead of squeezing the report
+     list and the form into two tiny scroll boxes. */
+  html body.admin.ep-maintenance .page-content {
+    overflow-y: auto !important;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid {
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid > section,
+  html body.admin.ep-maintenance .page-content > .maint-grid > aside {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+@media (min-width: 1101px) {
+  html body.admin.ep-maintenance .page-content > .maint-grid {
+    grid-template-columns: minmax(0, 1.75fr) minmax(330px, .95fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-content: stretch !important;
+    width: 100% !important;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid > section,
+  html body.admin.ep-maintenance .page-content > .maint-grid > aside {
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+}
+
+/* ==========================================================================
+   Activity logs: the three totals sit centred as one balanced row, and the
+   record table keeps a quiet, readable rhythm.
+   ========================================================================== */
+html body.admin.ep-activity .activity-page > .summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  width: 100%;
+}
+html body.admin.ep-activity .activity-page > .summary-grid .summary-card {
+  position: relative;
+  overflow: hidden;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 4px !important;
+  padding: 15px 16px !important;
+  border-radius: 14px !important;
+}
+html body.admin.ep-activity .activity-page > .summary-grid .summary-card small {
+  text-align: center !important;
+  font-size: .68rem !important;
+  letter-spacing: .1em !important;
+}
+html body.admin.ep-activity .activity-page > .summary-grid .summary-card b {
+  text-align: center !important;
+  font-size: 1.75rem !important;
+  font-variant-numeric: tabular-nums;
+}
+html body.admin.ep-activity .activity-page > .summary-grid .summary-card::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  opacity: .78;
+}
+html body.admin.ep-activity .activity-page .act-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface, var(--glass-strong));
+  backdrop-filter: blur(8px);
+}
+html body.admin.ep-activity .activity-page .act-table td {
+  vertical-align: middle;
+}
+html body.admin.ep-activity .activity-page .act-table .act-time,
+html body.admin.ep-activity .activity-page .act-table .act-record {
+  text-align: center !important;
+}
+html body.admin.ep-activity .activity-page .act-table .act-user,
+html body.admin.ep-activity .activity-page .act-table .act-action,
+html body.admin.ep-activity .activity-page .act-table .act-details {
+  text-align: left !important;
+}
+html body.admin.ep-activity .activity-page .act-table .act-record {
+  color: var(--muted);
+  white-space: nowrap;
+}
+html body.admin.ep-activity .activity-page .act-table .act-details {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-activity .activity-page .act-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--glass) 60%, transparent);
+}
+@media (max-width: 720px) {
+  html body.admin.ep-activity .activity-page > .summary-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* ==========================================================================
+   Opening animation: azure glass-blue theme so the intro matches the rest of
+   the system. The jungle photo is kept but cooled to navy/azure, and the
+   plaque, progress bar, fireflies and RELAX / UNWIND / RECONNECT stones all
+   use the same blue palette as the guest portal.
+   ========================================================================== */
+html .intro,
+html:not([data-theme="dark"]) .intro {
+  background: #04101f !important;
+}
+html .intro-bg {
+  background: url('intro-jungle.jpg') center / cover no-repeat !important;
+  animation: lz-ken-blue 6s ease-out both !important;
+}
+@keyframes lz-ken-blue {
+  from { transform: scale(1.12); filter: hue-rotate(88deg) saturate(.45) brightness(.45) contrast(1.05); }
+  to   { transform: scale(1);    filter: hue-rotate(88deg) saturate(.55) brightness(.68) contrast(1.05); }
+}
+html .intro-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(72% 58% at 50% 28%, rgba(56, 165, 224, .34), transparent 70%),
+    linear-gradient(162deg, rgba(4, 20, 40, .5) 0%, rgba(5, 32, 60, .3) 45%, rgba(3, 11, 24, .82) 100%);
+  pointer-events: none;
+}
+html .intro-flies i {
+  background: #8fe0ff !important;
+  box-shadow: 0 0 12px 4px rgba(88, 194, 255, .7) !important;
+}
+html .intro-plaque {
+  border-color: rgba(110, 196, 245, .8) !important;
+  background: linear-gradient(160deg, rgba(15, 54, 90, .82), rgba(5, 22, 42, .88)) !important;
+  box-shadow: 0 0 60px rgba(64, 168, 232, .32), inset 0 0 30px rgba(0, 8, 18, .55) !important;
+}
+html .intro-plaque img {
+  filter: drop-shadow(0 4px 18px rgba(96, 190, 245, .5)) !important;
+}
+html .intro-bar {
+  background: rgba(3, 16, 32, .55) !important;
+  border-color: rgba(110, 196, 245, .55) !important;
+}
+html .intro-bar i {
+  background: linear-gradient(90deg, #1d6fa8, #37b6ff, #d6f1ff) !important;
+  box-shadow: 0 0 14px #37b6ff !important;
+}
+html .intro-stones span {
+  color: #cfe6fb !important;
+  border-color: rgba(110, 196, 245, .62) !important;
+  background: rgba(7, 30, 56, .74) !important;
+}
+@keyframes lz-stone {
+  to { opacity: 1; transform: none; color: #ffffff; box-shadow: 0 0 22px rgba(84, 186, 250, .5); }
+}
+
+/* ==========================================================================
+   Final UI pass: roomier activity rows, a tidy one-line refund form, aligned
+   date filters, and the password-reset timer / code-choice dialog.
+   ========================================================================== */
+
+/* Activity log: a little more type and vertical air without losing the six-row
+   compact view. */
+html body.admin.ep-activity .activity-page .act-table th {
+  padding: 7px 12px !important;
+  font-size: .72rem !important;
+}
+html body.admin.ep-activity .activity-page .act-table td {
+  padding: 8px 12px !important;
+  font-size: .86rem !important;
+  line-height: 1.45 !important;
+}
+html body.admin.ep-activity .activity-page .act-table .act-time {
+  font-size: .82rem !important;
+}
+
+/* Refunds: one aligned row with the action beside Verified payment, and a
+   history table that is easier to scan. */
+html body.admin.ep-payments #refunds-panel form > .row.wrap {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.15fr) auto !important;
+  align-items: end !important;
+  gap: 12px 14px !important;
+}
+html body.admin.ep-payments #refunds-panel form > .row.wrap > .field,
+html body.admin.ep-payments #refunds-panel form > .row.wrap > .field.wide {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+html body.admin.ep-payments #refunds-panel form .input,
+html body.admin.ep-payments #refunds-panel form .select,
+html body.admin.ep-payments #refunds-panel form .dp-btn {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 8px 12px !important;
+  line-height: 1.2 !important;
+}
+html body.admin.ep-payments #refunds-panel form > .row.wrap > .btn {
+  min-height: 42px !important;
+  padding: 8px 18px !important;
+  align-self: end !important;
+  white-space: nowrap !important;
+}
+html body.admin.ep-payments #refunds-panel .card-inner {
+  margin-top: 20px !important;
+}
+html body.admin.ep-payments #refunds-panel .card-inner h4 {
+  margin: 0 0 10px !important;
+  font-size: 1.02rem !important;
+}
+html body.admin.ep-payments #refunds-panel .table {
+  border-spacing: 0 6px !important;
+}
+html body.admin.ep-payments #refunds-panel .table th {
+  padding: 8px 12px !important;
+}
+html body.admin.ep-payments #refunds-panel .table td {
+  padding: 11px 12px !important;
+  font-size: .85rem !important;
+  line-height: 1.45 !important;
+}
+@media (max-width: 1180px) {
+  html body.admin.ep-payments #refunds-panel form > .row.wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html body.admin.ep-payments #refunds-panel form > .row.wrap > .field.wide {
+    grid-column: span 2 !important;
+  }
+  html body.admin.ep-payments #refunds-panel form > .row.wrap > .btn {
+    grid-column: 2 !important;
+    justify-self: end !important;
+  }
+}
+@media (max-width: 680px) {
+  html body.admin.ep-payments #refunds-panel form > .row.wrap {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html body.admin.ep-payments #refunds-panel form > .row.wrap > .field.wide,
+  html body.admin.ep-payments #refunds-panel form > .row.wrap > .btn {
+    grid-column: 1 !important;
+  }
+  html body.admin.ep-payments #refunds-panel form > .row.wrap > .btn {
+    justify-self: stretch !important;
+    width: 100% !important;
+  }
+}
+
+/* Receipts & Payment history: the Search / From / To row keeps one control
+   height so the date buttons no longer sit taller than the text fields. */
+html body.admin .page-content #payment-history form.filters {
+  align-items: end !important;
+  gap: 12px 14px !important;
+}
+html body.admin .page-content #payment-history form.filters .field,
+html body.admin .page-content #payment-history form.filters .field.wide {
+  min-width: 0 !important;
+}
+html body.admin .page-content #payment-history form.filters .input,
+html body.admin .page-content #payment-history form.filters .select,
+html body.admin .page-content #payment-history form.filters .dp-btn {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 8px 12px !important;
+  line-height: 1.2 !important;
+}
+html body.admin .page-content #payment-history form.filters > .btn {
+  min-height: 40px !important;
+  padding: 8px 20px !important;
+  align-self: end !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 720px) {
+  html body.admin .page-content #payment-history form.filters .field,
+  html body.admin .page-content #payment-history form.filters .field.wide {
+    flex: 1 1 100% !important;
+  }
+  html body.admin .page-content #payment-history form.filters > .btn {
+    width: 100% !important;
+  }
+}
+
+/* Password reset: the code lifetime reads as a quiet centred timer, and the
+   "Already have a code?" link opens a clear email / phone choice. */
+html body.auth-bg .auth-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: max-content;
+  min-width: 132px;
+  margin: 12px auto 14px;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+}
+html body.auth-bg .auth-timer-label {
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html body.auth-bg .auth-timer-clock {
+  font-size: 1.18rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+html body.auth-bg .auth-timer.is-done .auth-timer-clock {
+  color: var(--danger, #c0392b);
+}
+html body.auth-bg .auth-switch {
+  margin: -4px 0 12px;
+  text-align: center;
+}
+html body.auth-bg .auth-switch a {
+  color: var(--primary) !important;
+  font-weight: 700;
+}
+html body.auth-bg dialog.modal.auth-choice {
+  width: min(400px, calc(100vw - 32px));
+  max-width: 400px;
+  text-align: center;
+}
+html body.auth-bg dialog.modal.auth-choice h3 {
+  margin: 0 0 6px;
+}
+html body.auth-bg dialog.modal.auth-choice .muted {
+  margin: 0 0 16px;
+}
+html body.auth-bg .auth-choice-actions {
+  display: grid;
+  gap: 10px;
+}
+html body.auth-bg .auth-choice-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Auth footer: arrow-only back link on the left, code choice on the right. */
+html body.auth-bg .auth-card .auth-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+html body.auth-bg .auth-card.auth-center .auth-foot {
+  justify-content: space-between !important;
+  text-align: left !important;
+}
+html body.auth-bg .auth-card .auth-foot .auth-back {
+  order: -1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  margin: 0 !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--glass) !important;
+  box-shadow: var(--neu-raised) !important;
+  color: var(--primary) !important;
+  font-size: 1.55rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  text-decoration: none !important;
+}
+html body.auth-bg .auth-card .auth-foot .auth-back:hover {
+  background: var(--glass-strong) !important;
+  color: var(--primary-deep, var(--primary)) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html body.auth-bg .auth-card .auth-foot .auth-choice-link,
+html body.auth-bg .auth-card .auth-foot .auth-forgot {
+  order: 1 !important;
+  margin-left: auto !important;
+  white-space: nowrap !important;
+}
+
+/* Guest navigation: no outer box around Home / Stays / Track / Contact / Search. */
+html body.guest .g-nav.g-nav,
+html.home-fixed body.guest .g-nav.g-nav,
+html[data-theme="dark"] body.guest .g-nav.g-nav,
+html body.guest.guest-page-shell .g-nav.g-nav {
+  border: 0 !important;
+  border-bottom: 0 !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+html body.guest .g-nav .g-links.g-links,
+html.home-fixed body.guest .g-nav .g-links.g-links {
+  border: 0 !important;
+  background: none !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Track booking: keep the reference / contact icons inside their fields and
+   readable; expose a top-right close button on Track and Contact dialogs. */
+html body.guest dialog.track-modal .track-no-account,
+html body.guest .track-side .track-no-account,
+html body.guest .track-card .track-no-account,
+.track-no-account {
+  display: inline;
+  margin-left: .25em;
+  font-size: .68em !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--neu-muted, var(--muted)) !important;
+  vertical-align: middle !important;
+}
+html body.guest dialog.track-modal h3,
+html body.guest .track-side h2 {
+  line-height: 1.25 !important;
+}
+html body.guest dialog.track-modal .search-box,
+html body.guest .track-card .search-box,
+html body.guest .track-side .search-box,
+html body.guest .track-modal .search-box {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+html body.guest dialog.track-modal .search-box .ic,
+html body.guest .track-card .search-box .ic,
+html body.guest .track-modal .search-box .ic {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  margin: 0 !important;
+  color: var(--neu-primary, var(--primary)) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+html body.guest dialog.track-modal .search-box .input,
+html body.guest .track-card .search-box .input,
+html body.guest .track-modal .search-box .input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding-left: 12px !important;
+}
+html body.guest .track-side .ic-badge,
+html body.guest .track-card .ic-badge,
+html body.guest dialog.track-modal .ic-badge {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  display: grid !important;
+  place-items: center !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+}
+html body.guest .track-side .ic-badge .ic,
+html body.guest .track-card .ic-badge .ic,
+html body.guest dialog.track-modal .ic-badge .ic {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+}
+html body.guest dialog.track-modal .modal-x,
+html body.guest dialog.contact-modal .modal-x,
+html[data-theme="dark"] body.guest dialog.track-modal .modal-x,
+html[data-theme="dark"] body.guest dialog.contact-modal .modal-x {
+  display: grid !important;
+  place-items: center !important;
+  position: absolute !important;
+  top: 14px !important;
+  right: 14px !important;
+  left: auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 5 !important;
+}
+html body.guest dialog.track-modal .modal-x .ic,
+html body.guest dialog.contact-modal .modal-x .ic {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Forgot-password heading stays small above the email field; footer actions
+   keep arrow-left plus right-aligned label on every width. */
+html body.auth-bg .auth-card h1.forgot-title {
+  margin: 14px 0 0 !important;
+  font-size: .86rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .02em !important;
+  line-height: 1.25 !important;
+  color: var(--muted) !important;
+  text-align: left !important;
+}
+html body.auth-bg .auth-card .field.email-inside {
+  margin: 12px 0 0 !important;
+}
+html body.auth-bg .auth-card .field.email-inside .input {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  border-width: 1px !important;
+  border-radius: 10px !important;
+  font-size: .92rem !important;
+}
+html body.auth-bg .auth-timer {
+  min-width: 112px !important;
+  margin: 10px auto 12px !important;
+  padding: 5px 12px !important;
+  border-radius: 10px !important;
+}
+html body.auth-bg .auth-timer-label {
+  font-size: .58rem !important;
+  letter-spacing: .12em !important;
+}
+html body.auth-bg .auth-timer-clock {
+  font-size: 1rem !important;
+  letter-spacing: .06em !important;
+}
+html body.auth-bg .auth-card .auth-foot > a:not(.auth-back),
+html body.auth-bg .auth-card .auth-foot > .auth-resend-btn {
+  order: 1 !important;
+  margin-left: auto !important;
+  white-space: nowrap !important;
+}
+html body.auth-bg .auth-card .auth-foot > .auth-resend-btn {
+  border: 0 !important;
+  background: none !important;
+  padding: 0 !important;
+  color: var(--primary) !important;
+  font: inherit !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+/* Six-digit code field: centered, tabular, readable placeholder, and snug
+   responsive sizing inside its border. */
+html body.auth-bg .auth-card.auth-center .code-input {
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 8px 16px 8px calc(16px + .34em) !important;
+  border-radius: 11px !important;
+  border-width: 1px !important;
+  font-size: 1.28rem !important;
+  font-weight: 750 !important;
+  letter-spacing: .34em !important;
+  box-shadow: var(--neu-inset) !important;
+}
+html body.auth-bg .auth-card.auth-center .code-input::placeholder {
+  color: var(--muted) !important;
+  opacity: .58 !important;
+  font-weight: 650 !important;
+  letter-spacing: .34em !important;
+}
+@media (max-width: 480px) {
+  html body.auth-bg .auth-card h1.forgot-title {
+    margin-top: 12px !important;
+  }
+  html body.auth-bg .auth-card .auth-foot {
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+  }
+  html body.auth-bg .auth-card .auth-foot > a:not(.auth-back),
+  html body.auth-bg .auth-card .auth-foot > .auth-resend-btn {
+    margin-left: auto !important;
+    white-space: nowrap !important;
+    font-size: .86rem !important;
+  }
+  html body.auth-bg .auth-card.auth-center .code-input {
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 1.12rem !important;
+    letter-spacing: .26em !important;
+  }
+  html body.auth-bg .auth-card.auth-center .code-input::placeholder {
+    letter-spacing: .26em !important;
+  }
+  html body.auth-bg .auth-card .auth-foot .auth-back {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    font-size: 1.35rem !important;
+  }
+}
+
+/* Keep Send code separate from the email border; email itself reads left. */
+html body.auth-bg .auth-card .field.email-inside .input {
+  text-align: left !important;
+}
+html body.auth-bg .auth-card .field.email-inside .input::placeholder {
+  text-align: left !important;
+}
+html body.auth-bg .auth-card button.forgot-send,
+html body.auth-bg .auth-card .forgot-send {
+  margin-top: 12px !important;
+  margin-bottom: 0 !important;
+}
+
+/* Login footer: remember me on the left, Forgot password on the right. */
+html body.auth-bg .auth-card .auth-foot .remember-me {
+  order: -1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  margin-left: 0 !important;
+  color: var(--muted) !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  user-select: none;
+}
+html body.auth-bg .auth-card .auth-foot .remember-me-input {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--primary) !important;
+  flex: 0 0 15px !important;
+}
+
+/* Latest login layout: Remember Me / Forgot row above Login, no cramped CTA. */
+html body.auth-bg .auth-card h1 + p { display:none !important; }
+html body.auth-bg .auth-card form#loginForm { margin-top:14px !important; }
+html body.auth-bg .auth-card form#loginForm .auth-foot { margin:14px 0 16px !important; }
+html body.auth-bg .auth-card form#loginForm .btn-lg { margin-top:12px !important; }
+
+/* Latest hero + reset wording. */
+html body.guest.home-fixed #hero .hero-welcome-title.hero-welcome-title {
+  font-size: clamp(2.8rem, 6vw, 5.2rem) !important;
+  line-height: 1.08 !important;
+  font-weight: 800 !important;
+  margin: 0 auto 12px !important;
+}
+html body.guest.home-fixed #hero .hero-welcome-desc.hero-welcome-desc {
+  font-family: 'Inter', 'Lato', system-ui, sans-serif !important;
+  font-size: clamp(1rem, 1.25vw, 1.14rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  letter-spacing: .005em !important;
+  max-width: 720px !important;
+  margin: 0 auto 18px !important;
+  color: var(--neu-ink) !important;
+}
+html body.auth-bg .forgot-choice {
+  margin: 12px 0 10px !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+html body.auth-bg .forgot-choice a,
+html body.auth-bg .auth-choice-link {
+  color: var(--primary) !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  text-align: left !important;
+}
+html body.auth-bg .phone-field .input,
+html body.auth-bg .code-field .code-input,
+html body.auth-bg .auth-card.auth-center .code-input {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset) !important;
+}
+
+/* Reset-code field: no outer field box; snug border around only the six digits. */
+html body.auth-bg .auth-card.auth-center .field.code-field,
+html body.auth-bg .auth-card.auth-center .field:has(> .code-input) {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html body.auth-bg .auth-card.auth-center .code-input {
+  box-sizing: content-box !important;
+  width: calc(6ch + .34em * 5 + 24px) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 9px 14px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  letter-spacing: .34em !important;
+  text-indent: .17em !important;
+}
+
+/* New-password fields: no stacked box, just a soft neumorphic inset. */
+html body.auth-bg .auth-card.auth-center form > .field.pw-field,
+html body.auth-bg .auth-card.auth-center .field:has(> .pw) {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html body.auth-bg .auth-card.auth-center .pw {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html body.auth-bg .auth-card.auth-center .pw > .input {
+  border: 0 !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset) !important;
+  border-radius: 12px !important;
+  padding-right: 46px !important;
+}
+
+/* Verified/new-password feedback only renders on a real submission; success
+   reads light green, failure reads calm red. */
+html body.auth-bg .auth-card.auth-center .alert.alert-success {
+  border: 1px solid rgba(74, 170, 107, .45) !important;
+  background: rgba(74, 170, 107, .10) !important;
+}
+html body.auth-bg .auth-card.auth-center .alert.alert-danger,
+html body.auth-bg .auth-card.auth-center .alert.alert-error {
+  border: 1px solid rgba(190, 70, 70, .45) !important;
+  background: rgba(190, 70, 70, .10) !important;
+}
+
+/* Guest menu buttons: no outer/card box; soft glass on each link. */
+html body.guest .g-nav.g-nav .g-links.g-links,
+html body.guest .g-nav .g-links {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html body.guest .g-nav .g-links.g-links a:not(.btn),
+html[data-theme="dark"] body.guest .g-nav .g-links.g-links a:not(.btn) {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, .13) !important;
+  background-color: rgba(255, 255, 255, .13) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .g-nav .g-links.g-links a:not(.btn) {
+  background: rgba(10, 22, 40, .44) !important;
+  background-color: rgba(10, 22, 40, .44) !important;
+}
+html body.guest .g-nav .g-links.g-links a:not(.btn):hover,
+html body.guest .g-nav .g-links.g-links a.active,
+html[data-theme="dark"] body.guest .g-nav .g-links.g-links a:not(.btn):hover,
+html[data-theme="dark"] body.guest .g-nav .g-links.g-links a.active {
+  border: 0 !important;
+  background: rgba(255, 255, 255, .20) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: none !important;
+}
+
+@font-face {
+  font-family: 'Simply Boom';
+  src: local('Simply Boom'), local('SimplyBoom'), local('Smply Boom'), local('SmplyBoom');
+  font-display: swap;
+}
+html body.guest.home-fixed #hero .hero-welcome-desc.hero-welcome-desc {
+  font-family: 'Simply Boom', 'Smply Boom', 'Caveat', 'Playfair Display', serif !important;
+  font-size: clamp(1.05rem, 1.35vw, 1.2rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+}
+html body.guest.home-fixed #hero .hero-welcome-title.hero-welcome-title {
+  font-size: clamp(3.2rem, 6.8vw, 5.8rem) !important;
+}

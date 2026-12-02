@@ -1,8 +1,7 @@
 {% set summary = summary|default({}) %}
 <section class="card" id="payment-history">
   <div class="section-head no-print">
-    <div><p class="eyebrow">Financial accountability</p><h3>Payment history</h3>
-      <p class="muted small">Collections, refunds and receipts in one place. Collections are not profit.</p></div>
+    <div><p class="eyebrow">Financial accountability</p><h3>Receipts &amp; Payment history</h3></div>
   </div>
   <div class="summary-grid">
     <div class="summary-card"><small>Verified payments</small><b>{{ summary.payments|default(0) }}</b></div>
@@ -17,8 +16,8 @@
   {% if hub or show %}
   <form class="filters" method="get" action="{{ url_for('payments', tab='history') if hub else url_for('enh.payment_history', show=1) }}">{% if not hub %}<input type="hidden" name="show" value="1">{% endif %}
     <div class="field wide"><label for="pay-q">Search</label><input class="input" id="pay-q" name="q" value="{{ f.get('q','') }}" placeholder="Reference, guest or method"></div>
-    <div class="field"><label for="pay-from">From</label><input class="input" type="date" id="pay-from" name="from" value="{{ f.get('from','') }}"></div>
-    <div class="field"><label for="pay-to">To</label><input class="input" type="date" id="pay-to" name="to" value="{{ f.get('to','') }}"></div>
+    <div class="field"><label for="pay-from">From</label><input class="input" type="date" id="pay-from" name="from" value="{{ f.get('from','') }}" placeholder="mm/dd/yyyy"></div>
+    <div class="field"><label for="pay-to">To</label><input class="input" type="date" id="pay-to" name="to" value="{{ f.get('to','') }}" placeholder="mm/dd/yyyy"></div>
     <button class="btn btn-primary">Filter</button>
   </form>
   <div class="table-wrap hist-wrap"><table class="table"><thead><tr><th>Paid on</th><th>Booking</th><th>Guest</th><th>Amount</th><th>Method</th><th>Recorded by</th><th>Receipt</th></tr></thead><tbody>
