@@ -40,6 +40,21 @@
   <div class="row end mt-2"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button></div>
 </dialog>
 
+<dialog class="modal resort-photos" id="resortGallery" aria-labelledby="resortGalleryTitle">
+  <div class="gallery-head">
+    <h3 id="resortGalleryTitle">{{ site.name }} &middot; Resort photos</h3>
+    <button class="icon-btn" type="button" data-close-gallery aria-label="Close">{{ icon('x') }}</button>
+  </div>
+  {% set gallery = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) + (photos|map(attribute='filename')|list) %}
+  <div class="gallery-track">
+    {% for f in (gallery or ['']) %}{% set simg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<img src="{{ simg }}" alt="{{ site.name }} photo {{ loop.index }}" loading="lazy">{% endfor %}
+  </div>
+  {% if (gallery or [])|length > 1 %}
+  <button class="slider-nav prev" type="button" data-gallery-dir="-1" aria-label="Previous picture">&#8249;</button>
+  <button class="slider-nav next" type="button" data-gallery-dir="1" aria-label="Next picture">&#8250;</button>
+  {% endif %}
+</dialog>
+
 {% endblock %}
 {% block scripts %}<script src="{{ static_v('guest.js') }}"></script>
 <script>
@@ -53,6 +68,27 @@
       if(next<0) next=max; if(next>max) next=0;
       track.scrollLeft = next;
     });
+  });
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  var dlg = document.getElementById('resortGallery');
+  var open = document.querySelector('[data-open-slider]');
+  if (!dlg || !open) return;
+  open.addEventListener('click', function(){ if (dlg.showModal) dlg.showModal(); });
+  dlg.addEventListener('click', function(e){
+    var t = e.target;
+    if (t === dlg || (t.closest && t.closest('[data-close-gallery]'))) { dlg.close(); return; }
+    var dir = t.closest ? t.closest('[data-gallery-dir]') : null;
+    if (!dir) return;
+    var track = dlg.querySelector('.gallery-track');
+    var step = track.clientWidth, max = track.scrollWidth - track.clientWidth;
+    var next = track.scrollLeft + (parseInt(dir.getAttribute('data-gallery-dir'), 10) || 1) * step;
+    if (next < 0) next = max;
+    if (next > max) next = 0;
+    track.scrollLeft = next;
   });
 })();
 </script>{% endblock %}

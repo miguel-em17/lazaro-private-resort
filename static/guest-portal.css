@@ -136,6 +136,60 @@ html body.guest .resort-slider .slider-nav {
 html body.guest .resort-slider .slider-nav.prev { left: 16px !important; }
 html body.guest .resort-slider .slider-nav.next { right: 16px !important; }
 
+/* Home: the "Resort" button opens a gallery of the resort photos. */
+html body.guest dialog.resort-photos[open] {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html body.guest dialog.resort-photos {
+  gap: 10px !important;
+  width: min(960px, calc(100vw - 32px)) !important;
+  max-width: min(960px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 32px) !important;
+  padding: 18px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+}
+html body.guest dialog.resort-photos .gallery-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 0 12px !important;
+}
+html body.guest dialog.resort-photos .gallery-head h3 { margin: 0 !important; font-size: 1.05rem !important; }
+html body.guest dialog.resort-photos .gallery-track {
+  display: flex !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x mandatory !important;
+  scrollbar-width: none !important;
+}
+html body.guest dialog.resort-photos .gallery-track::-webkit-scrollbar { display: none !important; }
+html body.guest dialog.resort-photos .gallery-track img {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: calc(100dvh - 150px) !important;
+  object-fit: contain !important;
+  scroll-snap-align: start !important;
+  border-radius: 12px !important;
+}
+html body.guest dialog.resort-photos .slider-nav {
+  position: absolute !important;
+  top: 55% !important;
+  transform: translateY(-50%) !important;
+  z-index: 2 !important;
+  background: rgba(0, 0, 0, .45) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  width: 44px !important;
+  height: 44px !important;
+}
+html body.guest dialog.resort-photos .slider-nav.prev { left: 26px !important; }
+html body.guest dialog.resort-photos .slider-nav.next { right: 26px !important; }
+
 /* ---- Check Availability modal: larger, no filter, no helper text ---------- */
 html body.guest dialog.availability-modal {
   width: min(960px, calc(100vw - 24px)) !important;
@@ -163,6 +217,18 @@ html body.rooms-page-shell .room-filters { background: transparent !important; b
 html body.rooms-page-shell .stay {
   background-color: transparent !important;
 }
+/* Guest pages: room names are plain solid text, never the metallic gradient. */
+html body.guest .metal-blue,
+html[data-theme="dark"] body.guest .metal-blue {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal !important;
+  text-shadow: none !important;
+  filter: none !important;
+  background: none !important;
+}
+
 /* Stays page: the room name is plain solid text, never the metallic gradient. */
 html.rooms-page-shell body.guest .stay .metal-blue,
 html body.rooms-page-shell .stay .metal-blue {
@@ -182,6 +248,51 @@ html.rooms-page-shell body.guest .rooms-page {
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+/* Stays page sits on the resort photo, so card text is light in every theme. */
+html.rooms-page-shell body.guest .stay .stay-body,
+html.rooms-page-shell body.guest .stay .stay-body h3,
+html.rooms-page-shell body.guest .stay .stay-body .metal-blue,
+html.rooms-page-shell body.guest .stay .stay-body .price {
+  color: #f5f9ff !important;
+  -webkit-text-fill-color: #f5f9ff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .55) !important;
+}
+html.rooms-page-shell body.guest .stay .stay-body .price small,
+html.rooms-page-shell body.guest .stay .stay-body .muted,
+html.rooms-page-shell body.guest .stay .stay-body .small {
+  color: rgba(243, 248, 255, .9) !important;
+  -webkit-text-fill-color: rgba(243, 248, 255, .9) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .5) !important;
+}
+html.rooms-page-shell body.guest .stay .stay-body .tag,
+html.rooms-page-shell body.guest .stay .stay-body .badge {
+  background: rgba(255, 255, 255, .92) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, .75) !important;
+  color: #0b2a6b !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"].rooms-page-shell body.guest .stay .stay-body .tag,
+html[data-theme="dark"].rooms-page-shell body.guest .stay .stay-body .badge,
+html[data-theme="dark"].rooms-page-shell body.guest .stay .stay-avail .badge {
+  background: rgba(255, 255, 255, .92) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, .8) !important;
+  color: #0b2a6b !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+
+html.rooms-page-shell body.guest .stay .stay-avail .badge {
+  background: rgba(255, 255, 255, .92) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, .8) !important;
+  color: #0b2a6b !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
 }
 
 /* Stays page background = the same resort photo the home hero uses. */
