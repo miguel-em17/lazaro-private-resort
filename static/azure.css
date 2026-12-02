@@ -366,7 +366,7 @@ html .filters {
   align-items: end; gap: 12px; padding: 16px; margin: 0 0 18px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2);
 }
-html .search-box .input { padding-left: 40px; width: 100%; }
+html .search-box .input { padding-right: 40px; width: 100%; }
 html .search-box .ic { color: var(--muted); }
 html .field.has-error .input, html .field.has-error .select { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(196, 72, 94, .12); }
 html input[type="file"]::file-selector-button {

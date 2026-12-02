@@ -60,13 +60,14 @@ html body.guest .search-box { position: relative !important; }
 html body.guest .search-box .ic,
 html body.guest .search-box .ic-sm {
   position: absolute !important;
-  left: 14px !important;
+  right: 14px !important;
+  left: auto !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
   pointer-events: none !important;
   z-index: 1 !important;
 }
-html body.guest .search-box .input { padding-left: 42px !important; }
+html body.guest .search-box .input { padding-right: 42px !important; }
 html body.guest .field .input,
 html body.guest input.input { padding-left: 14px; }
 

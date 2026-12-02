@@ -2095,7 +2095,7 @@ html body.guest .rooms-page .room-search .search-box {
 html body.guest .rooms-page .room-search .input {
   width: 100% !important;
   min-height: 38px !important;
-  padding: 8px 12px 8px 40px !important;
+  padding: 8px 40px 8px 12px !important;
   background: var(--neu-base) !important;
   background-image: none !important;
   color: var(--neu-ink) !important;
@@ -2626,7 +2626,7 @@ html body.admin .page-content .res-search .search-box {
 html body.admin .page-content .res-search .input {
   width: 100% !important;
   min-height: 38px !important;
-  padding: 8px 12px 8px 40px !important;
+  padding: 8px 40px 8px 12px !important;
   background: var(--neu-base) !important;
   background-image: none !important;
   color: var(--neu-ink) !important;
@@ -3380,7 +3380,7 @@ html.rooms-page-shell body.guest .rooms-page .room-search .search-box {
 }
 html.rooms-page-shell body.guest .rooms-page .room-search .input {
   min-height: 42px !important;
-  padding: 9px 12px 9px 42px !important;
+  padding: 9px 42px 9px 12px !important;
   color: var(--rooms-text) !important;
   background: rgba(255, 255, 255, .58) !important;
   background-image: none !important;
@@ -3850,6 +3850,13 @@ html body.neu-auth :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, 
   padding: var(--space-2) var(--space-4) !important;
   gap: var(--space-2) !important;
   line-height: var(--leading-ui) !important;
+}
+/* Search fields keep a gutter so the magnifier on the right never sits on text.
+   The doubled :not() gives this enough weight to beat the spacing reset above. */
+html body.guest .search-box .input:not(#lz-spacing-skip):not(#lz-spacing-skip),
+html body.admin .search-box .input:not(#lz-spacing-skip):not(#lz-spacing-skip),
+html body.neu-auth .search-box .input:not(#lz-spacing-skip):not(#lz-spacing-skip) {
+  padding-right: 42px !important;
 }
 html body :is(.btn-sm, .chip, .badge, .tag, .pill, .hist-tab, .nf-tabs a):not(#lz-spacing-skip),
 html body.guest :is(.btn-sm, .chip, .badge, .tag, .pill, .hist-tab, .nf-tabs a):not(#lz-spacing-skip),
@@ -4550,11 +4557,12 @@ html[data-theme="dark"] body.admin .topbar .an-title h1 {
    top of the placeholder. */
 html body.admin .page-content .res-search .search-box { position: relative !important; }
 html body.admin #main .res-search .search-box .input {
-  padding: 8px 14px 8px 42px !important;
+  padding: 8px 42px 8px 14px !important;
 }
 html body.admin #main .res-search .search-box .ic {
   position: absolute !important;
-  left: 14px !important;
+  right: 14px !important;
+  left: auto !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
   width: 17px !important;

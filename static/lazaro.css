@@ -152,8 +152,8 @@ html .check input { accent-color: var(--mint-2); }
 html .filters { align-items: end; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; margin: 4px 0 20px; background: rgba(220, 190, 107, .045); }
 html .filters .field.wide { flex: 2 1 280px; }
 .filter-actions { display: flex; gap: 10px; align-items: center; }
-.search-box { position: relative; } .search-box .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; height: 18px; pointer-events: none; }
-.search-box .input { padding-left: 42px; width: 100%; }
+.search-box { position: relative; } .search-box .ic { position: absolute; right: 14px; left: auto; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; height: 18px; pointer-events: none; }
+.search-box .input { padding-right: 42px; width: 100%; }
 
 /* ---------- 8. badges / pills / alerts ---------- */
 html .badge { border-radius: 999px; padding: 4px 12px; font-size: .74rem; font-weight: 700; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
