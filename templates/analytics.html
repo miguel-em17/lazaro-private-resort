@@ -1,5 +1,11 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon %}
 {% block title %}Analytics{% endblock %}{% block crumb %}Analytics{% endblock %}
+{% block topbar_head %}
+<div class="an-title">
+  <span class="an-title-ic" aria-hidden="true">{{ icon('chart') }}</span>
+  <div><h1>Analytics</h1></div>
+</div>
+{% endblock %}
 {% block content %}
 <div class="analytics-page" data-show-money="{{ '1' if show_money else '0' }}">
 <div class="page-head compact analytics-head headless">
@@ -27,7 +33,7 @@
     {% if not metrics.total %}<p class="note mt-1">No reservation requests in this period yet. The graph fills in as guests book.</p>{% endif %}
   </section>
   <section class="card neu-status-card" aria-labelledby="donutTitle">
-    <div class="card-head"><div><p class="eyebrow">Reservation status</p><h3 id="donutTitle">Status distribution</h3><p>Pending, confirmed, rejected, cancelled, checked-in and completed</p></div></div>
+    <div class="card-head"><div><p class="eyebrow">Reservation status</p><h3 id="donutTitle">Status distribution</h3><p>Pending, confirmed, rejected, cancelled, checked-in and completed — click a status to see who booked</p></div></div>
     <div class="donut-wrap neu-donut-wrap">
       <div class="neu-donut-plate">
         <div class="neu-donut-groove">
@@ -44,58 +50,177 @@
   <button class="analytics-tile" type="button" data-analytics-view="occ" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
     <span class="tile-head"><span class="tile-ic">{{ icon('chart','ic-sm') }}</span><span class="tile-name">Occupancy</span></span>
     <span class="tile-mini" id="miniOcc" aria-hidden="true"></span>
+    <span class="tile-foot"><span class="tile-cap">{% if insights.busiest_month %}Peak in {{ insights.busiest_month.label }}{% else %}No occupancy data yet{% endif %}</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
   {% if show_money %}
   <button class="analytics-tile" type="button" data-analytics-view="pay" aria-haspopup="dialog" aria-controls="analyticsDetailDialog"
           data-collected="{{ '%.2f'|format(metrics.collected) }}" data-outstanding="{{ '%.2f'|format(metrics.outstanding) }}">
     <span class="tile-head"><span class="tile-ic">{{ icon('wallet','ic-sm') }}</span><span class="tile-name">Revenue &amp; Payment</span></span>
     <span class="tile-mini" id="miniPay" aria-hidden="true"></span>
+    <span class="tile-foot"><span class="tile-cap">{% if metrics.collected %}Collected {{ metrics.collected|peso }}{% else %}No payments recorded yet{% endif %}</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
   <button class="analytics-tile" type="button" data-analytics-view="meth" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
     <span class="tile-head"><span class="tile-ic">{{ icon('shield','ic-sm') }}</span><span class="tile-name">Payment Method</span></span>
     <span class="tile-mini" id="miniMeth" aria-hidden="true"></span>
+    <span class="tile-foot"><span class="tile-cap">Breakdown by method</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
   {% endif %}
   <button class="analytics-tile" type="button" data-analytics-view="perf" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
     <span class="tile-head"><span class="tile-ic">{{ icon('home','ic-sm') }}</span><span class="tile-name">Accommodation</span></span>
     <span class="tile-mini" id="miniPerf" aria-hidden="true"></span>
+    <span class="tile-foot"><span class="tile-cap">Bookings per room type</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
 </div>
 
+<dialog class="modal an-status-dialog" id="statusDialog" aria-labelledby="statusDialogTitle">
+  <div class="an-status-head">
+    <div><p class="eyebrow">Reservation status</p><h3 id="statusDialogTitle">Pending</h3></div>
+    <button class="an-detail-close" type="button" data-status-close aria-label="Close">{{ icon('x','ic-sm') }}</button>
+  </div>
+  <p class="an-status-sub" id="statusDialogSub"></p>
+  <div class="an-status-list" id="statusDialogBody"></div>
+</dialog>
+
+{% set occ_peak = namespace(idx=-1, best=0, live=0) %}
+{% for v in chart.occupancy %}
+  {% if v > occ_peak.best %}{% set occ_peak.best = v %}{% set occ_peak.idx = loop.index0 %}{% endif %}
+  {% if v > 0 %}{% set occ_peak.live = occ_peak.live + 1 %}{% endif %}
+{% endfor %}
+{% if show_money %}
+{% set pay_peak = namespace(idx=-1, best=0, live=0) %}
+{% for v in chart.payments %}
+  {% if v > pay_peak.best %}{% set pay_peak.best = v %}{% set pay_peak.idx = loop.index0 %}{% endif %}
+  {% if v > 0 %}{% set pay_peak.live = pay_peak.live + 1 %}{% endif %}
+{% endfor %}
+{% set meth_sum = namespace(v=0) %}
+{% for m in chart.methods %}{% set meth_sum.v = meth_sum.v + m.value %}{% endfor %}
+{% set due = metrics.collected + metrics.outstanding %}
+{% set done = (100 * metrics.collected / due) if due else 0 %}
+{% endif %}
+
 <dialog class="modal analytics-detail" id="analyticsDetailDialog" aria-labelledby="analyticsDetailTitle">
-  <div class="row between wrap start analytics-detail-head">
-    <div><p class="eyebrow">Detailed view</p><h3 id="analyticsDetailTitle">Occupancy</h3></div>
-    <button class="btn btn-ghost" type="button" data-analytics-close>Close</button>
+  <div class="an-detail-head">
+    <div class="an-detail-title">
+      <p class="eyebrow">Detailed view</p>
+      <h3 id="analyticsDetailTitle">Occupancy</h3>
+    </div>
+    <button class="an-detail-close" type="button" data-analytics-close aria-label="Close">{{ icon('x','ic-sm') }}</button>
   </div>
   <div class="analytics-detail-body">
     <section class="analytics-detail-panel" data-analytics-panel="occ" hidden>
-      <div class="card-head"><div><p class="eyebrow">Occupancy</p><h3>Monthly occupancy rate</h3><p>Overnight room-nights occupied by confirmed, in-house and completed stays; day-use bookings are excluded</p></div>
-        <div class="occ-badge"><b>{{ metrics.occupancy['pct']|round(1) if metrics.occupancy else '—' }}{% if metrics.occupancy %}%{% endif %}</b><small>{{ metrics.occupancy['nights'] if metrics.occupancy else 0 }} room-nights</small></div>
-        <div class="chart-legend"><span><i style="background:var(--c-checked-in)"></i>Occupancy (%)</span></div>
+      <div class="an-panel">
+        <div class="an-panel-head">
+          <div class="an-panel-intro">
+            <p class="eyebrow">Occupancy</p>
+            <h4>Monthly occupancy rate</h4>
+            <p>Overnight room-nights occupied by confirmed, in-house and completed stays; day-use bookings are excluded</p>
+          </div>
+          <div class="an-stat">
+            <b>{% if metrics.occupancy %}{{ metrics.occupancy['pct']|round(1) }}%{% else %}—{% endif %}</b>
+            <small>{{ metrics.occupancy['nights'] if metrics.occupancy else 0 }} room-night{% if not metrics.occupancy or metrics.occupancy['nights'] != 1 %}s{% endif %}</small>
+          </div>
+        </div>
+        <div class="an-meta">
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-blue">{{ icon('home','ic-sm') }}</span><div><b>{{ metrics.occupancy['nights'] if metrics.occupancy else 0 }}</b><small>Room-nights</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-gold">{{ icon('calendar','ic-sm') }}</span><div><b>{{ chart.months[occ_peak.idx] if occ_peak.idx >= 0 else '—' }}</b><small>Peak month</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-green">{{ icon('chart','ic-sm') }}</span><div><b>{{ occ_peak.live }} of {{ chart.months|length }}</b><small>Months with stays</small></div></div>
+        </div>
+        <div class="an-chart-label"><i style="background: var(--an-occ)"></i>Occupancy (%)</div>
+        <div class="chart-box" id="occChart"></div>
       </div>
-      <div class="chart-box" id="occChart"></div>
     </section>
+
     {% if show_money %}
     <section class="analytics-detail-panel" data-analytics-panel="pay" hidden>
-      <div class="card-head"><div><p class="eyebrow">Revenue &amp; payment</p><h3>Monthly payment trends</h3><p>Verified collections by payment date</p></div><div class="chart-legend"><span><i style="background:var(--gold)"></i>Collections (₱)</span></div></div>
-      <p class="detail-sub">Verified collections {{ metrics.collected|peso }} · Outstanding balance {{ metrics.outstanding|peso }}</p>
-      <div class="chart-box" id="payChart"></div>
+      <div class="an-panel">
+        <div class="an-panel-head">
+          <div class="an-panel-intro">
+            <p class="eyebrow">Revenue &amp; payment</p>
+            <h4>Monthly payment trends</h4>
+            <p>Verified collections by payment date</p>
+          </div>
+          <div class="an-stat"><b>{{ metrics.collected|peso }}</b><small>Verified collections</small></div>
+        </div>
+        <div class="an-meta">
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-gold">{{ icon('calendar','ic-sm') }}</span><div><b>{{ pay_peak.live }} of {{ chart.months|length }}</b><small>Months with payments</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-green">{{ icon('check','ic-sm') }}</span><div><b>{{ metrics.outstanding|peso }}</b><small>Outstanding balance</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-plum">{{ icon('chart','ic-sm') }}</span><div><b>{{ chart.months[pay_peak.idx] if pay_peak.idx >= 0 else '—' }}</b><small>Peak month</small></div></div>
+        </div>
+        <div class="an-progress">
+          <div class="an-progress-head"><span>Collection progress</span><b>{{ done|round|int }}% collected</b></div>
+          <div class="an-progress-bar">
+            <i style="width: {{ done|round(1) }}%"></i>
+            <span class="an-bar-col"><b>{{ metrics.collected|peso }}</b><small>collected</small></span>
+            <span class="an-bar-out"><b>{{ metrics.outstanding|peso }}</b><small>outstanding</small></span>
+          </div>
+        </div>
+        <div class="an-chart-label"><i style="background: var(--an-pay)"></i>Collections (₱)</div>
+        <div class="chart-box" id="payChart"></div>
+      </div>
     </section>
+
     <section class="analytics-detail-panel" data-analytics-panel="meth" hidden>
-      <div class="card-head"><div><p class="eyebrow">Payment methods</p><h3>Method distribution</h3><p>Share of verified collections</p></div><div class="chart-legend"><span>Amounts in ₱ · share of verified collections</span></div></div>
-      <div class="donut-wrap"><div class="chart-box" id="methChart" style="min-height:200px"></div><div class="legend-list" id="methLegend"></div></div>
+      <div class="an-panel">
+        <div class="an-panel-head">
+          <div class="an-panel-intro">
+            <p class="eyebrow">Payment methods</p>
+            <h4>Method distribution</h4>
+            <p>Share of verified collections</p>
+          </div>
+          <div class="an-stat">
+            <b>{% if chart.methods and meth_sum.v %}{{ (100 * chart.methods[0].value / meth_sum.v)|round|int }}%{% else %}—{% endif %}</b>
+            <small>paid in {{ chart.methods[0].label if chart.methods else '—' }}</small>
+          </div>
+        </div>
+        <div class="an-meta">
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-gold">{{ icon('wallet','ic-sm') }}</span><div><b>{{ chart.methods[0].label if chart.methods else '—' }}</b><small>Top method</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-plum">{{ icon('wallet','ic-sm') }}</span><div><b>{{ chart.methods|length }}</b><small>Method{{ '' if chart.methods|length == 1 else 's' }} used</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-green">{{ icon('check','ic-sm') }}</span><div><b>{{ metrics.collected|peso }}</b><small>Verified collections</small></div></div>
+        </div>
+        <div class="an-method">
+          <div class="an-method-dial"><div class="chart-box" id="methChart"></div></div>
+          <div class="an-method-list">
+            {% for m in chart.methods %}
+            {% set mp = (100 * m.value / meth_sum.v) if meth_sum.v else 0 %}
+            <div class="an-method-row">
+              <div class="an-method-top"><span class="an-dot"></span><b>{{ m.label }}</b><span class="an-amt">{{ m.value|peso }}</span><span class="an-pct">{{ '%g'|format(mp|round(1)) }}%</span></div>
+              <div class="an-track"><i style="width: {{ mp|round(1) }}%"></i></div>
+            </div>
+            {% else %}
+            <p class="an-empty">No verified payments in this period.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
     </section>
     {% endif %}
+
     <section class="analytics-detail-panel analytics-perf" data-analytics-panel="perf" hidden>
-      <div class="card-head"><div><p class="eyebrow">Accommodation performance</p><h3>Most reserved rooms &amp; cottages</h3><p>Reservation requests created in this period, with each accommodation&rsquo;s share of all bookings</p></div></div>
-      <div class="perf-list" id="perfList">
-        {% for p in perf %}
-        <div class="perf-row" style="--i:{{ loop.index0 }}">
-          <div class="perf-name"><span class="rank">#{{ loop.index }}</span><div><b>{{ p.name }}</b><small>{{ p.kind }}</small></div></div>
-          <div class="perf-bar" role="img" aria-label="{{ p.name }}: {{ p.count }} reservations, {{ p.pct }}%"><i data-w="{{ p.pct }}"></i></div>
-          <div class="perf-num"><b data-count="{{ p.count }}">{{ p.count }}</b><small>{{ p.pct }}% · {{ p.booked }} booked{% if show_money %} · {{ p.value|peso }}{% endif %}</small></div>
+      <div class="an-panel">
+        <div class="an-panel-head">
+          <div class="an-panel-intro">
+            <p class="eyebrow">Accommodation performance</p>
+            <h4>Most reserved rooms &amp; cottages</h4>
+            <p>Reservation requests created in this period, with each accommodation&rsquo;s share of all bookings</p>
+          </div>
+          <div class="an-stat"><b>{{ metrics.total }}</b><small>reservation request{{ '' if metrics.total == 1 else 's' }}</small></div>
         </div>
-        {% else %}<div class="empty">No accommodations yet. Add rooms and cottages under Rooms &amp; Cottages.</div>{% endfor %}
+        <div class="an-meta">
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-gold">{{ icon('home','ic-sm') }}</span><div><b>{{ insights.top_room.name if insights.top_room else '—' }}</b><small>Most reserved</small></div></div>
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-green">{{ icon('check','ic-sm') }}</span><div><b>{{ insights.top_room.booked if insights.top_room else 0 }}</b><small>Booked</small></div></div>
+          {% if show_money %}
+          <div class="an-meta-card"><span class="an-meta-ic an-ic-plum">{{ icon('wallet','ic-sm') }}</span><div><b>{{ (insights.top_room.value|peso) if insights.top_room else '₱0.00' }}</b><small>Verified revenue</small></div></div>
+          {% endif %}
+        </div>
+        <div class="perf-list" id="perfList">
+          {% for p in perf %}
+          <div class="perf-row" style="--i:{{ loop.index0 }}">
+            <div class="perf-name"><span class="rank">#{{ loop.index }}</span><div><b>{{ p.name }}</b><small>{{ p.kind }}</small></div></div>
+            <div class="perf-bar" role="img" aria-label="{{ p.name }}: {{ p.count }} reservations, {{ p.pct }}%"><i data-w="{{ p.pct }}"></i></div>
+            <div class="perf-num"><b data-count="{{ p.count }}">{{ p.count }}</b><small>{{ p.pct }}% · {{ p.booked }} booked{% if show_money %} · {{ p.value|peso }}{% endif %}</small></div>
+          </div>
+          {% else %}<div class="empty">No accommodations yet. Add rooms and cottages under Rooms &amp; Cottages.</div>{% endfor %}
+        </div>
       </div>
     </section>
   </div>

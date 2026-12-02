@@ -11,6 +11,11 @@
     if (parent) parent.appendChild(n); return n;
   }
   function peso(v) { return '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function niceMax(v) {
     var raw = Math.max(v, 4) / 4, step;
     if (raw <= 10) step = Math.ceil(raw);
@@ -72,12 +77,13 @@
       d += ' C' + (p1[0] + (p[0] - p0[0]) / 6) + ',' + c1y + ' ' + (p[0] - (p3[0] - p1[0]) / 6) + ',' + c2y + ' ' + p[0] + ',' + p[1];
     });
     if (n > 1) {
-      el('path', { d: d + ' L' + pts[n - 1][0] + ',' + (m.t + ih) + ' L' + pts[0][0] + ',' + (m.t + ih) + ' Z', fill: 'url(#' + id + ')', 'class': 'ln-area' }, svg);
+      if (!o.noFill) el('path', { d: d + ' L' + pts[n - 1][0] + ',' + (m.t + ih) + ' L' + pts[0][0] + ',' + (m.t + ih) + ' Z', fill: 'url(#' + id + ')', 'class': 'ln-area' }, svg);
       el('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round', pathLength: 1, 'class': 'ln-line', style: 'filter:drop-shadow(0 0 6px ' + color + ')' }, svg);
     }
+    var dotColor = o.point || color;
     var tip = tipFor(box), cross = el('line', { y1: m.t, y2: m.t + ih, stroke: color, 'stroke-opacity': 0, 'stroke-dasharray': '3 4' }, svg);
     pts.forEach(function (p, i) {
-      var c = el('circle', { cx: p[0], cy: p[1], r: 4.5, fill: css('--glass-strong') || '#fff', stroke: color, 'stroke-width': 2.5, 'class': 'ln-dot', style: 'animation-delay:' + (0.5 + i * 0.045) + 's' }, svg);
+      var c = el('circle', { cx: p[0], cy: p[1], r: 4.5, fill: dotColor, stroke: color, 'stroke-width': 2.5, 'class': 'ln-dot', style: 'animation-delay:' + (0.5 + i * 0.045) + 's' }, svg);
       var hit = el('rect', { x: p[0] - Math.max(iw / (n * 2), 12), y: m.t, width: Math.max(iw / n, 24), height: ih, fill: 'transparent' }, svg);
       hit.addEventListener('mouseenter', function () {
         c.setAttribute('r', 7); cross.setAttribute('x1', p[0]); cross.setAttribute('x2', p[0]); cross.setAttribute('stroke-opacity', .5);
@@ -113,7 +119,40 @@
       '<b class="neu-count">' + shown + '</b>';
     row.addEventListener('mouseenter', onHover);
     row.addEventListener('mouseleave', onLeave);
+    if (o.onPick) {
+      row.classList.add('is-pickable');
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+      row.setAttribute('aria-label', it.label + ' (' + shown + ') - view reservations');
+      row.addEventListener('click', function () { o.onPick(it.label); });
+      row.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onPick(it.label); }
+      });
+    }
     return row;
+  }
+
+  /* ---------- status popup: who booked, when and for how much ---------- */
+  function statusDialog(d, label) {
+    var dlg = document.getElementById('statusDialog');
+    if (!dlg) return;
+    var rows = (d.bookings || []).filter(function (b) { return b.label === label; });
+    var title = document.getElementById('statusDialogTitle'), sub = document.getElementById('statusDialogSub'), body = document.getElementById('statusDialogBody');
+    if (title) title.textContent = label;
+    if (sub) sub.textContent = rows.length
+      ? rows.length + ' reservation' + (rows.length === 1 ? '' : 's') + ' with this status'
+      : 'No reservations with this status in the selected period.';
+    if (body) {
+      body.innerHTML = rows.length ? rows.map(function (b) {
+        return '<div class="an-status-row">' +
+          '<span class="an-status-who"><b>' + esc(b.guest) + '</b><small>' + esc(b.phone || b.email || '—') + '</small></span>' +
+          '<span class="an-status-meta"><b>' + esc(b.reference) + '</b><small>' + esc(b.accommodation) + ' · ' + esc(b.dates) + '</small></span>' +
+          '<span class="an-status-amt"><b>' + esc(b.amount_label) + '</b><small>' + esc(b.status) + '</small></span>' +
+        '</div>';
+      }).join('') : '<p class="an-empty">Nothing to show for this status.</p>';
+    }
+    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute('open', '');
   }
 
   function centerTarget(total, o) {
@@ -209,26 +248,41 @@
     if (!list.length) { miniEmpty(box); return; }
     var W = 160, H = 44, gap = 4, color = css(o.color || '--primary');
     var hasData = list.some(function (v) { return v > 0; });
-    var max = Math.max.apply(null, list) || 1, bw = (W - gap * (list.length - 1)) / list.length;
     var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, box);
+    if (!hasData) {
+      // Nothing recorded yet: a quiet dashed baseline instead of empty bars.
+      [8, 62, 116].forEach(function (x) {
+        el('line', { x1: x, x2: x + 34, y1: H / 2, y2: H / 2, stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': '7 7', opacity: .7 }, svg);
+      });
+      return;
+    }
+    var max = Math.max.apply(null, list) || 1, bw = (W - gap * (list.length - 1)) / list.length;
     list.forEach(function (v, i) {
       var h = hasData ? Math.max((v / max) * (H - 4), 2) : 2;
-      el('rect', { x: i * (bw + gap), y: H - h, width: Math.max(bw, 2), height: h, rx: 2, fill: color, opacity: hasData ? .88 : .35 }, svg);
+      el('rect', { x: i * (bw + gap), y: H - h, width: Math.max(bw, 2), height: h, rx: 3, fill: color, opacity: .88 }, svg);
     });
   }
   function drawMinis(d) {
     d = d || {};
     var methods = (d.methods || []).map(function (m) { return m.value; });
     var perf = (d.perf || []).map(function (p) { return p.count; });
-    miniLine(document.getElementById('miniOcc'), d.occupancy || [0], { color: '--c-checked-in' });
-    miniBars(document.getElementById('miniPay'), d.payments || [0], { color: '--gold' });
-    miniBars(document.getElementById('miniMeth'), methods.length ? methods : [0], { color: '--primary' });
-    miniBars(document.getElementById('miniPerf'), perf.length ? perf : [0], { color: '--blue-soft' });
+    miniBars(document.getElementById('miniOcc'), d.occupancy || [0], { color: '--an-occ' });
+    miniBars(document.getElementById('miniPay'), d.payments || [0], { color: '--an-pay' });
+    miniBars(document.getElementById('miniMeth'), methods.length ? methods : [0], { color: '--an-meth' });
+    miniBars(document.getElementById('miniPerf'), perf.length ? perf : [0], { color: '--an-perf' });
   }
 
   /* ---------- Chart.js layer. Falls back to the SVG charts above if it cannot load. ---------- */
   var cj = {};
   function cjKill() { for (var k in cj) { try { cj[k].destroy(); } catch (e) {} } cj = {}; }
+  /* Only rebuild the charts we are about to repaint: wiping every chart would
+     also blank the trend graph and the status dial while a detail view opens. */
+  function cjKillBoxes(boxes) {
+    Object.keys(boxes || {}).forEach(function (k) {
+      var box = boxes[k];
+      if (box && box.id && cj[box.id]) { try { cj[box.id].destroy(); } catch (e) {} delete cj[box.id]; }
+    });
+  }
   function cjCanvas(box) { box.innerHTML = ''; box.classList.add('cj-box'); var c = document.createElement('canvas'); box.appendChild(c); return c; }
   function grad(ctx, color, a) {
     var g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, color + a); g.addColorStop(1, color + '00'); return g;
@@ -238,7 +292,7 @@
     var text = css('--muted'), grid = css('--line');
     return {
       responsive: true, maintainAspectRatio: false,
-      animation: reduce ? false : { duration: 1400, easing: 'easeOutQuart' },
+      animation: (reduce || document.hidden) ? false : { duration: 1400, easing: 'easeOutQuart' },
       interaction: { mode: 'index', intersect: false },
       plugins: { legend: { display: false },
         tooltip: { backgroundColor: 'rgba(8,26,16,.94)', borderColor: 'rgba(212,175,55,.55)', borderWidth: 1, titleColor: '#f3d98a', bodyColor: '#f4f7f1', padding: 12, cornerRadius: 12, displayColors: false,
@@ -250,8 +304,8 @@
   function cjLine(box, labels, values, color, o) {
     o = o || {}; var cv = cjCanvas(box), ctx = cv.getContext('2d'), opt = cjBase(o.money, o.suffix);
     if (o.suffix) opt.scales.y.suggestedMax = 100;
-    cj[box.id] = new Chart(ctx, { type: 'line', data: { labels: labels, datasets: [{ data: values, borderColor: color, backgroundColor: grad(ctx, color, '66'), fill: true, tension: .42, borderWidth: 3,
-      pointRadius: 4, pointHoverRadius: 8, pointBackgroundColor: css('--glass-strong') || '#0b1f14', pointBorderColor: color, pointBorderWidth: 2.5 }] }, options: opt });
+    cj[box.id] = new Chart(ctx, { type: 'line', data: { labels: labels, datasets: [{ data: values, borderColor: color, backgroundColor: o.noFill ? 'transparent' : grad(ctx, color, '66'), fill: !o.noFill, tension: .42, borderWidth: 3,
+      pointRadius: 4.5, pointHoverRadius: 8, pointBackgroundColor: o.point || css('--glass-strong') || '#0b1f14', pointBorderColor: color, pointBorderWidth: 2.5 }] }, options: opt });
   }
   function cjBar(box, labels, values, color, o) {
     o = o || {}; var cv = cjCanvas(box), ctx = cv.getContext('2d'), opt = cjBase(o.money);
@@ -266,17 +320,18 @@
       return;
     }
     var c = ch.ctx, ar = ch.chartArea, cx = (ar.left + ar.right) / 2, cy = (ar.top + ar.bottom) / 2;
-    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 17 : 30) + 'px "Playfair Display", Georgia, serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
-    c.fillStyle = css('--muted'); c.font = '12px Inter, system-ui, sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
+    c.save(); c.textAlign = 'center'; c.fillStyle = css('--text'); c.font = '700 ' + (o.money ? 22 : 30) + 'px Fraunces, serif'; c.fillText(o.text, cx, cy + (o.money ? 2 : 6));
+    c.fillStyle = css('--muted'); c.font = '12px Figtree, "DM Sans", sans-serif'; c.fillText(o.sub, cx, cy + 24); c.restore(); } };
   function cjDonut(box, legend, items, o) {
     o = o || {}; var total = items.reduce(function (a, b) { return a + b.value; }, 0), cv = cjCanvas(box);
     var colors = items.map(function (it, i) { return css(STATUS_COLOR[it.label] || PALETTE[i % PALETTE.length]); });
-    var animate = !reduce && o.animate !== false;
+    var animate = !reduce && !document.hidden && o.animate !== false;
     if (o.centerTarget) box.classList.add('neu-donut-canvas');
     cj[box.id] = new Chart(cv.getContext('2d'), { type: 'doughnut', plugins: [cjCenter],
       data: { labels: items.map(function (i) { return i.label; }), datasets: [{ data: items.map(function (i) { return i.value; }), backgroundColor: colors,
         borderColor: 'rgba(0,0,0,0)', borderWidth: 0, borderRadius: 12, spacing: 6, hoverOffset: 8 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: animate ? { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' } : false,
+      options: { responsive: true, maintainAspectRatio: false, cutout: o.cutout || '68%', animation: animate ? { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' } : false,
+        onClick: function (evt, els) { if (o.onPick && els && els.length) o.onPick(items[els[0].index].label); },
         plugins: { legend: { display: false }, cjCenter: { text: o.money ? peso(total).replace(/\.\d+$/, '') : String(total), sub: total ? (o.center || 'reservations') : 'No data yet', money: o.money, centerTarget: o.centerTarget || null },
           tooltip: { backgroundColor: 'rgba(8,26,16,.94)', borderColor: 'rgba(212,175,55,.55)', borderWidth: 1, titleColor: '#f3d98a', bodyColor: '#f4f7f1', padding: 12, cornerRadius: 12,
             callbacks: { label: function (c) { var v = c.parsed; return ' ' + (o.money ? peso(v) : v); } } } } } });
@@ -299,33 +354,34 @@
     var statusOpts = {
       aria: 'Reservation status doughnut chart',
       animate: animate,
-      centerTarget: document.getElementById('donutTotal')
+      centerTarget: document.getElementById('donutTotal'),
+      onPick: function (label) { statusDialog(d, label); }
     };
     if (window.Chart) {
       try {
-        cjKill();
-        if (boxes.line) cjLine(boxes.line, d.months, d.counts, hex('--blue-soft'));
+        cjKillBoxes(boxes);
+        if (boxes.line) cjLine(boxes.line, d.months, d.counts, hex('--an-line') || hex('--blue-soft'), { point: hex('--an-dot'), noFill: true });
         if (boxes.donut) cjDonut(boxes.donut, boxes.legend, d.status, statusOpts);
         return true;
-      } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in charts', err); cjKill(); }
+      } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in charts', err); cjKillBoxes(boxes); }
     }
     [boxes.line, boxes.donut].forEach(clearGraph);
-    if (boxes.line) lineChart(boxes.line, d.months, d.counts, { color: '--blue-soft', aria: 'Monthly reservations line graph' });
+    if (boxes.line) lineChart(boxes.line, d.months, d.counts, { color: '--an-line', point: css('--an-dot'), noFill: true, aria: 'Monthly reservations line graph' });
     if (boxes.donut) donut(boxes.donut, boxes.legend, d.status, statusOpts);
     return false;
   }
   function paintDetail(d, boxes) {
     if (window.Chart) {
       try {
-        cjKill();
-        if (boxes.occ && d.occupancy) cjLine(boxes.occ, d.months, d.occupancy, hex('--c-checked-in'), { suffix: '%' });
+        cjKillBoxes(boxes);
+        if (boxes.occ && d.occupancy) cjLine(boxes.occ, d.months, d.occupancy, hex('--an-occ'), { suffix: '%' });
         if (boxes.pay && d.payments) cjBar(boxes.pay, d.months, d.payments, hex('--gold'), { money: true });
-        if (boxes.meth && d.methods) cjDonut(boxes.meth, boxes.methLegend, d.methods, { money: true, center: 'collected' });
+        if (boxes.meth && d.methods) cjDonut(boxes.meth, boxes.methLegend, d.methods, { money: true, center: 'collected', cutout: '76%' });
         return true;
-      } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in detail charts', err); cjKill(); }
+      } catch (err) { if (window.console) console.warn('Chart.js failed, using built-in detail charts', err); cjKillBoxes(boxes); }
     }
     [boxes.occ, boxes.pay, boxes.meth].forEach(clearGraph);
-    if (boxes.occ && d.occupancy) lineChart(boxes.occ, d.months, d.occupancy, { color: '--c-checked-in', suffix: '%', aria: 'Monthly occupancy line graph' });
+    if (boxes.occ && d.occupancy) lineChart(boxes.occ, d.months, d.occupancy, { color: '--an-occ', aria: 'Monthly occupancy line graph' });
     if (boxes.pay && d.payments) lineChart(boxes.pay, d.months, d.payments, { money: true, color: '--gold', aria: 'Monthly verified collections line graph' });
     if (boxes.meth && d.methods) donut(boxes.meth, boxes.methLegend, d.methods, { money: true, center: 'collected', aria: 'Payment method doughnut chart' });
     return false;
@@ -403,7 +459,7 @@
       if (title) title.textContent = titles[view] || 'Details';
       if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
       else dialog.setAttribute('open', '');
-      requestAnimationFrame(redrawDetail);
+      redrawDetail();
     }
     document.querySelectorAll('[data-analytics-view]').forEach(function (tile) {
       tile.addEventListener('click', function () { openDetail(tile.getAttribute('data-analytics-view')); });
@@ -411,7 +467,15 @@
     if (dialog) {
       var closeBtn = dialog.querySelector('[data-analytics-close]');
       if (closeBtn) closeBtn.addEventListener('click', closeDetail);
-      dialog.addEventListener('close', function () { activeView = null; cjKill(); });
+      dialog.addEventListener('close', function () { activeView = null; cjKillBoxes({ occ: occBox, pay: payBox, meth: methBox }); });
+    }
+    var statusDlg = document.getElementById('statusDialog');
+    if (statusDlg) {
+      var statusClose = statusDlg.querySelector('[data-status-close]');
+      if (statusClose) statusClose.addEventListener('click', function () {
+        if (typeof statusDlg.close === 'function') statusDlg.close();
+        else statusDlg.removeAttribute('open');
+      });
     }
 
     var t;

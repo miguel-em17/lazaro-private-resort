@@ -808,8 +808,7 @@ font_texts = [(ROOT / 'templates' / name).read_text(encoding='utf-8') for name i
 font_css = {name: (ROOT / 'static' / name).read_text(encoding='utf-8') for name in
             ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'refine.css', 'azure.css', 'glass-blue.css')}
 charts_js = (ROOT / 'static' / 'charts.js').read_text(encoding='utf-8')
-old_families = ('DM Sans', 'Montserrat', 'Cormorant Garamond', 'Fraunces', 'Figtree',
-                'Great Vibes', 'Enchanted Land')
+old_families = ('Montserrat', 'Cormorant Garamond', 'Great Vibes', 'Enchanted Land')
 check('Website and system share the Inter + Playfair Display font pair',
       all(font_pair_url in text for text in font_texts) and
       not any(old in text for text in font_texts for old in old_families) and
@@ -817,6 +816,11 @@ check('Website and system share the Inter + Playfair Display font pair',
       all('--font-display:' not in css or "'Playfair Display'" in css for css in font_css.values()) and
       not any(old in css for css in font_css.values() for old in old_families) and
       not any(old in charts_js for old in old_families))
+
+check('Admin titles load Fraunces and the sidebar loads Figtree',
+      'family=Fraunces' in font_texts[1] and 'family=Figtree' in font_texts[1] and
+      'font-family: "Fraunces", "Playfair Display", Georgia, serif !important;' in font_css['glass-blue.css'] and
+      'font-family: "Figtree", "DM Sans", sans-serif !important;' in font_css['glass-blue.css'])
 
 print('%d/%d UI/button checks passed' % (sum(results), len(results)))
 if not all(results):

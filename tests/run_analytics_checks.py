@@ -206,10 +206,10 @@ check('Legend labels sit in soft outlines and counts sit in coloured circles',
       'html[data-theme="dark"] body.admin .page-content .analytics-page .neu-legend-row .neu-count {' in glass)
 
 fonts = (ROOT / 'templates' / 'base.html').read_text(encoding='utf-8')
-check('Inter and Playfair Display load on every admin page',
+check('Inter, Playfair Display, Fraunces and Figtree load on every admin page',
       'family=Inter' in fonts and 'family=Playfair+Display' in fonts and
-      "request.endpoint == 'analytics'" not in fonts and
-      'family=Fraunces' not in fonts and 'family=Figtree' not in fonts)
+      'family=Fraunces' in fonts and 'family=Figtree' in fonts and
+      "request.endpoint == 'analytics' %}<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com" not in fonts)
 
 print('%d/%d analytics checks passed' % (sum(results), len(results)))
 if not all(results):

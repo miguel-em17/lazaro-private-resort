@@ -6,6 +6,7 @@
 <script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');else if(t==='light')document.documentElement.setAttribute('data-theme','light');if(localStorage.getItem('lazaro-sidebar')!=='closed'&&window.innerWidth>960)document.documentElement.classList.add('sb-open');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
 <link rel="stylesheet" href="{{ static_v('theme.css') }}">
 <link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
@@ -16,9 +17,10 @@
 <link rel="stylesheet" href="{{ static_v('azure.css') }}">
 <link rel="stylesheet" href="{{ static_v('mobile.css') }}">
 <link rel="stylesheet" href="{{ static_v('glass-blue.css') }}">
+{% if request.endpoint == 'analytics' %}<link rel="stylesheet" href="{{ static_v('analytics.css') }}">{% endif %}
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}">
 </head>
-<body class="admin">
+<body class="admin{% if request.endpoint %} ep-{{ request.endpoint|replace('.', '-')|replace('_', '-') }}{% endif %}">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 {% set ep = request.endpoint %}
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
@@ -31,7 +33,7 @@
     <a class="nav-item {% if ep in ('reservations','reservation_detail') %}active{% endif %}" href="{{ url_for('reservations') }}">{{ icon('bed') }}<span>Reservations</span></a>
     <a class="nav-item {% if ep=='analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">{{ icon('chart') }}<span>Analytics</span></a>
     {% if can('maintenance') %}<a class="nav-item {% if ep in ('maintenance','maintenance_update') %}active{% endif %}" href="{{ url_for('maintenance') }}">{{ icon('wrench') }}<span>Maintenance</span></a>{% endif %}
-    <a class="nav-item {% if ep=='enh.booking_history' %}active{% endif %}" href="{{ url_for('enh.booking_history') }}">{{ icon('calendar') }}<span>Booking History</span></a>
+    {% if user.role=='Owner' %}<a class="nav-item {% if ep=='activity' %}active{% endif %}" href="{{ url_for('activity') }}">{{ icon('clock') }}<span>Activity Log</span></a>{% endif %}
 
     {% if user.role=='Owner' or can('payments') %}<div class="side-label">Management</div>{% endif %}
     {% if user.role=='Owner' %}
@@ -52,12 +54,12 @@
   </div>
 </aside>
 <div class="scrim" id="scrim"></div>
+<button class="sb-toggle sb-rail" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar"><span class="sb-rail-in">{{ icon('chevl','ic-sm') }}</span><span class="sb-rail-out">{{ icon('chevr','ic-sm') }}</span></button>
 
 <div class="main-area">
   <header class="topbar">
     <div class="row" style="min-width:0">
-      <button class="sb-toggle" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar">{{ icon('menu') }}</button>
-      <span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><b>{% block crumb %}Workspace{% endblock %}</b></div>
+      {% block topbar_head %}<span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><b>{% block crumb %}Workspace{% endblock %}</b></div>{% endblock %}
     </div>
     <div class="top-actions">
       <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>
