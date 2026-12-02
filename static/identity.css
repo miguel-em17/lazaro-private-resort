@@ -45,7 +45,10 @@ html[data-theme="dark"] .idv-card.idv-invalid label { color: #ff9a9a !important;
 
 .idv-progress { height: 8px; margin: 18px 0; border-radius: 99px; overflow: hidden; background: rgba(24, 119, 173, .14); }
 .idv-progress i { display: block; height: 100%; width: 3%; border-radius: inherit; background: linear-gradient(90deg, #1b8fc7, #46c1e0); transition: width .25s ease; }
-.idv-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; }
+.idv-readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+/* Long values (name, address) must stay readable in the review step. */
+.idv-readout .full { grid-column: 1 / -1; }
+@media (max-width: 560px) { .idv-readout { grid-template-columns: 1fr; } }
 .idv-readout div { padding: 11px 13px; border-radius: 12px; background: rgba(24, 119, 173, .07); }
 .idv-readout span { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #6d8293); }
 .idv-readout b { display: block; margin-top: 3px; font-size: 13px; word-break: break-word; }

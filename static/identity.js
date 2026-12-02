@@ -10,7 +10,9 @@
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
   };
   var STEP_ORDER = ['upload', 'scan', 'face', 'personal', 'done'];
-  var STAGE_STEP = { upload: 'upload', scan: 'face', face: 'face', personal: 'personal', verified: 'done' };
+  // A scanned ID resumes on the review card, not straight on the camera: the
+  // guest must see the ID details before the face step.
+  var STAGE_STEP = { upload: 'upload', scan: 'scan', face: 'face', personal: 'personal', verified: 'done' };
   var ID_TYPE_KEYWORDS = {
     'Philippine National ID': ['philippine national id', 'philippine nationa', 'philsys', 'national id', 'ephilid', 'e-philid', 'ephil id'],
     "Driver's License": ["driver's license", 'drivers license', 'driver license',
@@ -120,10 +122,21 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf },
       body: JSON.stringify(Object.assign({ verify_key: cfg.verifyKey }, body || {}))
     }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) {
+      return res.text().then(function (raw) {
+        var data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch (e) {
+          // An HTML page (expired session, server error): keep its sentence so
+          // the guest is told what happened instead of a blank "could not be completed".
+          var m = String(raw || '').match(/<p[^>]*class="[^"]*muted[^"]*"[^>]*>([\s\S]*?)<\/p>/i) ||
+                  String(raw || '').match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+          var text = m ? m[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+          data = { error: text };
+          if (window.console && console.warn) console.warn('[identity] ' + url + ' → HTTP ' + res.status, String(raw || '').slice(0, 300));
+        }
         if (!res.ok || data.ok === false) {
-          var err = new Error(data.error || 'The request could not be completed.');
+          var err = new Error(data.error || ('The check could not be completed (HTTP ' + res.status + '). Please refresh the page and try again.'));
           err.data = data;
+          err.status = res.status;
           throw err;
         }
         return data;
@@ -163,7 +176,7 @@
     return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
 
-  var NOISE_RE = /^(?:[\[\]()=\s\d-]+$|(?:show\s*back\s*id|enlarge\s*qr|close|fi|lp|hx|nombrado)\b)/i;
+  var NOISE_RE = /^(?:[\[\]()=\s\d-]+$|(?:show\s*back\s*id|enlarge\s*qr|close|fi|lp|hx)\b)/i;
 
   function isNoise(value) {
     var v = String(value || '').trim();
@@ -171,24 +184,71 @@
   }
 
   function looksLikeName(v) {
-    return v.length >= 2 && /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,'\-]*$/.test(v);
+    return v.length >= 2 && /[A-Za-zÀ-ÿ]{2}/.test(v) &&
+      /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,'\-]*$/.test(v) &&
+      !/\b(?:name|names|surname|given|middle|first|last|apelyido|pangalan)\b/i.test(v);
   }
 
   function looksLikeId(v) {
-    return /^[A-Z0-9][A-Z0-9-]{4,}$/i.test(v) && v.length <= 40;
+    return /^[A-Z0-9][A-Z0-9\s-]{4,}$/i.test(v) && String(v).replace(/\D/g, '').length >= 4 && v.length <= 40;
   }
 
-  function followingValue(lines, labelPattern, accept, max) {
-    for (var i = 0; i < lines.length; i++) {
-      if (!labelPattern.test(lines[i])) continue;
-      var inline = lines[i]
-        .replace(labelPattern, '')
-        .replace(/[\/:;,\-]+/g, ' ')
-        .replace(/\b(?:apelyido|last\s*name|given\s*names|mga\s*pangalan|gitnang\s*apelyido|middle\s*name|date\s*of\s*birth|petsa\s*ng\s*kapanganakan|id\s*number|digital|address|tirahan)\b/gi, '')
+  // Every supported ID prints its own set of fields: the National ID (PhilSys)
+  // and UMID carry no expiry, a passport carries no address.
+  var ID_META = {
+    'Philippine National ID': {
+      expiry: false, address: true, idLabel: 'PhilSys Number (PSN)',
+      idPatterns: [/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/]
+    },
+    'UMID': {
+      expiry: false, address: true, idLabel: 'CRN',
+      idPatterns: [/\b\d{4}[\s-]?\d{7}[\s-]?\d\b/]
+    },
+    "Driver's License": {
+      expiry: true, address: true, idLabel: 'License No.',
+      idPatterns: [/\b[A-Z]\d{2}[\s-]?\d{2}[\s-]?\d{6}\b/]
+    },
+    'Passport': {
+      expiry: true, address: false, idLabel: 'Passport No.',
+      idPatterns: [/\b[A-Z]\d{7}[A-Z]\b/, /\b[A-Z]{2}\d{7}\b/]
+    }
+  };
+
+  var LABEL = {
+    name: [/^(?:full\s*name|name\s*of\s*holder)\b/i],
+    given: [/^(?:mga\s*pangalan|given\s*names?|first\s*name|first\s*given\s*name)\b/i],
+    middle: [/^(?:gitnang\s*apelyido|middle\s*name)\b/i],
+    last: [/^(?:apelyido|last\s*name|surname)\b/i],
+    dob: [/^(?:date\s*of\s*birth|birth\s*date|birthday|petsa\s*ng\s*kapanganakan|kapanganakan|d\.?o\.?b\.?)\b/i],
+    address: [/^(?:permanent\s*address|home\s*address|address|tirahan)\b/i],
+    id: [/^(?:philsys\s*card\s*number|philsys\s*number|philsys\s*no\.?|psn|digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number)|crn)\b/i],
+    expiry: [/^(?:date\s*of\s*expir\w*|expir\w*\s*date|expiration\s*date|expiration|expiry|valid\s*until|valid\s*thru|hanggang)\b/i]
+  };
+  var ALL_LABELS = LABEL.name.concat(LABEL.given, LABEL.middle, LABEL.last, LABEL.dob, LABEL.address, LABEL.id, LABEL.expiry);
+
+  function inlineAfterLabel(line, labels) {
+    for (var i = 0; i < labels.length; i++) {
+      var m = String(line || '').match(labels[i]);
+      if (!m) continue;
+      return String(line).slice(m[0].length)
+        .replace(/^[\s:;,.|/#\-–—]+/, '')
         .replace(/\s+/g, ' ').trim();
+    }
+    return null;
+  }
+
+  function isLabelLine(line) {
+    return inlineAfterLabel(line, ALL_LABELS) !== null;
+  }
+
+  function followingValue(lines, labels, accept, max) {
+    for (var i = 0; i < lines.length; i++) {
+      var inline = inlineAfterLabel(lines[i], labels);
+      if (inline === null) continue;
       if (inline && (!accept || accept(inline))) return inline;
-      for (var j = i + 1; j < lines.length && j <= i + (max || 6); j++) {
+      for (var j = i + 1; j < lines.length && j <= i + (max || 5); j++) {
         var v = lines[j].trim();
+        if (isLabelLine(v)) break;   // the value belongs to THIS label only
         if (isNoise(v)) continue;
         if (!accept || accept(v)) return v;
       }
@@ -196,59 +256,259 @@
     return '';
   }
 
-  function multiLineValue(lines, labelPattern, accept) {
+  // Every value after a label until the next label, so a stray fragment ("HEN"
+  // between the middle-name label and "NOMBRADO") cannot win over the real name.
+  function labelValues(lines, labels, accept, max) {
     for (var i = 0; i < lines.length; i++) {
-      if (!labelPattern.test(lines[i])) continue;
-      var inline = lines[i].replace(labelPattern, '').replace(/[\/:;,\-]+/g, ' ')
-        .replace(/\b(?:tirahan|address)\b/gi, '').replace(/\s+/g, ' ').trim();
-      var parts = [];
-      if (inline && (!accept || accept(inline))) parts.push(inline);
-      for (var j = i + 1; j < lines.length; j++) {
+      var inline = inlineAfterLabel(lines[i], labels);
+      if (inline === null) continue;
+      var out = [];
+      if (inline && (!accept || accept(inline)) && !isNoise(inline)) out.push(inline);
+      for (var j = i + 1; j < lines.length && j <= i + (max || 5); j++) {
         var v = lines[j].trim();
+        if (isLabelLine(v)) break;
         if (isNoise(v)) continue;
-        if (labelPattern.test(v)) break;
-        if (!accept || accept(v)) parts.push(v); else if (parts.length) break;
+        if (accept && !accept(v)) continue;
+        out.push(v);
       }
-      return parts.join(', ').replace(/,\s*,/g, ',').trim();
+      return out;
+    }
+    return [];
+  }
+
+  function letterCount(v) { return String(v || '').replace(/[^A-Za-zÀ-ÿ]/g, '').length; }
+
+  function pickName(list) {
+    var best = '';
+    for (var i = 0; i < list.length; i++) {
+      if (letterCount(list[i]) > letterCount(best)) best = list[i];
+    }
+    return best;
+  }
+
+  function addressWords(v) {
+    return String(v || '').replace(/[^A-Za-z]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  }
+
+  // The printed address is the strongest address-like line: long, comma
+  // separated and usually numbered. OCR scraps ("Fractal,") score too low.
+  function addressScore(v) {
+    var s = String(v || '');
+    var words = addressWords(s);
+    if (!words.length) return -1;
+    return s.length + 15 * (s.match(/,/g) || []).length +
+      10 * (/\d/.test(s) ? 1 : 0) + 12 * (ADDRESS_HINT.test(s) ? 1 : 0) +
+      4 * Math.min(words.length, 6);
+  }
+
+  function addressyPart(v) {
+    if (POSTAL_RE.test(v)) return true;
+    if (HEADER_START.test(v) || isLabelLine(v)) return false;
+    if (addressWords(v).length >= 2) return true;
+    var letters = String(v).replace(/[^A-Za-z]/g, '');
+    return letters.length >= 4 && letters === letters.toUpperCase();
+  }
+
+  function bestAddress(lines) {
+    var best = '', bestScore = 0, bestIndex = -1;
+    for (var i = 0; i < lines.length; i++) {
+      var v = lines[i].trim();
+      if (!v || isLabelLine(v) || HEADER_START.test(v) || isNoise(v)) continue;
+      if (!addressLike(v)) continue;
+      var score = addressScore(v);
+      if (score > bestScore) { best = v; bestScore = score; bestIndex = i; }
+    }
+    if (!best) return '';
+    var parts = [best];
+    // Keep the postal code and a wrapped second line; stop at OCR decoration.
+    for (var j = bestIndex + 1; j < lines.length && j <= bestIndex + 6; j++) {
+      var next = lines[j].trim();
+      if (!next) continue;
+      if (isLabelLine(next)) break;
+      if (POSTAL_RE.test(next) && parts.length < 3) { parts.push(next); continue; }
+      if (isNoise(next)) continue;
+      if (!addressyPart(next)) continue;
+      parts.push(next);
+    }
+    return parts.join(', ').replace(/,\s*,/g, ',').replace(/\s+/g, ' ').trim();
+  }
+
+  var DATE_TOKEN = /\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})\b/g;
+
+  function datesIn(text) {
+    var out = [], seen = {}, m;
+    DATE_TOKEN.lastIndex = 0;
+    while ((m = DATE_TOKEN.exec(String(text || '')))) {
+      var iso = normalizeDate(m[1]);
+      if (!iso || seen[iso]) continue;
+      seen[iso] = 1; out.push(iso);
+    }
+    return out;
+  }
+
+  function cleanName(value) {
+    var s = String(value || '').replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
+    s = s.replace(/^[^A-Za-zÀ-ÿ]+/, '').replace(/[^A-Za-zÀ-ÿ .,'\-]+$/, '').trim();
+    if (s.indexOf(',') > 0) {
+      var parts = s.split(',');
+      if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
+        s = parts[1].trim() + ' ' + parts[0].trim();
+      }
+    }
+    return s.replace(/\s+/g, ' ').slice(0, 80);
+  }
+
+  var NAME_STOP = /\b(?:national|republic|republika|identification|card|identity|philippine|pilipinas|philsys|pambansang|pagkakakilanlan|kard|address|birth|sex|blood|marital|signature|driver|license|passport|umid|date|number|valid|expir\w*|issue|place|purpose|citizen|tirahan|apelyido|pangalan)\b/i;
+
+  function guessName(lines) {
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (isNoise(l) || isLabelLine(l) || NAME_STOP.test(l)) continue;
+      if (!looksLikeName(l) || l.split(/\s+/).length < 2) continue;
+      return l;
     }
     return '';
   }
 
-  function parseID(text) {
-    var lines = String(text || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    // Ignore rotated/vertical side-UI noise + digital screenshot chrome; never corrupts line order or triggers invalid ID.
+  // Tesseract confuses O/0, I/1, S/5, B/8 inside long numbers; the PhilSys
+  // number is fixed at 16 digits, so a loose scan recovers it.
+  function normalizeOcrDigits(value) {
+    return String(value || '')
+      .replace(/[OoQ]/g, '0').replace(/[Il|!]/g, '1')
+      .replace(/[Ss]/g, '5').replace(/[Bb]/g, '8').replace(/[Zz]/g, '2');
+  }
+
+  // A number line may only contain digits, separators and the letters Tesseract
+  // confuses with digits; anything word-like is rejected so "BATANGAS" can
+  // never donate a trailing 5 to the PSN.
+  function psnLineDigits(line) {
+    var raw = String(line || '').trim();
+    if (!raw) return '';
+    var outside = raw.replace(/[0-9OoQIlSsBbZz .\-]/g, '');
+    if (outside.length > 2) return '';
+    var digits = normalizeOcrDigits(raw).replace(/\D/g, '');
+    return digits.length >= 4 ? digits : '';
+  }
+
+  // Walk the lines and accumulate digit groups, so a PSN printed or recognised
+  // as separate 4-digit groups is still recovered.
+  function findPsn(text) {
+    var lines = String(text || '').split(/\n+/), run = '';
+    for (var i = 0; i < lines.length; i++) {
+      var d = psnLineDigits(lines[i]);
+      if (!d) { run = ''; continue; }
+      run += d;
+      if (run.length === 16) return run;
+      // Noise digits (a QR corner, a date) may be glued to the PSN; the PSN is
+      // printed first on the card, so the leading 16 digits are the number.
+      if (run.length > 16) return run.slice(0, 16);
+    }
+    return '';
+  }
+
+  function guessIdNumber(text, idType) {
+    var t = String(text || '').toUpperCase();
+    var patterns = (ID_META[idType] || {}).idPatterns || [];
+    for (var i = 0; i < patterns.length; i++) {
+      var m = t.match(patterns[i]);
+      if (m) return m[0];
+    }
+    if (idType === 'Philippine National ID') {
+      var psn = findPsn(text);
+      if (psn) return psn;
+    }
+    var national = t.match(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/);
+    return national ? national[0] : '';
+  }
+
+  // Labels are the reliable source; when OCR loses them, the oldest date on the
+  // card is the birth date and the next future date is the expiry.
+  function guessDob(text) {
+    var best = '', limit = new Date().getFullYear();
+    datesIn(text).forEach(function (d) {
+      var y = parseInt(d.slice(0, 4), 10);
+      if (y < 1900 || y > limit) return;
+      if (!best || d < best) best = d;
+    });
+    return best;
+  }
+
+  function guessExpiry(text, dob) {
+    var today = new Date().toISOString().slice(0, 10), best = '';
+    datesIn(text).forEach(function (d) {
+      if (d === dob) return;
+      if (d >= today && (!best || d < best)) best = d;
+    });
+    if (!best && dob) {
+      datesIn(text).forEach(function (d) { if (d !== dob && (!best || d > best)) best = d; });
+    }
+    return best;
+  }
+
+  var ADDRESS_HINT = /\b(?:street|st\.?|brgy\.?|barangay|purok|sitio|subdivision|subd\.?|village|city|municipality|province|poblacion|road|ave\.?|avenue)\b/i;
+  var POSTAL_RE = /^\d{4,5}$/;
+  // Card headers are not an address; "Republic of the Philippines" used to win.
+  var HEADER_LINE = /\b(?:republic|republika|philippines|pilipinas|identification|identity\s*card|national\s*id|philsys|pambansang|card\s*number|republika\s*ng)\b/i;
+  // A real address ends in "PHILIPPINES", so only lines that START with the
+  // card header are excluded; the country name inside an address is kept.
+  var HEADER_START = /^(?:republic|republika|philippine|pilipinas|identification|identity\s*card|national\s*id|philsys|pambansang|pagkakakilanlan|card\s*number)\b/i;
+
+  function addressLike(v) {
+    return v.length >= 8 && /[A-Za-z]/.test(v) && !isLabelLine(v) && !HEADER_START.test(v);
+  }
+
+  function guessAddress(lines) {
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (isNoise(l) || isLabelLine(l) || HEADER_START.test(l)) continue;
+      if (l.length < 10 || !/[A-Za-z]/.test(l)) continue;
+      if (ADDRESS_HINT.test(l) || (/\d/.test(l) && /,/.test(l))) return l;
+    }
+    return '';
+  }
+
+  function parseID(text, idType) {
+    var meta = ID_META[idType] || {};
     var NOISE_LINE = /^(enlarge\s*qr|show\s*back\s*id|show\s*back|back\s*id|close|enlarge|qr|view|scan)\b/i;
-    lines = lines.filter(function (l) { return !NOISE_LINE.test(l); });
-    var name = followingValue(lines, /^(?:full\s*name|name\s*of\s*holder)\b/i, looksLikeName, 6);
+    var lines = String(text || '').split(/\n+/)
+      .map(function (s) { return s.replace(/\s+/g, ' ').trim(); })
+      .filter(function (l) { return l && !NOISE_LINE.test(l); });
+
+    var name = pickName(labelValues(lines, LABEL.name, looksLikeName, 6));
     if (!name) {
-      var given = followingValue(lines, /^(?:mga\s*pangalan|given\s*names)\b/i, looksLikeName, 6);
-      var middle = followingValue(lines, /^(?:gitnang\s*apelyido|middle\s*name)\b/i, looksLikeName, 6);
-      var last = followingValue(lines, /^(?:apelyido|last\s*name|surname)\b/i, looksLikeName, 6);
+      var given = pickName(labelValues(lines, LABEL.given, looksLikeName, 4));
+      var middle = pickName(labelValues(lines, LABEL.middle, looksLikeName, 4));
+      var last = pickName(labelValues(lines, LABEL.last, looksLikeName, 4));
       name = [given, middle, last].filter(Boolean).join(' ');
     }
-    var dobRaw = followingValue(lines,
-      /^(?:petsa\s*ng\s*kapanganakan|date\s*of\s*birth|birth\s*date|d\.?o\.?b\.?)\b/i,
-      function (v) { return !!normalizeDate(v); }, 6);
-    var address = multiLineValue(lines, /^(?:tirahan|address)\b/i,
-      function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); });
-    var idNumber = followingValue(lines,
-      /^(?:digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number))\b/i,
-      looksLikeId, 6);
-    if (!idNumber) {
-      var found = String(text || '').toUpperCase().match(/\b([A-Z0-9]{4}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3,4})\b/);
-      idNumber = found ? found[1] : '';
+    if (!name) name = guessName(lines);
+
+    var dob = normalizeDate(followingValue(lines, LABEL.dob, function (v) { return !!normalizeDate(v); }, 4));
+    if (!dob) dob = guessDob(text);
+
+    var address = '';
+    if (meta.address !== false) {
+      address = bestAddress(lines) || guessAddress(lines);
+      address = address.replace(/\s+/g, ' ').replace(/,\s*,/g, ',').slice(0, 180);
     }
-    // Philippine National ID: prefer the 16-digit PhilSys number above the face; NOT 6-char DIGITAL ID NUMBER.
-    var national16 = String(text || '').match(/\b\d{4}-?\d{4}-?\d{4}-?\d{4}\b/);
-    if (national16) idNumber = national16[0];
-    var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
-      function (v) { return !!normalizeDate(v); }, 6);
+
+    var idNumber = followingValue(lines, LABEL.id, looksLikeId, 4) || guessIdNumber(text, idType);
+    idNumber = idNumber.replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '').toUpperCase().slice(0, 40);
+    if (/^\d{16}$/.test(idNumber)) idNumber = idNumber.replace(/(\d{4})(\d{4})(\d{4})(\d{4})/, '$1-$2-$3-$4');
+
+    var expiry = '';
+    if (meta.expiry) {
+      expiry = normalizeDate(followingValue(lines, LABEL.expiry, function (v) { return !!normalizeDate(v); }, 4));
+      if (!expiry) expiry = guessExpiry(text, dob);
+    }
+
     return {
-      full_name: name.slice(0, 80),
-      dob: normalizeDate(dobRaw),
-      address: address.slice(0, 180),
-      id_number: idNumber.replace(/\s+/g, '-').toUpperCase().slice(0, 40),
-      expiry: normalizeDate(expiryRaw),
+      full_name: cleanName(name),
+      dob: dob,
+      address: address,
+      id_number: idNumber,
+      expiry: expiry,
+      id_type: idType || '',
       ocr_text: String(text || '').slice(0, 4000)
     };
   }
@@ -319,12 +579,50 @@
     } catch (e) {}
     return canvas;
   }
+  // Face detection reads the real photo: the binarised copy above throws away
+  // the shading TinyFaceDetector needs, so a small portrait on an ID card is
+  // never found ("a clear face on the ID photo" was always missing).
+  function plainCanvas(img, maxDim) {
+    maxDim = maxDim || MAX_DIM;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var scale = Math.min(1, maxDim / Math.max(w, h));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
   function canvasToJpeg(canvas, quality) {
     return canvas.toDataURL('image/jpeg', typeof quality === 'number' ? quality : JPEG_QUALITY);
   }
   // ocrCanvas retained name; returns a 1200px canvas. canvasToJpeg(canvas,0.85) compresses.
   function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
-function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
+// OCR copy: grayscale + gentle contrast, NO hard threshold (a binarised copy
+// erases thin strokes and small digits), and an upscale for small photos.
+function ocrTextCanvas(img) {
+  var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  var longSide = Math.max(w, h);
+  var scale = longSide < 1400 ? 1600 / longSide : Math.min(1, 2000 / longSide);
+  var canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  var ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  try {
+    var frame = ctx.getImageData(0, 0, canvas.width, canvas.height), d = frame.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      var v = (g - 128) * 1.22 + 132;
+      v = v < 0 ? 0 : v > 255 ? 255 : v;
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(frame, 0, 0);
+  } catch (e) {}
+  return canvas;
+}
 
   // Cache a single Tesseract worker + loaded language data; never recreate per scan.
   var ocrWorker = null, ocrWorkerPromise = null;
@@ -351,11 +649,41 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     updateScanProgress(0.08);
     return getOcrWorker().then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
-      return worker.recognize(ocrCanvas(img)).then(function (out) { try { console.log("[IDV] raw OCR:", (out.data && out.data.text) || "", "conf", out.data && out.data.confidence); } catch (e) {}
+      return worker.recognize(trimWhite(img)).then(function (out) { try {         console.log("[IDV] raw OCR:", (out.data && out.data.text) || "", "conf", out.data && out.data.confidence); } catch (e) {}
         return {
           text: (out.data && out.data.text) || '',
           confidence: out.data && typeof out.data.confidence === 'number' ? out.data.confidence : 0
         };
+      });
+    });
+  }
+
+  // Second pass with a digits-only whitelist: small card numbers are often
+  // dropped by the general pass, but survive when letters are not an option.
+  function ocrDigitsText(canvas) {
+    return getOcrWorker().then(function (worker) {
+      var reset = function () {
+        return worker.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '12' })
+          .catch(function () {});
+      };
+      // Sparse mode finds the blue PSN printed over the card artwork; the block
+      // mode is the fallback when the page layout is still too noisy.
+      var best = '';
+      var attempt = function (index) {
+        var modes = ['6', '11'];
+        if (index >= modes.length) return Promise.resolve(best);
+        return worker.setParameters({ tessedit_char_whitelist: '0123456789 -', tessedit_pageseg_mode: modes[index] })
+          .then(function () { return worker.recognize(canvas); })
+          .then(function (out) {
+            var text = (out.data && out.data.text) || '';
+            if (text.replace(/\D/g, '').length > best.replace(/\D/g, '').length) best = text;
+            return findPsn(best) ? best : attempt(index + 1);
+          }, function () { return attempt(index + 1); });
+      };
+      return attempt(0).then(function (text) {
+        return reset().then(function () { return text; });
+      }, function (err) {
+        return reset().then(function () { throw err; });
       });
     });
   }
@@ -470,8 +798,8 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     setField('#scanDob', fields.dob);
     setField('#scanAddress', fields.address);
     setField('#scanId', fields.id_number);
-    // Philippine National ID has no expiration; default optional field to N/A.
-    setField('#scanExpiry', fields.expiry || 'N/A');
+    // Only IDs that print an expiry carry one; the field is hidden otherwise.
+    setField('#scanExpiry', expiryRequired(idvType()) ? (fields.expiry || '') : '');
     var r = $('#scanReadout'); if (r) r.hidden = false;
   }
 
@@ -531,15 +859,31 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
             checkIdImage(obj);
             // One downscaled+compressed canvas for BOTH OCR and face; run them in parallel.
             var canvas = resizedCanvas(obj.img, MAX_DIM);
+            var textCanvas = ocrTextCanvas(obj.img);
             var compressedJpeg = canvasToJpeg(canvas, JPEG_QUALITY); // 1200px + JPEG 0.85; no raw upload
             // Run OCR and face-descriptor extraction in parallel; keep both required before Face ID.
             // Face detection does NOT wait for OCR text and is not aborted by partial OCR.
-            var ocrPromise = withTimeout(ocrImage(canvas), 8000).then(function (ocr) {
+            var ocrPromise = withTimeout(ocrImage(textCanvas), 30000).then(function (ocr) {
               var warning = null;
               try { checkOcrText(ocr.text, ocr.confidence); } catch (e) { warning = e.message; }
-              return { parsed: parseID(ocr.text), ocr_text: ocr.text, warning: warning };
+              var parsed = parseID(ocr.text, $('#idType').value);
+              var done = function () { return { parsed: parsed, ocr_text: ocr.text, warning: warning }; };
+              // The PhilSys number is 16 digits; a generic ID such as "RZC469"
+              // printed under DIGITAL ID NUMBER must never replace it.
+              var national = $('#idType').value === 'Philippine National ID';
+              if (!national || /^\d{4}-\d{4}-\d{4}-\d{4}$/.test(parsed.id_number || '')) return done();
+              var psn = findPsn(ocr.text);
+              if (psn) {
+                parsed.id_number = psn.replace(/(\d{4})(\d{4})(\d{4})(\d{4})/, '$1-$2-$3-$4');
+                return done();
+              }
+              return withTimeout(ocrDigitsText(textCanvas), 15000).then(function (digitsText) {
+                var digitsPsn = findPsn(digitsText);
+                if (digitsPsn) parsed.id_number = digitsPsn.replace(/(\d{4})(\d{4})(\d{4})(\d{4})/, '$1-$2-$3-$4');
+                return done();
+              }).catch(done);
             }).catch(function () { return { parsed: {}, ocr_text: '', warning: 'OCR partial/unavailable' }; });
-            var facePromise = descriptorFromMedia(canvas).catch(function () { return null; });
+            var facePromise = descriptorFromMedia(plainCanvas(obj.img, MAX_DIM)).catch(function () { return null; });
             $('#scanStatus').textContent = 'Reading text and finding the face on the ID…';
             return Promise.all([ocrPromise, facePromise]).then(function (parts) {
               var ocrResult = parts[0], descriptor = parts[1];
@@ -549,18 +893,24 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
         })();
 
     updateScanProgress(0.5);
-    return withTimeout(task, 45000).then(function (result) {
+    return withTimeout(task, 60000).then(function (result) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
       state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
       fillScanReadout(state.fields);
       updateScanProgress(1);
-      $('#scanStatus').textContent = 'Review/edit the fields, then Proceed.';
+      var filled = !!(state.fields.full_name || state.fields.dob || state.fields.id_number || state.fields.address);
+      $('#scanStatus').textContent = filled
+        ? 'Check the auto-filled details, then Proceed.'
+        : 'We could not read the details. Retake a sharper photo or type them, then Proceed.';
       // Do NOT auto-submit; auto-filled fields are bound; guest can review/edit and clicks Proceed (scanProceedBtn).
       setStep('scan');
       applyTypeSchema();
       fillScanReadout(state.fields);
-      showMessage(state.idDescriptor ? 'ID read. Review fields and Proceed.' : 'Review/edit fields and Proceed.', 'info');
+      showMessage(filled
+        ? 'Fields auto-filled from your ID. Review and Proceed.'
+        : 'The ID details could not be read from this photo. Retake a sharp, straight-on photo or type the fields, then Proceed.',
+        'info');
     }).catch(function (err) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       var d = err.data || {};
@@ -679,6 +1029,8 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
       return runFaceMatch();
     }).then(function (data) {
       cfg.stage = data.stage || cfg.stage;
+      state.fields = data.fields || state.fields || {};
+      applyTypeSchema();
       fillPersonal();
       setStep('personal');
       showMessage(data.message || 'Face matched. Review your personal information.', 'success');
@@ -704,11 +1056,13 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   }
 
   function fillPersonal() {
+    state.fields = state.fields || {};
+    applyTypeSchema();
     $('#pfName').value = state.fields.full_name || '';
     $('#pfDob').value = state.fields.dob || '';
     $('#pfAddress').value = state.fields.address || '';
     $('#pfId').value = state.fields.id_number || '';
-    $('#pfExpiry').value = state.fields.expiry || '';
+    $('#pfExpiry').value = expiryRequired(idvType()) ? (state.fields.expiry || '') : '';
     updatePersonalAge();
   }
 
@@ -735,9 +1089,9 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     return api(cfg.urls.finalize, {
       full_name: $('#pfName').value.trim(),
       dob: $('#pfDob').value,
-      address: $('#pfAddress').value.trim(),
+      address: addressRequired(idvType()) ? $('#pfAddress').value.trim() : '',
       id_number: $('#pfId').value.trim(),
-      expiry: $('#pfExpiry').value,
+      expiry: expiryRequired(idvType()) ? $('#pfExpiry').value : '',
       id_type: $('#idType').value || state.fields.id_type,
       next: cfg.nextUrl,
       consent: true
@@ -767,12 +1121,26 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   function idvType() { var el = $("#idType"); return el ? el.value : ""; }
   function expiryRequired(t) { return t === "Driver's License" || t === "Passport"; }
   function addressRequired(t) { return t !== "Passport"; }
+  function idLabelFor(t) { return (ID_META[t] || {}).idLabel || 'ID Number'; }
+  function hideField(el, hidden) {
+    if (!el) return;
+    var box = el.closest ? el.closest('.field') : null;
+    if (box) box.hidden = !!hidden;
+  }
+  // Ask only for what this ID actually prints: National ID/UMID have no expiry,
+  // a passport has no address.
   function applyTypeSchema() {
-    var exp = $("#scanExpiry"); var expField = exp && exp.closest ? exp.closest(".field") : null;
-    if (expField) { expField.hidden = !expiryRequired(idvType()); }
-    if (exp && !expiryRequired(idvType())) exp.value = "N/A";
-    var addr = $("#scanAddress"); var addrField = addr && addr.closest ? addr.closest(".field") : null;
-    if (addrField) addrField.setAttribute("data-address-required", addressRequired(idvType()) ? "true" : "false");
+    var t = idvType(), exp = expiryRequired(t), addr = addressRequired(t);
+    hideField($('#scanExpiry'), !exp);
+    hideField($('#scanAddress'), !addr);
+    var pfExp = $('#pfExpiry');
+    if (pfExp) { pfExp.required = exp; if (!exp) pfExp.value = ''; }
+    var pfExpField = $('#pfExpiryField'); if (pfExpField) pfExpField.hidden = !exp;
+    var pfAddr = $('#pfAddress'); if (pfAddr) pfAddr.required = addr;
+    var pfAddrField = $('#pfAddressField'); if (pfAddrField) pfAddrField.hidden = !addr;
+    var label = idLabelFor(t);
+    var scanLabel = $('#scanIdLabel'); if (scanLabel) scanLabel.textContent = label;
+    var pfLabel = $('#pfIdLabel'); if (pfLabel) pfLabel.textContent = label + ' *';
   }
   // Auto-fill personal step from ID; guest need not re-type what's on the ID.
   function fillPersonalForm(fields) {
@@ -781,7 +1149,8 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     setField('#pfDob', fields.dob);
     setField('#pfAddress', fields.address);
     setField('#pfId', fields.id_number);
-    setField('#pfExpiry', fields.expiry || '');
+    setField('#pfExpiry', expiryRequired(idvType()) ? (fields.expiry || '') : '');
+    applyTypeSchema();
     var idt = $('#idType'); var hidden = document.querySelector('[name="id_type"]');
     if (hidden && idt) hidden.value = idt.value || fields.id_type || '';
     if (fields.dob) { var age = $('#pfAge'); if (age) age.textContent = computeAge(fields.dob); }
@@ -793,10 +1162,54 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     return String(a);
   }
   function normExpiry(v) { v = String(v || "").trim(); return /^(n\/?a|none|-|no expiration)$/i.test(v) ? "" : v; }
-  function proceedFromScan() { var btn = $("#scanProceedBtn"); busy(btn, true, "Proceeding…"); return api(cfg.urls.scan, { full_name: fieldVal("#scanName"), dob: fieldVal("#scanDob"), address: fieldVal("#scanAddress"), id_number: fieldVal("#scanId"), expiry: normExpiry(fieldVal("#scanExpiry")), id_type: $("#idType").value, id_descriptor: state.idDescriptor || null, ocr_text: state.ocr_text || "", manual: true }).then(function (data) { state.fields = data.fields || state.fields; cfg.stage = data.stage || cfg.stage; setStep(stepForStage(data.stage)); applyTypeSchema(); fillPersonalForm(state.fields); showMessage(data.message || "Continuing…", "success"); }).catch(function (err) { showMessage("Review fields and try again; not stuck.", "info"); setStep("scan"); fillScanReadout(state.fields || {}); }).then(function () { busy(btn, false, "Proceed"); }); }
+  function proceedFromScan() {
+    var btn = $("#scanProceedBtn"), t = idvType(), missing = [];
+    if (!fieldVal("#scanName")) missing.push("Full Name");
+    if (!fieldVal("#scanDob")) missing.push("Date of Birth");
+    if (!fieldVal("#scanId")) missing.push(idLabelFor(t));
+    if (addressRequired(t) && !fieldVal("#scanAddress")) missing.push("Address");
+    if (missing.length) {
+      showMessage("Still missing: " + missing.join(", ") + ". Check the ID photo, type anything unreadable, then Proceed.", "danger");
+      return;
+    }
+    // A resumed session already has this ID accepted, so the server would
+    // refuse it as "already scanned": move on to the face check instead.
+    if (cfg.stage && cfg.stage !== 'upload') {
+      applyTypeSchema();
+      fillPersonalForm(state.fields);
+      setStep('face');
+      busy(btn, false, "Proceed");
+      return;
+    }
+    busy(btn, true, "Proceeding…");
+    return api(cfg.urls.scan, {
+      full_name: fieldVal("#scanName"), dob: fieldVal("#scanDob"),
+      address: fieldVal("#scanAddress"), id_number: fieldVal("#scanId"),
+      expiry: normExpiry(fieldVal("#scanExpiry")), id_type: t,
+      id_descriptor: state.idDescriptor || null, ocr_text: state.ocr_text || "", manual: true
+    }).then(function (data) {
+      state.fields = data.fields || state.fields;
+      cfg.stage = data.stage || cfg.stage;
+      setStep(data.stage === 'scan' ? 'face' : stepForStage(data.stage));
+      applyTypeSchema();
+      fillPersonalForm(state.fields);
+      showMessage(data.message || "Continuing…", "success");
+    }).catch(function (err) {
+      // Keep whatever the guest typed; only say what the server still needs.
+      var d = err.data || {}, miss = (d.missing || []).join(", ");
+      showMessage(miss
+        ? "Still missing or unreadable: " + miss + ". Check the fields and Proceed again."
+        : (err.message || "Review fields and try again."), "danger");
+      setStep("scan");
+    }).then(function () { busy(btn, false, "Proceed"); });
+  }
   // Preload + cache OCR worker & face models early; warm again when ID/type chosen.
   function preloadModels() { try { getOcrWorker(); } catch (e) {} try { ensureFaceApi(); } catch (e) {} }
-  preloadModels(); applyTypeSchema(); applyTypeSchema();
+  (function () {
+    var sel = $('#idType'), scanned = cfg.fields && cfg.fields.id_type;
+    if (sel && scanned) sel.value = scanned;
+  })();
+  preloadModels(); applyTypeSchema();
   var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
   var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }
   var idvDlg = $('#identityDialog'); if (idvDlg) idvDlg.addEventListener('click', preloadModels);
@@ -810,6 +1223,15 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     var dialog = $('#identityDialog');
     if (dialog) {
       dialog.addEventListener('cancel', function (e) {
+        // Chromium also fires a bubbling `cancel` from the file input when the
+        // native file picker is dismissed. That is the guest closing the picker,
+        // not a request to close the identity check: keep the dialog open and
+        // stay quiet, otherwise "Choose File" looks like it does nothing.
+        if (e.target && e.target !== dialog) {
+          e.preventDefault();
+          if (!dialog.open) setTimeout(openModal, 0);
+          return;
+        }
         if (cfg.stage === 'verified') { stopCamera(); return; }
         e.preventDefault();
         showMessage('Complete the identity check to continue with your booking.', 'info');
@@ -828,5 +1250,9 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
 
   setStep(stepForStage(cfg.stage));
   if (cfg.stage !== 'upload') fillScanReadout(state.fields);
+  if (cfg.stage === 'scan') {
+    var scanStatusEl = $('#scanStatus');
+    if (scanStatusEl) scanStatusEl.textContent = 'Check the auto-filled details, then Proceed.';
+  }
   if (cfg.stage === 'verified') fillPersonal();
 })();
