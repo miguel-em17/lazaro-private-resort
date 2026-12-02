@@ -200,7 +200,7 @@ dialog_home = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)
 check('Guest hero is fixed home and availability dialog remains',
       'class="home-fixed"' in home and
       'data-check-availability' in stage and
-      'data-open-dialog="resortDialog"' in stage and
+      'data-open-slider="resortSlider"' in stage and
       'id="dayResults"' in dialog_home and 'id="availability"' in dialog_home)
 
 check('Side calendar is gone; the calendar lives inside the popup',
@@ -233,11 +233,13 @@ check('Hero copy sits directly on the covered photo',
       'backdrop-filter: none !important;' in glass and
       '<p class="hero-tag">' not in home)
 
-check('Home hero shows only the resort logo, with no box and no CTA buttons',
-      'class="hero-brand"' in home and
-      'class="hero-logo"' in home and
-      'Check Availability' not in home and
-      'Explore Rooms' not in home and
+check('Home hero drops body logo, centers copy and offers Check Availability + Resort',
+      'class="hero-brand"' not in home and
+      'class="hero-logo"' not in home and
+      'guest-brand' in home and
+      'class="hero-welcome-desc"' in home and
+      'Check Availability' in home and '<span>Resort</span>' in home and
+      'class="home-actions"' in home and
       'html.home-fixed body.guest #hero .hero-inner .hero-card,' in glass and
       'html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {' in glass)
 
@@ -313,10 +315,10 @@ check('Guest home cover and CTA buttons use the blue soft surface',
 
 check('Home hero has the two bottom actions and no quick plan',
       'class="home-actions"' in stage and
-      'Check availability' in stage and '<span>Resort</span>' in stage and
+      'Check Availability' in stage and '<span>Resort</span>' in stage and
       'class="qp-actions"' not in home and 'Find a stay' not in home and
       'Up to 20 guests per room' not in home and
-      'Check Availability' not in home and 'Explore Rooms' not in home)
+      'Explore Rooms' not in home)
 
 check('Popup uses a theme-aware glass surface with a hairline border',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and

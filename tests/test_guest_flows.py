@@ -54,8 +54,9 @@ def test_identity_verification_stages():
     g = h.client()
     page = g.get('/verify').get_data(as_text=True)
     h.check('Verification popup has no stepper, Not now button or manual-review claim',
-            'Not now' not in page and 'manual review is not available' in page and
-            'Limitation:' in page)
+            'Not now' not in page and 'Limitation' not in page and
+            'OCR and face matching run locally in your browser' in page and
+            'no raw ID or selfie image is uploaded or stored' in page)
     with g.session_transaction() as s:
         key, vid = s['verify_key'], s['verify_id']
 

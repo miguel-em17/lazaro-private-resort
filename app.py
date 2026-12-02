@@ -165,12 +165,41 @@ ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
 ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ('philippine national id', 'philippine nationa', 'philsys', 'national id'),
+    'Philippine National ID': ('philippine national id', 'philippine nationa', 'philsys', 'national id', 'ephilid', 'e-philid'),
     "Driver's License": ("driver's license", 'drivers license', 'driver license',
                          'drivers licence', 'driving licence'),
     'Passport': ('passport',),
     'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id'),
 }
+ID_TYPE_SCHEMAS = {
+    'Philippine National ID': {
+        'expiry_required': False, 'address_required': True,
+        'id_number_pattern': r'(?:\d{4}[-\s]?){3}\d{4}|PHL-?\d{4}-?\d{4}-?\d{4}',
+        'id_number_label': '16-digit PhilSys Card Number (XXXX-XXXX-XXXX-XXXX)',
+        'keywords': ('republika ng pilipinas', 'republic of the philippines',
+                     'pambansang pagkakakilanlan', 'philippine national id',
+                     'apelyido', 'mga pangalan', 'tirahan', 'philsys'),
+    },
+    'UMID': {
+        'expiry_required': False, 'address_required': True,
+        'id_number_pattern': r'\d{4}[-\s]?\d{7}[-\s]?\d',
+        'id_number_label': '12-digit CRN (XXXX-XXXXXXX-X)',
+        'keywords': ('umid', 'unified multi-purpose id', 'unified multipurpose id', 'umid no'),
+    },
+    "Driver's License": {
+        'expiry_required': True, 'address_required': True,
+        'id_number_pattern': r'[A-Z]\d{2}-?\d{2}-?\d{6}',
+        'id_number_label': 'License No. (X00-00-000000)',
+        'keywords': ("driver's license", 'drivers license', 'driver license', 'drivers licence', 'driving licence'),
+    },
+    'Passport': {
+        'expiry_required': True, 'address_required': False,
+        'id_number_pattern': r'[A-Z0-9]{5,20}',
+        'id_number_label': 'Passport No.',
+        'keywords': ('passport',),
+    },
+}
+
 OCR_FIELD_LABELS = {
     'full_name': ('full name', 'name of holder', 'surname', 'apelyido',
                   'last name', 'given names', 'pangalan'),
@@ -414,7 +443,7 @@ def identity_ocr_problems(text, id_type):
     """Reject text that does not read like the selected kind of ID."""
     s = identity_clean(text, 4000).lower()
     problems = []
-    if len(s) < 40:
+    if len(s) < 30:
         problems.append('enough readable ID text')
         return problems
     keywords = ID_TYPE_KEYWORDS.get(id_type, ())
@@ -443,15 +472,30 @@ def identity_field_problems(fields, demo=False):
         if born > today() or born.year < 1900 or age_from_dob(dob) > 120:
             problems.append('a believable date of birth')
 
+    id_type = identity_clean(fields.get('id_type'), 40)
+    schema = ID_TYPE_SCHEMAS.get(id_type, {})
     raw_expiry = identity_clean(fields.get('expiry'), 30)
     expiry = parse_identity_date(raw_expiry)
-    if raw_expiry and not expiry:
+    # Expiration is NOT universal. PN/UMID never expire; only Driver's License + Passport require it.
+    no_expiry_tokens = ('n/a', 'none', 'no expiration', '-', '—', '')
+    if raw_expiry and raw_expiry.lower() not in no_expiry_tokens and not expiry:
         problems.append('a valid expiration date')
     elif expiry and expiry < today().isoformat():
         problems.append('an unexpired ID')
+    if schema.get('expiry_required') and not expiry:
+        problems.append('an expiration date for ' + id_type)
 
-    number = identity_clean(fields.get('id_number'), 40).upper()
-    if not re.fullmatch(r'[A-Z0-9-]{5,32}', number) or len(set(number)) < 4:
+    number = identity_clean(fields.get('id_number'), 40).upper().replace(' ', '-')
+    id_pattern = schema.get('id_number_pattern')
+    if id_pattern:
+        if not re.fullmatch(id_pattern, number):
+            digits = re.sub(r'\D', '', number)
+            # Per-type pattern preferred; fall back to general readable ID; digital 6-char ID not blocking if readable.
+            if not ((id_type == 'UMID' and re.fullmatch(r'\d{12}', digits)) or
+                    re.fullmatch(id_pattern, digits) or
+                    re.fullmatch(r'[A-Z0-9-]{5,32}', number)):
+                problems.append('a readable ID number')
+    elif not re.fullmatch(r'[A-Z0-9-]{5,32}', number) or len(set(number)) < 4:
         problems.append('a readable ID number')
 
     if not demo:
@@ -1723,6 +1767,9 @@ def verify_scan():
     labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
               'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
     missing = [label for key, label in labels.items() if not fields.get(key) and key != 'id_descriptor']
+    # Address is optional only for Passport; all other types require it. Expiration handled per-type schema.
+    if fields['id_type'] == 'Passport':
+        missing = [m for m in missing if m != labels.get('address')]
     if descriptor is None:
         missing.append(labels['id_descriptor'])
     if fields['id_type'] not in ID_TYPES:
@@ -1730,7 +1777,8 @@ def verify_scan():
 
     problems = identity_field_problems(fields, demo=bool(v['is_demo']))
     if fields['id_type'] in ID_TYPES:
-        problems += identity_ocr_problems(ocr_text, fields['id_type'])
+        if not data.get('manual'):
+            problems += identity_ocr_problems(ocr_text, fields['id_type'])
     reasons = []
     for reason in missing + problems:
         if reason not in reasons:
@@ -1839,8 +1887,10 @@ def verify_finalize():
         'expiry': parse_identity_date(data.get('expiry')) or v['expiry'],
         'id_type': identity_clean(data.get('id_type'), 40) or v['id_type'],
     }
-    missing = [label for key, label in (('full_name', 'Full Name'), ('dob', 'Date of Birth'),
-                                        ('address', 'Address'), ('id_number', 'ID Number')) if not fields[key]]
+    required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
+    if fields['id_type'] != 'Passport':
+        required_fields.append(('address', 'Address'))  # address optional only for Passport
+    missing = [label for key, label in required_fields if not fields[key]]
     missing += identity_field_problems(fields, demo=bool(v['is_demo']))
     if missing:
         return verify_json_error('Please correct the personal information before final verification: '

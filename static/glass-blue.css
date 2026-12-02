@@ -4895,3 +4895,77 @@ html body.auth-bg .auth-card.auth-center .brand { justify-content: center; }
 @media (max-width: 480px) {
   html body.auth-bg .auth-card.auth-center .auth-foot { gap: 12px; flex-wrap: wrap; }
 }
+/* ==========================================================================
+   Password visibility toggle: keep the eye icon fixed inside the input well
+   across hover, active, focus, dark/light themes, and mobile viewports.
+   ========================================================================== */
+html body .pw:not(#lz-spacing-skip):not(#lz-pw-skip) {
+  position: relative !important;
+  display: block !important;
+}
+html body .pw > .input:not(#lz-spacing-skip):not(#lz-pw-skip) {
+  padding-right: 46px !important;
+}
+html body .pw > .input::-ms-reveal,
+html body .pw > .input::-ms-clear {
+  display: none;
+}
+html body .pw > button[data-toggle-password]:not(#lz-spacing-skip):not(#lz-pw-skip),
+html body .pw > button[data-toggle-password]:hover:not(#lz-spacing-skip):not(#lz-pw-skip),
+html body .pw > button[data-toggle-password]:active:not(#lz-spacing-skip):not(#lz-pw-skip),
+html body .pw > button[data-toggle-password]:focus:not(#lz-spacing-skip):not(#lz-pw-skip),
+html body .pw > button[data-toggle-password]:focus-visible:not(#lz-spacing-skip):not(#lz-pw-skip) {
+  position: absolute !important;
+  top: 50% !important;
+  right: 6px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  display: grid !important;
+  place-items: center !important;
+  z-index: 2 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  background: var(--neu-base) !important;
+  background-image: none !important;
+  color: var(--neu-muted) !important;
+  box-shadow: var(--neu-small) !important;
+  transition: color .15s ease !important;
+}
+html body .pw > button[data-toggle-password]:hover:not(#lz-spacing-skip):not(#lz-pw-skip),
+html body .pw > button[data-toggle-password]:focus-visible:not(#lz-spacing-skip):not(#lz-pw-skip) {
+  color: var(--neu-primary) !important;
+}
+html body .pw > button[data-toggle-password]:active:not(#lz-spacing-skip):not(#lz-pw-skip) {
+  color: var(--neu-primary) !important;
+  box-shadow: var(--neu-small) !important;
+  transform: translateY(-50%) !important;
+}
+html body .pw > button[data-toggle-password]::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: -6px !important;
+  background: transparent !important;
+  border-radius: 10px !important;
+}
+html body .pw > button[data-toggle-password] > span:not(.hidden) {
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+}
+html body .pw > button[data-toggle-password] .ic {
+  width: 17px !important;
+  height: 17px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
