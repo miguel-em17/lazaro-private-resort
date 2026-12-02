@@ -250,6 +250,22 @@ html.rooms-page-shell body.guest .rooms-page {
   backdrop-filter: none !important;
 }
 
+/* Stays page: each stay card has its own frame over the photo. */
+html.rooms-page-shell body.guest .rooms-page .stay .stay-img {
+  height: 210px !important;
+  min-height: 210px !important;
+  background: radial-gradient(circle at 50% 42%, rgba(30, 62, 116, .94) 0%, rgba(3, 12, 30, .98) 72%) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay .stay-img img {
+  filter: brightness(.72) saturate(.9) !important;
+}
+html.rooms-page-shell body.guest .rooms-page .stay,
+html.rooms-page-shell body.guest .rooms-page .stay.hover-lift {
+  border: 1px solid rgba(62, 140, 226, .9) !important;
+  background: rgba(4, 16, 38, .72) !important;
+  box-shadow: 0 12px 30px rgba(2, 14, 36, .5) !important;
+}
+
 /* Stays page sits on the resort photo, so card text is light in every theme. */
 html.rooms-page-shell body.guest .stay .stay-body,
 html.rooms-page-shell body.guest .stay .stay-body h3,
