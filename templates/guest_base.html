@@ -28,7 +28,7 @@
 <nav class="g-nav" aria-label="Guest navigation">
   <div class="g-links">
     <a href="{{ url_for('index') }}" class="{{ 'active' if ep=='index' }}">Home</a>
-    <a href="{{ url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Stays</a>
+    <a href="{{ url_for('leave_booking') if ep=='book' else url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Stays</a>
     <a href="{{ url_for('track') }}" data-open-dialog="trackDialog" class="{{ 'active' if ep=='track' }}" role="button">Track your booking</a>
     <a href="#contact" data-open-dialog="contactDialog" role="button">Contact</a>
   </div>

@@ -1,5 +1,5 @@
-/* Identity verification wizard: OCR + face similarity, entirely client-side.
-   Only extracted fields and numeric descriptors are sent to the server. */
+/* Identity verification wizard: image processing runs in the browser.
+   Recognized OCR text is sent transiently for server-side parsing; images stay local. */
 (function () {
   'use strict';
   var cfg = window.LZ_VERIFY;
@@ -11,13 +11,6 @@
   };
   var STEP_ORDER = ['upload', 'scan', 'face', 'personal', 'done'];
   var STAGE_STEP = { upload: 'upload', scan: 'face', face: 'face', personal: 'personal', verified: 'done' };
-  var ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ['philippine national id', 'philippine nationa', 'philsys', 'national id', 'ephilid', 'e-philid', 'ephil id'],
-    "Driver's License": ["driver's license", 'drivers license', 'driver license',
-      'drivers licence', 'driving licence'],
-    'Passport': ['passport'],
-    'UMID': ['umid', 'unified multi-purpose id', 'unified multipurpose id']
-  };
   var POSES = Array.isArray(cfg.poses) && cfg.poses.length ? cfg.poses : [
     { key: 'center', label: 'Look straight at the camera' },
     { key: 'left', label: 'Turn your head slightly to the left' },
@@ -95,8 +88,12 @@
   function captureNextUrl() {
     if (!cfg.formSelector) return;
     var form = $(cfg.formSelector);
-    if (!form || !window.FormData || !window.URLSearchParams) return;
-    var params = new URLSearchParams(new FormData(form));
+    if (!form || !window.URLSearchParams) return;
+    var params = new URLSearchParams();
+    ['accommodation_id', 'booking_type', 'checkin', 'checkout', 'guests'].forEach(function (name) {
+      var field = form.elements[name];
+      if (field && field.value) params.set(name, field.value);
+    });
     var base = String(cfg.nextUrl || '/book').split('?')[0];
     var qs = params.toString();
     cfg.nextUrl = qs ? base + '?' + qs : base;
@@ -296,7 +293,7 @@
   }
 
   // Downscale + compress BEFORE OCR/face: longest side <=1200px, aspect kept, JPEG 0.85.
-  var MAX_DIM = 1500, JPEG_QUALITY = 0.85;
+  var MAX_DIM = 1500;
   function resizedCanvas(img, maxDim) {
     maxDim = maxDim || MAX_DIM;
     var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -307,24 +304,24 @@
     var ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    // grayscale + slight contrast boost for clean digital ID screenshots (ePhilID etc.)
+    return canvas;
+  }
+  function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
+  function ocrCanvas(img) {
+    var canvas = resizedCanvas(img, MAX_DIM);
     try {
-      var frame = ctx.getImageData(0, 0, canvas.width, canvas.height), d = frame.data, contrast = 1.12;
+      var ctx = canvas.getContext('2d');
+      var frame = ctx.getImageData(0, 0, canvas.width, canvas.height), d = frame.data;
       for (var i = 0; i < d.length; i += 4) {
-        var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        var v = (g - 128) * contrast + 128; v = v < 0 ? 0 : v > 255 ? 255 : v;
-        v = v < 160 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v;
+        var gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        var value = (gray - 128) * 1.12 + 128;
+        value = value < 0 ? 0 : value > 255 ? 255 : value;
+        d[i] = d[i + 1] = d[i + 2] = value;
       }
       ctx.putImageData(frame, 0, 0);
     } catch (e) {}
-    return canvas;
+    return trimWhite(canvas);
   }
-  function canvasToJpeg(canvas, quality) {
-    return canvas.toDataURL('image/jpeg', typeof quality === 'number' ? quality : JPEG_QUALITY);
-  }
-  // ocrCanvas retained name; returns a 1200px canvas. canvasToJpeg(canvas,0.85) compresses.
-  function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
-function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
 
   // Cache a single Tesseract worker + loaded language data; never recreate per scan.
   var ocrWorker = null, ocrWorkerPromise = null;
@@ -340,7 +337,7 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
         if (m.status === 'recognizing text') updateScanProgress(0.2 + (m.progress || 0) * 0.6);
       }
     }).then(function (worker) {
-      return worker.setParameters({ tessedit_pageseg_mode: '12', load_system_dawg: '0', load_freq_dawg: '0' })
+      return worker.setParameters({ tessedit_pageseg_mode: '6', load_system_dawg: '0', load_freq_dawg: '0' })
         .then(function () { ocrWorker = worker; return worker; });
     });
     return ocrWorkerPromise;
@@ -351,11 +348,27 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     updateScanProgress(0.08);
     return getOcrWorker().then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
-      return worker.recognize(ocrCanvas(img)).then(function (out) { try { console.log("[IDV] raw OCR:", (out.data && out.data.text) || "", "conf", out.data && out.data.confidence); } catch (e) {}
-        return {
-          text: (out.data && out.data.text) || '',
-          confidence: out.data && typeof out.data.confidence === 'number' ? out.data.confidence : 0
-        };
+      var canvas = ocrCanvas(img);
+      return worker.setParameters({ tessedit_pageseg_mode: '6' }).then(function () {
+        return worker.recognize(canvas).then(function (first) {
+          return worker.setParameters({ tessedit_pageseg_mode: '11' }).then(function () {
+            return worker.recognize(canvas).then(function (second) {
+            var outputs = [first.data || {}, second.data || {}];
+            function quality(data) {
+              var parsed = parseID(data.text || '');
+              var count = ['full_name', 'dob', 'address', 'id_number'].filter(function (key) {
+                return !!parsed[key];
+              }).length;
+              return count * 100 + (Number(data.confidence) || 0);
+            }
+            outputs.sort(function (a, b) { return quality(b) - quality(a); });
+            return {
+              text: outputs[0].text || '',
+              confidence: typeof outputs[0].confidence === 'number' ? outputs[0].confidence : 0
+            };
+            });
+          });
+        });
       });
     });
   }
@@ -375,7 +388,7 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   function faceFromMedia(media) {
     // Fast-fail model init (<8s); local/bundled models; explicit catch upstream.
     return withTimeout(Promise.resolve().then(function () { return ensureFaceApi(); }), 8000).then(function () {
-      var options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+      var options = new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.5 });
       return withTimeout(faceapi.detectSingleFace(media, options).withFaceLandmarks().withFaceDescriptor(), 8000);
     });
   }
@@ -463,7 +476,6 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = value || '';
     else el.textContent = value || '—';
   }
-  function fieldVal(sel) { var el = $(sel); return el ? String(el.value || el.textContent || '').trim() : ''; }
   function fillScanReadout(fields) {
     fields = fields || {};
     setField('#scanName', fields.full_name);
@@ -476,23 +488,9 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   }
 
   function checkIdImage(obj) {
-    if (obj.img.naturalWidth < 320 || obj.img.naturalHeight < 200) {
+    var width = obj.img.naturalWidth, height = obj.img.naturalHeight;
+    if (Math.max(width, height) < 320 || Math.min(width, height) < 200) {
       throw new Error('The image is too small. Upload a clearer photo of the whole ID.');
-    }
-  }
-
-  function checkOcrText(text, confidence) {
-    var lower = String(text || '').toLowerCase();
-    var type = $('#idType').value;
-    var words = ID_TYPE_KEYWORDS[type] || [];
-    // Legit if face + >=2 keywords OR a valid ID-number pattern; never reject on a secondary field OCR miss.
-    var kwMatches = words.filter(function (w) { return lower.indexOf(w) >= 0; }).length;
-    var idPattern = /\b\d{4}-?\d{4}-?\d{4}-?\d{4}\b|\b[A-Z0-9]{2}-?\d{2}-?\d{2}-?\d{6}\b|\b\d{4}-?\d{7}-?\d\b/;
-    if (kwMatches < 2 && !idPattern.test(lower)) {
-      throw new Error('The uploaded image does not appear to be a ' + type + '. Select the ID it actually shows.');
-    }
-    if (lower.length < 30 || confidence < 25) {
-      throw new Error('The ID text is too unclear. Upload a sharper, straight-on photo.');
     }
   }
 
@@ -510,6 +508,7 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   function scan() {
     if (state.busy) return;
     var button = $('#scanBtn');
+    var restartRequired = false;
     busy(button, true, 'Scanning…');
     showMessage('');
     setStep('scan');
@@ -529,16 +528,11 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
           return loadImage(file).then(function (obj) {
             loaded = obj;
             checkIdImage(obj);
-            // One downscaled+compressed canvas for BOTH OCR and face; run them in parallel.
+            // Keep the color canvas for face matching; OCR processes a grayscale copy.
             var canvas = resizedCanvas(obj.img, MAX_DIM);
-            var compressedJpeg = canvasToJpeg(canvas, JPEG_QUALITY); // 1200px + JPEG 0.85; no raw upload
-            // Run OCR and face-descriptor extraction in parallel; keep both required before Face ID.
-            // Face detection does NOT wait for OCR text and is not aborted by partial OCR.
-            var ocrPromise = withTimeout(ocrImage(canvas), 8000).then(function (ocr) {
-              var warning = null;
-              try { checkOcrText(ocr.text, ocr.confidence); } catch (e) { warning = e.message; }
-              return { parsed: parseID(ocr.text), ocr_text: ocr.text, warning: warning };
-            }).catch(function () { return { parsed: {}, ocr_text: '', warning: 'OCR partial/unavailable' }; });
+            var ocrPromise = withTimeout(ocrImage(canvas), 22000).then(function (ocr) {
+              return { parsed: parseID(ocr.text), ocr_text: ocr.text };
+            }).catch(function () { return { parsed: {}, ocr_text: '' }; });
             var facePromise = descriptorFromMedia(canvas).catch(function () { return null; });
             $('#scanStatus').textContent = 'Reading text and finding the face on the ID…';
             return Promise.all([ocrPromise, facePromise]).then(function (parts) {
@@ -553,35 +547,44 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
       state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
-      fillScanReadout(state.fields);
-      updateScanProgress(1);
-      $('#scanStatus').textContent = 'Review/edit the fields, then Proceed.';
-      // Do NOT auto-submit; auto-filled fields are bound; guest can review/edit and clicks Proceed (scanProceedBtn).
-      setStep('scan');
-      applyTypeSchema();
-      fillScanReadout(state.fields);
-      showMessage(state.idDescriptor ? 'ID read. Review fields and Proceed.' : 'Review/edit fields and Proceed.', 'info');
+      return api(cfg.urls.scan, {
+        id_type: $('#idType').value,
+        id_descriptor: state.idDescriptor || null,
+        ocr_text: state.ocr_text
+      }).then(function (data) {
+        state.fields = data.fields || {};
+        cfg.stage = data.stage || cfg.stage;
+        fillScanReadout(state.fields);
+        updateScanProgress(1);
+        $('#scanStatus').textContent = 'Check the extracted fields. If anything is missing or wrong, scan a clearer photo.';
+        setStep('scan');
+        applyTypeSchema();
+        fillScanReadout(state.fields);
+        showMessage('ID read. Fields are locked; scan again if any value is wrong.', 'info');
+      });
     }).catch(function (err) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       var d = err.data || {};
       var timedOut = err.message === 'TIMEOUT';
       // Graceful manual-review fallback: never stuck on the loading bar; recover progress.
       updateScanProgress(1);
-      state.fields = state.fields || {};
+      state.fields = {};
       fillScanReadout(state.fields);
-      // Partial read / timeout: still allow review + retry instead of trapping the guest.
-      setStep(d.stage ? stepForStage(d.stage) : 'scan');
+      setStep(d.stage === 'scan' ? 'scan' : 'upload');
       if (d.missing && d.missing.length) {
-        $('#scanStatus').textContent = 'Could not read: ' + d.missing.join(', ') + '. Review and retry.';
+        $('#scanStatus').textContent = 'Could not read: ' + d.missing.join(', ') + '. Choose a clearer photo and try again.';
       }
       if (d.restart) {
-        $('#scanBtn').textContent = 'Start a new verification';
-        $('#scanBtn').onclick = reset;
+        restartRequired = true;
+        button.removeEventListener('click', scan);
+        button.addEventListener('click', reset);
       }
       showMessage(timedOut
-        ? 'Scanning is taking longer than expected. Review/edit the fields and try Proceed again; you are not stuck.'
-        : (err.message || 'The ID could not be scanned. Review and retry.'), timedOut ? 'info' : 'danger');
-    }).then(function () { busy(button, false, 'Proceed'); });
+        ? 'Scanning is taking longer than expected. Choose a clearer photo and try again.'
+        : (err.message || 'The ID could not be scanned. Choose a clearer photo and retry.'), timedOut ? 'info' : 'danger');
+    }).then(function () {
+      busy(button, false, restartRequired ? 'Start a new verification' : 'Proceed');
+    });
   }
 
   function stopCamera() {
@@ -600,6 +603,17 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
       list.forEach(function (d) { sum += d[i] || 0; });
       return Number((sum / list.length).toFixed(6));
     });
+  }
+
+  function descriptorDistance(left, right) {
+    if (!left || !right || left.length !== 128 || right.length !== 128) return null;
+    var sum = 0;
+    for (var i = 0; i < 128; i++) {
+      var delta = Number(left[i]) - Number(right[i]);
+      if (!isFinite(delta)) return null;
+      sum += delta * delta;
+    }
+    return Math.sqrt(sum);
   }
 
   function runFaceMatch() {
@@ -652,6 +666,10 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
             return waitForPose(video, pose.key, baseline);
           }).then(function (reading) {
             if (!reading) throw new Error('Could not confirm “' + pose.label + '”. Face the camera and try again.');
+            var distance = descriptorDistance(state.idDescriptor, reading.descriptor);
+            if (distance === null || distance > 0.55) {
+              throw new Error('The face did not match the ID. Please try again with the person shown on the ID.');
+            }
             if (pose.key === 'center') baseline = reading;
             done.push(pose.key);
             state.frames.push(reading.descriptor);
@@ -689,8 +707,8 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
       setStep('face');
       var message = err.message || 'Face capture failed.';
       if (needsRestart) {
-        button.textContent = 'Start a new verification';
-        button.onclick = reset;
+        button.removeEventListener('click', captureFace);
+        button.addEventListener('click', reset);
         message = 'The face did not match the ID. Please start a new verification.';
       } else if (d.stage === 'face' && err.message && err.message.indexOf('face did not match') >= 0) {
         message = 'The face did not match the ID.';
@@ -764,6 +782,7 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
   $('#sampleBtn') && $('#sampleBtn').addEventListener('click', applySample);
   $('#scanBtn') && $('#scanBtn').addEventListener('click', scan);
   $('#scanProceedBtn') && $('#scanProceedBtn').addEventListener('click', proceedFromScan);
+  $('#scanRetryBtn') && $('#scanRetryBtn').addEventListener('click', retryScan);
   function idvType() { var el = $("#idType"); return el ? el.value : ""; }
   function expiryRequired(t) { return t === "Driver's License" || t === "Passport"; }
   function addressRequired(t) { return t !== "Passport"; }
@@ -792,8 +811,39 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     var m = t.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--;
     return String(a);
   }
-  function normExpiry(v) { v = String(v || "").trim(); return /^(n\/?a|none|-|no expiration)$/i.test(v) ? "" : v; }
-  function proceedFromScan() { var btn = $("#scanProceedBtn"); busy(btn, true, "Proceeding…"); return api(cfg.urls.scan, { full_name: fieldVal("#scanName"), dob: fieldVal("#scanDob"), address: fieldVal("#scanAddress"), id_number: fieldVal("#scanId"), expiry: normExpiry(fieldVal("#scanExpiry")), id_type: $("#idType").value, id_descriptor: state.idDescriptor || null, ocr_text: state.ocr_text || "", manual: true }).then(function (data) { state.fields = data.fields || state.fields; cfg.stage = data.stage || cfg.stage; setStep(stepForStage(data.stage)); applyTypeSchema(); fillPersonalForm(state.fields); showMessage(data.message || "Continuing…", "success"); }).catch(function (err) { showMessage("Review fields and try again; not stuck.", "info"); setStep("scan"); fillScanReadout(state.fields || {}); }).then(function () { busy(btn, false, "Proceed"); }); }
+  function proceedFromScan() {
+    var btn = $('#scanProceedBtn');
+    if (cfg.stage !== 'scan') {
+      showMessage('Scan a valid ID before continuing.', 'danger');
+      return;
+    }
+    busy(btn, true, 'Proceeding…');
+    setStep('face');
+    showMessage('ID fields are locked. Continue to face verification.', 'info');
+    busy(btn, false, 'Proceed');
+  }
+  function retryScan() {
+    if (state.busy) return;
+    var button = $('#scanRetryBtn');
+    busy(button, true, 'Starting over…');
+    api(cfg.urls.reset, {}).then(function (data) {
+      cfg.verifyKey = data.verify_key;
+      cfg.stage = 'upload';
+      state.fields = {};
+      state.idDescriptor = null;
+      state.selfieDescriptor = null;
+      state.frames = [];
+      state.ocr_text = '';
+      state.sample = false;
+      var input = $('#idFile');
+      if (input) input.value = '';
+      fillScanReadout({});
+      setStep('upload');
+      showMessage('Choose a clearer photo of the full ID and scan again.', 'info');
+    }).catch(function (err) {
+      showMessage(err.message || 'Could not restart the scan.', 'danger');
+    }).then(function () { busy(button, false, 'Scan a different photo'); });
+  }
   // Preload + cache OCR worker & face models early; warm again when ID/type chosen.
   function preloadModels() { try { getOcrWorker(); } catch (e) {} try { ensureFaceApi(); } catch (e) {} }
   preloadModels(); applyTypeSchema(); applyTypeSchema();
@@ -810,9 +860,8 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
     var dialog = $('#identityDialog');
     if (dialog) {
       dialog.addEventListener('cancel', function (e) {
-        if (cfg.stage === 'verified') { stopCamera(); return; }
         e.preventDefault();
-        showMessage('Complete the identity check to continue with your booking.', 'info');
+        window.location.assign(cfg.exitUrl);
       });
       dialog.addEventListener('close', function () { stopCamera(); restoreFocus(); });
     }
@@ -824,6 +873,10 @@ function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
       openModal();
     });
     if (cfg.autoOpen && cfg.stage !== 'verified') openModal();
+  }
+  var closeButton = $('#idvClose');
+  if (closeButton && cfg.modal) {
+    closeButton.addEventListener('click', function () { window.location.assign(cfg.exitUrl); });
   }
 
   setStep(stepForStage(cfg.stage));

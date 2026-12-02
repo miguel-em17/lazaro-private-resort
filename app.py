@@ -202,11 +202,12 @@ ID_TYPE_SCHEMAS = {
 
 OCR_FIELD_LABELS = {
     'full_name': ('full name', 'name of holder', 'surname', 'apelyido',
-                  'last name', 'given names', 'pangalan'),
+                  'last name', 'first name', 'given names', 'pangalan'),
     'dob': ('date of birth', 'birth date', 'd.o.b', 'dob',
             'petsa ng kapanganakan', 'kapanganakan'),
     'address': ('address', 'tirahan'),
-    'id_number': ('id no', 'id number', 'license no', 'passport no', 'umid no',
+    'id_number': ('id no', 'id number', 'id #', 'license no', 'license #',
+                  'dl no', 'passport no', 'passport #', 'umid no', 'crn',
                   'digital id number'),
 }
 IDENTITY_MONTHS = {
@@ -218,6 +219,22 @@ IDENTITY_MONTHS = {
     'hulyo': 7, 'agosto': 8, 'septiyembre': 9, 'oktubre': 10, 'nobyembre': 11,
     'disyembre': 12,
 }
+OCR_LABEL_PATTERNS = {
+    'full_name': re.compile(
+        r'\b(?:full\s*name|name\s*of\s*holder)\b', re.I),
+    'dob': re.compile(
+        r'\b(?:date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
+        r'petsa\s*ng\s*kapanganakan|kapanganakan)\b', re.I),
+    'address': re.compile(r'\b(?:address|tirahan)\b', re.I),
+    'id_number': re.compile(
+        r'\b(?:digital\s*id\s*number|id\s*(?:no\.?|number|#)|license\s*(?:no\.?|number|#)|'
+        r'dl\s*(?:no\.?|number)|passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|crn)\b', re.I),
+    'expiry': re.compile(
+        r'\b(?:date\s*of\s*expiry|expiry|expiration|valid\s*until|expires|hanggang)\b', re.I),
+}
+OCR_NAME_COMPONENTS = re.compile(
+    r'\b(?:first\s*name|given\s*names?|mga\s*pangalan|gitnang\s*apelyido|middle\s*name|'
+    r'last\s*name|surname|apelyido|pangalan)\b', re.I)
 # Server-side stage is the NEXT action the guest must complete. Keeping it in
 # the database (not only in the browser) prevents skipping a verification step.
 VERIFY_STAGES = ('upload', 'scan', 'face', 'personal', 'verified')
@@ -397,9 +414,9 @@ def marks(values):
 # --------------------------------------------------------------------------
 # Identity verification (guest booking gate)
 #
-# OCR and face matching run in the browser. The server only ever receives the
-# extracted text fields and numeric 128-value face descriptors. Raw ID and
-# selfie images are never uploaded, stored, or served back to the client.
+# OCR and face image processing run in the browser. Recognized OCR text is
+# transiently sent for server-side parsing; numeric 128-value descriptors are
+# retained. Raw ID and selfie images are never uploaded, stored, or served.
 # --------------------------------------------------------------------------
 def identity_clean(value, limit=180):
     return re.sub(r'\s+', ' ', str(value or '')).strip()[:limit]
@@ -430,6 +447,155 @@ def parse_identity_date(value):
         return ''
 
 
+OCR_UI_NOISE = re.compile(
+    r'^(?:[\[\]()={}<>|\\/_:;,.+\-\s\d]+|enlarge\s*qr|show\s*back(?:\s*id)?|'
+    r'back\s*id|close(?:\s*x)?|view|scan|qr|fi|lp|hx)$', re.I)
+
+
+def parse_identity_ocr(text):
+    """Conservatively extract labeled ID fields; never invent missing values."""
+    lines = [identity_clean(line, 240) for line in str(text or '').splitlines()]
+    lines = [line for line in lines if line and not OCR_UI_NOISE.fullmatch(line)]
+    mrz = None
+    mrz_name = None
+    for line in lines:
+        if not mrz_name:
+            mrz_name = re.search(
+                r'\bP<[A-Z0-9<]{3}([A-Z<]+?)<<([A-Z<]+?)<*$', line.upper())
+        candidate = line.replace(' ', '').upper()
+        mrz = re.search(
+            r'^([A-Z0-9<]{9})\d[A-Z]{3}(\d{6})\d([MF<])(\d{6})\d', candidate)
+        if mrz:
+            break
+
+    def value_after_label(line, pattern):
+        value = pattern.sub(' ', line)
+        value = re.sub(r'\b(?:full\s*name|name\s*of\s*holder|given\s*names?|mga\s*pangalan|'
+                       r'first\s*name|gitnang\s*apelyido|middle\s*name|last\s*name|surname|apelyido|pangalan|'
+                       r'date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
+                       r'petsa\s*ng\s*kapanganakan|kapanganakan|address|tirahan|'
+                       r'digital\s*id\s*number|id\s*(?:no\.?|number|#)|license\s*(?:no\.?|number|#)|'
+                       r'dl\s*(?:no\.?|number)|passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|'
+                       r'crn|date\s*of\s*expiry|'
+                       r'expiry|expiration|valid\s*until|expires|hanggang)\b', ' ', value, flags=re.I)
+        return re.sub(r'^[\s:/;,.\-]+|[\s:/;,.\-]+$', '', re.sub(r'\s+', ' ', value)).strip()
+
+    def following(key, accept, max_lines=4):
+        pattern = OCR_LABEL_PATTERNS[key]
+        for index, line in enumerate(lines):
+            if not pattern.search(line):
+                continue
+            inline = value_after_label(line, pattern)
+            if inline and accept(inline):
+                return inline
+            for candidate in lines[index + 1:index + max_lines + 1]:
+                if OCR_NAME_COMPONENTS.search(candidate) or any(
+                        other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
+                        if name != key):
+                    break
+                if OCR_UI_NOISE.fullmatch(candidate):
+                    continue
+                if accept(candidate):
+                    return candidate
+        return ''
+
+    def valid_name(value):
+        value = re.sub(r'^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ .,\-]+$', '', value).strip()
+        return value if len(value) >= 2 and re.fullmatch(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,'\-]*", value) else ''
+
+    name = valid_name(following('full_name', valid_name))
+    if not name:
+        # Split-name layouts often label each component separately; read each
+        # label's immediate value and keep the standard given-middle-family order.
+        component_patterns = (
+            re.compile(r'\b(?:first\s*name|given\s*names?|mga\s*pangalan|pangalan)\b', re.I),
+            re.compile(r'\b(?:middle\s*name|gitnang\s*apelyido)\b', re.I),
+            re.compile(r'\b(?:surname|last\s*name|apelyido)\b', re.I),
+        )
+        parts = []
+        for component in component_patterns:
+            component_value = ''
+            for line_index, line in enumerate(lines):
+                if not component.search(line):
+                    continue
+                component_value = valid_name(value_after_label(line, component))
+                if not component_value:
+                    for candidate in lines[line_index + 1:line_index + 4]:
+                        if OCR_NAME_COMPONENTS.search(candidate) or any(
+                                other.search(candidate) for other in OCR_LABEL_PATTERNS.values()):
+                            break
+                        component_value = valid_name(candidate)
+                        if component_value:
+                            break
+                if component_value:
+                    break
+            if component_value:
+                parts.append(component_value)
+        name = ' '.join(parts)
+    if not name and mrz_name:
+        surname = re.sub(r'<+', ' ', mrz_name.group(1)).strip()
+        given_names = re.sub(r'<+', ' ', mrz_name.group(2)).strip()
+        name = valid_name(given_names + ' ' + surname)
+
+    dob_raw = following('dob', lambda value: bool(parse_identity_date(value)), 5)
+    if dob_raw:
+        dob_match = re.search(
+            r'\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|'
+            r'[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+,?\s+\d{4})\b', dob_raw)
+        dob_raw = dob_match.group(0) if dob_match else dob_raw
+    if not dob_raw and mrz:
+        yy, month, day = int(mrz.group(2)[:2]), int(mrz.group(2)[2:4]), int(mrz.group(2)[4:6])
+        year = (today().year // 100) * 100 + yy
+        if year > today().year:
+            year -= 100
+        dob_raw = f'{year:04d}-{month:02d}-{day:02d}'
+
+    address = ''
+    for index, line in enumerate(lines):
+        pattern = OCR_LABEL_PATTERNS['address']
+        if not pattern.search(line):
+            continue
+        fragments = []
+        inline = value_after_label(line, pattern)
+        if inline and len(inline) >= 3 and re.search(r'[A-Za-z]', inline):
+            fragments.append(inline)
+        for candidate in lines[index + 1:index + 5]:
+            if any(other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
+                   if name != 'address'):
+                break
+            if OCR_UI_NOISE.fullmatch(candidate) or parse_identity_date(candidate):
+                continue
+            if len(candidate) >= 3 and re.search(r'[A-Za-z]', candidate):
+                fragments.append(candidate)
+        if fragments:
+            address = ', '.join(fragments)
+            break
+
+    id_number = following(
+        'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
+    if not id_number and mrz:
+        id_number = mrz.group(1).replace('<', '')
+    national_number = re.search(r'\b(?:\d{4}[-\s]?){3}\d{4}\b', str(text or ''))
+    if national_number:
+        id_number = national_number.group(0)
+    id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
+    expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
+    if not expiry_raw and mrz:
+        yy, month, day = int(mrz.group(4)[:2]), int(mrz.group(4)[2:4]), int(mrz.group(4)[4:6])
+        year = (today().year // 100) * 100 + yy
+        if year < today().year:
+            year += 100
+        expiry_raw = f'{year:04d}-{month:02d}-{day:02d}'
+
+    return {
+        'full_name': name[:80],
+        'dob': parse_identity_date(dob_raw),
+        'address': address[:180],
+        'id_number': id_number[:40],
+        'expiry': parse_identity_date(expiry_raw),
+    }
+
+
 def age_from_dob(dob):
     try:
         born = date.fromisoformat(dob)
@@ -441,7 +607,8 @@ def age_from_dob(dob):
 
 def identity_ocr_problems(text, id_type):
     """Reject text that does not read like the selected kind of ID."""
-    s = identity_clean(text, 4000).lower()
+    raw = str(text or '')[:4000]
+    s = identity_clean(raw, 4000).lower()
     problems = []
     if len(s) < 30:
         problems.append('enough readable ID text')
@@ -449,7 +616,14 @@ def identity_ocr_problems(text, id_type):
     keywords = ID_TYPE_KEYWORDS.get(id_type, ())
     if not any(k in s for k in keywords):
         problems.append(f'text matching the selected {id_type}')
-    for label in ('full_name', 'dob', 'address', 'id_number'):
+    required_labels = ('full_name', 'dob', 'id_number')
+    if id_type != 'Passport':
+        required_labels += ('address',)
+    has_mrz = id_type == 'Passport' and bool(
+        re.search(r'(?m)^\s*P<[A-Z0-9<]{3}', raw, re.I))
+    for label in required_labels:
+        if has_mrz and label in ('full_name', 'dob', 'id_number'):
+            continue
         if not any(term in s for term in OCR_FIELD_LABELS[label]):
             problems.append('a readable ' + label.replace('_', ' '))
     return problems
@@ -1747,22 +1921,22 @@ def verify_scan():
     v = current_verification()
     if not v:
         return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['status'] == 'Failed':
+        return verify_json_error('This verification has reached its retry limit. Start a new verification.',
+                                 429, stage=v['stage'], restart=True)
     if v['stage'] != 'upload':
         return verify_json_error('This ID has already been scanned.', 409, stage=v['stage'])
     data = verification_payload(v)
     if data is None:
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
 
-    ocr_text = identity_clean(data.get('ocr_text'), 4000)
+    ocr_text = str(data.get('ocr_text') or '')[:4000].replace('\x00', '')
+    fields = parse_identity_ocr(ocr_text)
     fields = {
         'id_type': identity_clean(data.get('id_type'), 40),
-        'full_name': identity_clean(data.get('full_name'), 80),
-        'dob': parse_identity_date(data.get('dob')),
-        'address': identity_clean(data.get('address'), 180),
-        'id_number': identity_clean(data.get('id_number'), 40).upper(),
-        'expiry': parse_identity_date(data.get('expiry')),
-        'ocr_text': ocr_text,
+        **fields,
     }
+    checked_fields = dict(fields, ocr_text=ocr_text)
     descriptor = parse_descriptor(data.get('id_descriptor'))
     labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
               'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
@@ -1775,10 +1949,9 @@ def verify_scan():
     if fields['id_type'] not in ID_TYPES:
         missing.insert(0, 'a supported ID type')
 
-    problems = identity_field_problems(fields, demo=bool(v['is_demo']))
+    problems = identity_field_problems(checked_fields, demo=bool(v['is_demo']))
     if fields['id_type'] in ID_TYPES:
-        if not data.get('manual'):
-            problems += identity_ocr_problems(ocr_text, fields['id_type'])
+        problems += identity_ocr_problems(ocr_text, fields['id_type'])
     reasons = []
     for reason in missing + problems:
         if reason not in reasons:
@@ -1798,7 +1971,6 @@ def verify_scan():
 
     # Only extracted fields and descriptors are kept; the OCR text is checked
     # above and deliberately discarded rather than stored.
-    fields.pop('ocr_text', None)
     update_identity_record(v['id'], stage='scan', status='Scanned', scan_attempts=attempts,
                            failure_reason='', **fields, age=age_from_dob(fields['dob']),
                            id_descriptor=json.dumps(descriptor))
@@ -1811,6 +1983,9 @@ def verify_register():
     v = current_verification()
     if not v:
         return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['status'] == 'Failed':
+        return verify_json_error('This verification has reached its retry limit. Start a new verification.',
+                                 429, stage=v['stage'], restart=True)
     if v['stage'] not in ('scan', 'face'):
         return verify_json_error('Scan a valid ID before registering your face.', 409, stage=v['stage'])
     data = verification_payload(v)
@@ -1842,6 +2017,9 @@ def verify_match():
     v = current_verification()
     if not v:
         return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['status'] == 'Failed':
+        return verify_json_error('This verification has reached its retry limit. Start a new verification.',
+                                 429, stage=v['stage'], restart=True)
     if v['stage'] != 'face':
         return verify_json_error('Register your face before running the match.', 409, stage=v['stage'])
     data = verification_payload(v)
@@ -1880,12 +2058,8 @@ def verify_finalize():
         return verify_json_error('Please give consent before final verification.', 422, stage='personal')
 
     fields = {
-        'full_name': identity_clean(data.get('full_name'), 80) or v['full_name'],
-        'dob': parse_identity_date(data.get('dob')) or v['dob'],
-        'address': identity_clean(data.get('address'), 180) or v['address'],
-        'id_number': identity_clean(data.get('id_number'), 40).upper() or v['id_number'],
-        'expiry': parse_identity_date(data.get('expiry')) or v['expiry'],
-        'id_type': identity_clean(data.get('id_type'), 40) or v['id_type'],
+        'full_name': v['full_name'], 'dob': v['dob'], 'address': v['address'],
+        'id_number': v['id_number'], 'expiry': v['expiry'], 'id_type': v['id_type'],
     }
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
     if fields['id_type'] != 'Passport':
@@ -1914,15 +2088,33 @@ def verify_finalize():
                    message='Verification complete. Your personal information is ready for booking.')
 
 
+def invalidate_identity_verification(v, reason):
+    if not v or v['guest_id']:
+        return
+    update_identity_record(
+        v['id'], status='Reset', stage='upload', consent=0, full_name='', dob='',
+        address='', id_number='', expiry='', id_type='', age=0, id_descriptor='',
+        selfie_descriptor='', match_score=0, verified_at='', failure_reason=reason)
+
+
 @app.route('/verify/reset', methods=['POST'])
 def verify_reset():
     v = current_verification()
     if not v:
         v = start_identity_verification()
         return jsonify(ok=True, stage='upload', verify_key=v['verify_key'])
-    update_identity_record(v['id'], status='Reset', failure_reason='Guest restarted verification')
+    invalidate_identity_verification(v, 'Guest restarted verification')
     fresh = start_identity_verification(demo=bool(v['is_demo']))
     return jsonify(ok=True, stage='upload', verify_key=fresh['verify_key'])
+
+
+@app.route('/book/back')
+def leave_booking():
+    v = current_verification()
+    invalidate_identity_verification(v, 'Guest left the booking flow')
+    for key in ('verify_id', 'verify_key', 'verify_stage'):
+        session.pop(key, None)
+    return redirect(url_for('guest_accommodations'))
 
 
 def render_book(errors=None, form_data=None, status=200):
@@ -1966,9 +2158,11 @@ def book():
         message = 'Your verification session changed. Please complete the identity check again.'
         flash(message, 'danger')
         return render_book({'_form': message}, form, 403)
-    for key in ('name', 'dob', 'address', 'id_number', 'id_expiry', 'id_type'):
-        if not identity_clean(form.get(key)):
-            form[key] = verify[key] if key != 'id_expiry' else verify['expiry']
+    form.update({
+        'name': verify['full_name'], 'dob': verify['dob'], 'address': verify['address'],
+        'id_number': verify['id_number'], 'id_expiry': verify['expiry'],
+        'id_type': verify['id_type'],
+    })
     errors, d, acc = validate_booking(form)
     conn = db()
     if not errors:
@@ -2028,6 +2222,8 @@ def book():
     refs = session.get('guest_refs', [])
     session['guest_refs'] = (refs + [ref])[-10:]
     session['guest_id'] = gid
+    for key in ('verify_id', 'verify_key', 'verify_stage'):
+        session.pop(key, None)
     return redirect(url_for('booking_confirmation', ref=ref, new=1))
 
 

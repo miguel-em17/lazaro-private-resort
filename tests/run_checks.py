@@ -43,6 +43,14 @@ def client():
         s['_csrf'] = TOKEN
     return c
 def post(c, url, data=None, **kw):
+    if url == '/book':
+        with c.session_transaction() as s:
+            vid, key = s.get('verify_id'), s.get('verify_key')
+        row = conn.execute(
+            "SELECT stage,status,consent FROM identity_verifications WHERE id=? AND verify_key=?",
+            (vid, key)).fetchone() if vid and key else None
+        if not row or row['stage'] != 'verified' or row['status'] != 'Verified' or not row['consent']:
+            verify_guest(c)
     with c.session_transaction() as s:      # login clears the session, so re-arm the CSRF token
         s['_csrf'] = TOKEN
     d = dict(data or {}); d['_csrf'] = TOKEN

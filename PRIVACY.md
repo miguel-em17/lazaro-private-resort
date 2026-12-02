@@ -9,13 +9,13 @@ Sa normal na pag-book, ang system ay nag-iimbak lamang ng:
 - **Numeric face descriptors** — 128-number vectors mula sa ID photo at sa selfie camera. Hindi ito larawan.
 - **Verification metadata** — stage, attempts, consent flag, timestamps, at generic failure reason.
 
-**Hindi** ina-upload o sine-save ang raw ID image o selfie image. Nananatili ang mga ito sa browser ng guest at itinatapon pagkatapos ng OCR/face processing.
+Ang recognized OCR text ay ipinapadala nang pansamantala sa server para sa field parsing at validation, at hindi iniimbak. **Hindi** ina-upload o sine-save ang raw ID image o selfie image; nananatili ang mga ito sa browser at itinatapon pagkatapos ng OCR/face processing.
 
 ## Bakit kinokolekta
 
 - I-verify na ang personal information sa booking form ay tumutugma sa isang ID.
 - I-block ang booking hangga't hindi kumpleto ang consent-based verification.
-- I-prefill ang booking form mula sa nabasang fields.
+- I-prefill ang booking form mula sa nabasang fields; kung mali ang OCR, kailangang mag-rescan ng mas malinaw na ID dahil hindi puwedeng i-edit ang extracted fields.
 - Magpanatili ng audit trail ng verification result para sa resort.
 
 ## Limitasyon
@@ -39,7 +39,7 @@ Ang synthetic sample record ay **hindi public sa production**. Available lang it
 
 Bago makumpleto ang verification, kailangang i-check ng guest ang consent checkbox. Sinasabi nito na:
 
-- lokal ang OCR at face processing;
+- lokal sa browser ang OCR/face image processing; recognized OCR text ay pansamantalang ipinapadala para i-parse at hindi iniimbak;
 - numeric descriptors lang ang itinatago;
 - walang raw ID/selfie image na ina-upload o sine-save; at
 - hindi pinatutunayan ng check ang authenticity ng ID.

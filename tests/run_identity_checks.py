@@ -114,7 +114,16 @@ check('Booking page no longer prints a similarity score',
 check('Wizard uses local OCR and face assets',
       '/static/vendor/tesseract/tesseract.min.js' in page and '/static/vendor/face-api/face-api.js' in page)
 check('Wizard states OCR/similarity limitation and privacy notice',
-      'does not prove' in page and 'no raw ID or selfie image is uploaded' in page)
+      'does not prove' in page and 'Recognized ID text is sent securely' in page and
+      'No raw image is uploaded or stored' in page)
+check('ID-derived fields are read-only and have an explicit rescan path',
+      all(('id="%s"' % field) in page and 'readonly' in page.split('id="%s"' % field, 1)[1].split('>', 1)[0]
+          for field in ('scanName', 'scanDob', 'scanAddress', 'scanId', 'pfName', 'pfDob', 'pfAddress', 'pfId')) and
+      'id="scanRetryBtn"' in page)
+identity_js = (ROOT / 'static' / 'identity.js').read_text(encoding='utf-8')
+check('Verification return URL keeps booking selections but excludes identity/contact fields',
+      "['accommodation_id', 'booking_type', 'checkin', 'checkout', 'guests']" in identity_js and
+      'new FormData(form)' not in identity_js)
 nav = page.split('<nav', 1)[-1].split('</nav>', 1)[0]
 check('Guest navigation has no Verify Identity link', 'Verify Identity' not in nav)
 
@@ -122,7 +131,8 @@ gate = c.get('/book')
 gate_html = gate.get_data(as_text=True)
 check('Booking form opens with the verification popup',
       gate.status_code == 200 and 'id="identityDialog"' in gate_html and
-      'id="bookingForm"' in gate_html and 'idv-invalid' in (ROOT / 'static' / 'identity.css').read_text(encoding='utf-8'))
+      'id="bookingForm"' in gate_html and 'idv-invalid' in (ROOT / 'static' / 'identity.css').read_text(encoding='utf-8') and
+      'id="idvClose"' in gate_html and '/book/back' in gate_html)
 room = c.get('/rooms/%d' % ACC)
 room_html = room.get_data(as_text=True)
 check('Room detail Book now sends guests to /book for verification and dates',
@@ -172,7 +182,8 @@ check('Expired ID is rejected', expired.status_code == 422 and
       'an unexpired ID' in expired.get_json().get('missing', []), expired.get_json())
 
 bad_number = post_json(bad_c, '/verify/scan', dict(FIELDS, id_type='Passport', id_number='!!!',
-                                                   ocr_text=ocr_text(), id_descriptor=ID_DESC))
+                                                   ocr_text=ocr_text().replace('PHL-1234-5678-9012', '!!!'),
+                                                   id_descriptor=ID_DESC))
 check('Unreadable or malformed ID number is rejected', bad_number.status_code == 422 and
       'a readable ID number' in bad_number.get_json().get('missing', []), bad_number.get_json())
 
@@ -187,11 +198,68 @@ check('Rejected wrong-ID scans never advance the stage',
       post_json(bad_c, '/verify/finalize', dict(FIELDS, consent=True)).status_code == 409)
 
 scanned = post_json(c, '/verify/scan', dict(FIELDS, id_type='Passport', ocr_text=ocr_text(),
-                                            id_descriptor=ID_DESC))
+                                            id_descriptor=ID_DESC, full_name='Forged Name',
+                                            dob='2000-01-01', address='Forged Address',
+                                            id_number='FAKE-1111'))
 scan_json = scanned.get_json()
 check('Complete ID scan succeeds and normalises fields',
       scanned.status_code == 200 and scan_json.get('stage') == 'scan' and
-      scan_json.get('fields', {}).get('dob') == FIELDS['dob'], scan_json)
+      scan_json.get('fields', {}).get('dob') == FIELDS['dob'] and
+      scan_json.get('fields', {}).get('full_name') == FIELDS['full_name'] and
+      scan_json.get('fields', {}).get('id_number') == FIELDS['id_number'], scan_json)
+
+alternate_layout = lz.parse_identity_ocr('\n'.join([
+    'PHILIPPINE NATIONAL ID',
+    'SURNAME', 'DOE',
+    'GIVEN NAMES', 'JANE ALEXIS',
+    'MIDDLE NAME', 'MARIE',
+    'DATE OF BIRTH', '31 December 1990',
+    'ADDRESS', '22 Sampaguita St.',
+    'Barangay 2, Batangas',
+    'ID NO.', 'ABC-12-34567',
+]))
+check('OCR parser handles split-name and multiline address layouts without adding labels',
+      alternate_layout == {
+          'full_name': 'JANE ALEXIS MARIE DOE', 'dob': '1990-12-31',
+          'address': '22 Sampaguita St., Barangay 2, Batangas',
+          'id_number': 'ABC-12-34567', 'expiry': '',
+      }, alternate_layout)
+retry_client = client()
+retry_client.get('/verify')
+retry_scan = post_json(retry_client, '/verify/scan', dict(
+    FIELDS, id_type='Passport', ocr_text=ocr_text(), id_descriptor=ID_DESC))
+old_retry_key = key_of(retry_client)
+reset_retry = post_json(retry_client, '/verify/reset', {})
+reset_retry_json = reset_retry.get_json()
+old_retry_row = conn.execute(
+    'SELECT * FROM identity_verifications WHERE verify_key=?', (old_retry_key,)).fetchone()
+retry_again = post_json(retry_client, '/verify/scan', dict(
+    FIELDS, id_type='Passport', ocr_text=ocr_text(), id_descriptor=ID_DESC))
+check('Rescanning wipes old ID data and starts a fresh, usable verification',
+      retry_scan.status_code == 200 and reset_retry.status_code == 200 and
+      reset_retry_json.get('verify_key') != old_retry_key and old_retry_row['status'] == 'Reset' and
+      not old_retry_row['full_name'] and not old_retry_row['id_descriptor'] and
+      retry_again.status_code == 200 and retry_again.get_json().get('stage') == 'scan')
+limited_client = client()
+limited_client.get('/verify')
+last_attempt = None
+for _ in range(lz.VERIFY_MAX_ATTEMPTS):
+    last_attempt = post_json(limited_client, '/verify/scan', {
+        'id_type': 'Passport', 'ocr_text': '', 'id_descriptor': None})
+blocked_attempt = post_json(limited_client, '/verify/scan', {
+    'id_type': 'Passport', 'ocr_text': ocr_text(), 'id_descriptor': ID_DESC})
+check('Retry cap blocks more scans until a fresh verification is started',
+      last_attempt.status_code == 422 and last_attempt.get_json().get('restart') is True and
+      blocked_attempt.status_code == 429 and blocked_attempt.get_json().get('restart') is True)
+passport_mrz = lz.parse_identity_ocr('\n'.join([
+    'PASSPORT', 'P<PHLDELA<CRUZ<<JUAN<MARIA<<<<<<<<<<<<',
+    'A123456780PHL9001011M3001019<<<<<<<<<<<<',
+]))
+check('OCR parser extracts passport identity fields from MRZ-only layouts',
+      passport_mrz == {
+          'full_name': 'JUAN MARIA DELA CRUZ', 'dob': '1990-01-01',
+          'address': '', 'id_number': 'A12345678', 'expiry': '2030-01-01',
+      }, passport_mrz)
 
 philsys_ocr = '\n'.join([
     'REPUBLIKA NG PILIPINAS',
@@ -228,7 +296,11 @@ phil = post_json(phil_c, '/verify/scan', {
     'ocr_text': philsys_ocr,
 })
 check('PhilSys digital ID text is accepted with Tagalog labels',
-      phil.status_code == 200 and phil.get_json().get('stage') == 'scan', phil.get_json())
+      phil.status_code == 200 and phil.get_json().get('stage') == 'scan' and
+      phil.get_json().get('fields', {}).get('full_name') == 'KRISTA MOURINE BARZA' and
+      phil.get_json().get('fields', {}).get('dob') == '2006-03-08' and
+      phil.get_json().get('fields', {}).get('address') == '213, MABAYABAS, TAYSAN, BATANGAS, PHILIPPINES' and
+      phil.get_json().get('fields', {}).get('id_number') == 'RZC469', phil.get_json())
 check('Month-name dates normalise on the server',
       lz.parse_identity_date('March 08, 2006') == '2006-03-08')
 
@@ -264,7 +336,9 @@ check('Silent face match unlocks the personal-information stage',
 no_consent = post_json(c, '/verify/finalize', FIELDS)
 check('Final verification requires consent', no_consent.status_code == 422)
 
-final = post_json(c, '/verify/finalize', dict(FIELDS, consent=True, next='/book'))
+final = post_json(c, '/verify/finalize', dict(
+    FIELDS, consent=True, next='/book', full_name='Changed Name',
+    dob='2000-01-01', address='Changed Address', id_number='CHANGED-1234'))
 final_json = final.get_json()
 check('Final verification completes with a booking-ready next URL',
       final.status_code == 200 and final_json.get('stage') == 'verified' and
@@ -273,6 +347,8 @@ check('Final verification completes with a booking-ready next URL',
 row = conn.execute('SELECT * FROM identity_verifications WHERE verify_key=?', (key_of(c),)).fetchone()
 check('Record keeps descriptors and result only',
       row and row['stage'] == 'verified' and row['consent'] == 1 and
+      row['full_name'] == FIELDS['full_name'] and row['dob'] == FIELDS['dob'] and
+      row['address'] == FIELDS['address'] and row['id_number'] == FIELDS['id_number'] and
       len(lz.json.loads(row['id_descriptor'])) == 128 and len(lz.json.loads(row['selfie_descriptor'])) == 128)
 check('Retries are recorded on the verification record',
       row['scan_attempts'] == 2 and row['face_attempts'] == 2,
@@ -295,19 +371,23 @@ check('Verified guest can open the prefilled booking form',
       book_page.status_code == 200 and FIELDS['full_name'] in book_html and FIELDS['id_number'] in book_html)
 check('Verified booking form has no verification popup',
       'id="identityDialog"' not in book_html and 'idv-invalid' not in book_html)
+check('Booking form ID-derived details are read-only',
+      all(('id="%s"' % field) in book_html and
+          'readonly' in book_html.split('id="%s"' % field, 1)[1].split('>', 1)[0]
+          for field in ('name', 'dob', 'address', 'id_number', 'id_expiry')))
 check('Booking form keeps required hooks',
       'data-check-availability' in c.get('/').get_data(as_text=True) and
       'id="availability"' in c.get('/rooms/%d' % ACC).get_data(as_text=True).replace('aria-label="Book Now"', 'aria-label="Book Now"') or
       'id="availability" aria-label="Book Now"' in c.get('/').get_data(as_text=True))
 
 booking = {
-    '_csrf': TOKEN, 'verification_key': key_of(c), 'name': FIELDS['full_name'],
+    '_csrf': TOKEN, 'verification_key': key_of(c), 'name': 'Changed Name',
     'email': 'juan@example.com', 'phone': '09171234567', 'facebook': '',
     'accommodation_id': ACC, 'guests': '2', 'booking_type': 'Overnight',
     'checkin': (date.today() + timedelta(days=150)).isoformat(),
     'checkout': (date.today() + timedelta(days=151)).isoformat(),
-    'message': '', 'agree': '1', 'dob': FIELDS['dob'], 'address': FIELDS['address'],
-    'id_number': FIELDS['id_number'], 'id_expiry': FIELDS['expiry'], 'id_type': 'Passport',
+    'message': '', 'agree': '1', 'dob': '2000-01-01', 'address': 'Changed Address',
+    'id_number': 'CHANGED-1234', 'id_expiry': '', 'id_type': 'UMID',
 }
 booked = c.post('/book', data=booking)
 booked_location = booked.headers.get('Location', '')
@@ -317,12 +397,27 @@ check('Booking submits after verification',
       len(booking_ref) == 5 and booking_ref.isalnum(), (booked.status_code, booked_location))
 guest = conn.execute('SELECT * FROM guests WHERE email=?', ('juan@example.com',)).fetchone()
 check('Guest personal info saved from verification',
-      guest and guest['dob'] == FIELDS['dob'] and guest['address'] == FIELDS['address'] and
+      guest and guest['name'] == FIELDS['full_name'] and
+      guest['dob'] == FIELDS['dob'] and guest['address'] == FIELDS['address'] and
       guest['id_number'] == FIELDS['id_number'] and guest['identity_verification_id'] == row['id'])
 linked = conn.execute('SELECT guest_id FROM identity_verifications WHERE id=?', (row['id'],)).fetchone()
 check('Verification record linked to the booked guest', linked and linked['guest_id'] == guest['id'])
 check('No ID or selfie images were written to uploads',
       set(p.name for p in (ROOT / 'static' / 'uploads').glob('*')) == UPLOAD_BEFORE)
+check('Submitting a booking clears the completed verification session',
+      not key_of(c))
+next_book = c.get('/book')
+next_key = key_of(c)
+check('A subsequent booking starts a fresh identity verification',
+      next_book.status_code == 200 and 'id="identityDialog"' in next_book.get_data(as_text=True) and
+      next_key and next_key != row['verify_key'])
+leave = c.get('/book/back')
+check('Back from booking returns to Stays and clears the verification session',
+      leave.status_code == 302 and leave.headers.get('Location', '').endswith('/rooms') and not key_of(c))
+fresh_book = c.get('/book')
+check('Book now after going back starts at the upload step again',
+      fresh_book.status_code == 200 and 'id="identityDialog"' in fresh_book.get_data(as_text=True) and
+      key_of(c) != next_key)
 
 owner_id = conn.execute("SELECT id FROM users WHERE role='Owner' LIMIT 1").fetchone()['id']
 owner = lz.app.test_client()

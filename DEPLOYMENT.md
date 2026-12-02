@@ -70,5 +70,6 @@ Do not point production at MySQL without a tested adapter and migration.
 ## Verification privacy
 
 The app stores extracted identity fields and numeric face descriptors only.
-Raw ID and selfie images stay in the browser and are discarded after OCR/face
-processing. There is no image-based manual review. See `PRIVACY.md`.
+Recognized OCR text is sent transiently for server-side parsing and is discarded;
+raw ID and selfie images stay in the browser and are discarded after processing.
+There is no image-based manual review. See `PRIVACY.md`.

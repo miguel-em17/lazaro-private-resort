@@ -2,7 +2,7 @@
 {% block title %}Book Now{% endblock %}
 {% block body %}
 <div class="container section" style="padding-top:34px">
-  <div class="section-head"><div><p class="eyebrow">Let's plan your visit</p><h2>Book your stay</h2></div><a class="small" href="{{ url_for('track') }}">Already booked? Track your booking →</a></div>
+  <div class="section-head"><div><p class="eyebrow">Let's plan your visit</p><h2>Book your stay</h2></div><div class="row wrap"><a class="small" href="{{ url_for('leave_booking') }}">← Back to Stays</a><a class="small" href="{{ url_for('track') }}">Already booked? Track your booking →</a></div></div>
   {% if errors %}<div class="alert alert-danger" role="alert" id="formErrors"><span class="alert-body"><b>Please fix the highlighted fields.</b> Everything else you entered has been kept.{% if errors.get('_form') %}<br>{{ errors['_form'] }}{% endif %}</span></div>{% endif %}
   <div class="book-progress" role="status" aria-label="Booking progress">
     <span class="bp-done">Identity check <b>✓</b></span><span class="bp-arrow" aria-hidden="true">→</span>
@@ -17,11 +17,11 @@
       <input type="hidden" name="verification_key" value="{{ f.get('verification_key','') }}">
       <input type="hidden" name="id_type" value="{{ f.get('id_type','') }}">
       <div class="form-grid">
-        <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}">{{ field_err(errors,'name') }}</div>
-        <div class="field {% if errors.dob %}has-error{% endif %}"><label for="dob">Date of birth *</label><input class="input" id="dob" name="dob" type="date" required value="{{ f.get('dob','') }}">{{ field_err(errors,'dob') }}<div class="hint">Auto-filled from your ID. Age: <b id="identityAge">{{ verify.age if verify else '' }}</b></div></div>
-        <div class="field {% if errors.id_number %}has-error{% endif %}"><label for="id_number">ID number *</label><input class="input" id="id_number" name="id_number" required minlength="5" maxlength="40" value="{{ f.get('id_number','') }}">{{ field_err(errors,'id_number') }}</div>
-        <div class="field full {% if errors.address %}has-error{% endif %}"><label for="address">Address *</label><input class="input" id="address" name="address" required minlength="4" maxlength="180" autocomplete="street-address" value="{{ f.get('address','') }}">{{ field_err(errors,'address') }}</div>
-        <div class="field {% if errors.id_expiry %}has-error{% endif %}"><label for="id_expiry">ID expiration date (if applicable)</label><input class="input" id="id_expiry" name="id_expiry" type="date" value="{{ f.get('id_expiry','') }}">{{ field_err(errors,'id_expiry') }}</div>
+        <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}" readonly>{{ field_err(errors,'name') }}</div>
+        <div class="field {% if errors.dob %}has-error{% endif %}"><label for="dob">Date of birth *</label><input class="input" id="dob" name="dob" type="date" required value="{{ f.get('dob','') }}" readonly>{{ field_err(errors,'dob') }}<div class="hint">Read from your ID. Age: <b id="identityAge">{{ verify.age if verify else '' }}</b></div></div>
+        <div class="field {% if errors.id_number %}has-error{% endif %}"><label for="id_number">ID number *</label><input class="input" id="id_number" name="id_number" required minlength="5" maxlength="40" value="{{ f.get('id_number','') }}" readonly>{{ field_err(errors,'id_number') }}</div>
+        <div class="field full {% if errors.address %}has-error{% endif %}"><label for="address">Address *</label><input class="input" id="address" name="address" required minlength="4" maxlength="180" autocomplete="street-address" value="{{ f.get('address','') }}" readonly>{{ field_err(errors,'address') }}</div>
+        <div class="field {% if errors.id_expiry %}has-error{% endif %}"><label for="id_expiry">ID expiration date (if applicable)</label><input class="input" id="id_expiry" name="id_expiry" type="date" value="{{ f.get('id_expiry','') }}" readonly>{{ field_err(errors,'id_expiry') }}</div>
         <div class="field {% if errors.email %}has-error{% endif %}"><label for="email">Email address *</label><input class="input" id="email" type="email" name="email" required autocomplete="email" value="{{ f.get('email','') }}">{{ field_err(errors,'email') }}</div>
         <div class="field {% if errors.phone %}has-error{% endif %}"><label for="phone">Contact number *</label><input class="input" id="phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" value="{{ f.get('phone','') }}">{{ field_err(errors,'phone') }}<div class="hint">11-digit mobile number. Used to follow up and track your booking.</div></div>
         <div class="field full {% if errors.facebook %}has-error{% endif %}"><label for="facebook">Facebook account / profile link (optional)</label><input class="input" id="facebook" name="facebook" maxlength="200" value="{{ f.get('facebook','') }}">{{ field_err(errors,'facebook') }}</div>
@@ -70,6 +70,12 @@
 {% block scripts %}<script src="{{ static_v('book.js') }}"></script>
 <script>
 (function () {
+  if (window.history && window.history.pushState) {
+    window.history.pushState({ bookingForm: true }, '', window.location.href);
+    window.addEventListener('popstate', function () {
+      window.location.replace({{ url_for('leave_booking')|tojson }});
+    });
+  }
   var dob = document.getElementById('dob'), out = document.getElementById('identityAge');
   if (!dob || !out) return;
   function updateAge() {

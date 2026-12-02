@@ -12,6 +12,7 @@ These files are served locally so the identity wizard works without a CDN.
 `face-api.js` bundles TensorFlow.js. Models used: `tiny_face_detector`,
 `face_landmark_68`, and `face_recognition`.
 
-OCR and face matching are performed in the guest's browser. The server receives
-only extracted text fields and numeric face descriptors. Raw ID/selfie images
-are never uploaded or stored.
+ID and selfie image processing runs in the guest's browser. Recognized OCR text
+is sent transiently for server-side parsing and is not stored. Extracted fields
+and numeric face descriptors are retained; raw ID/selfie images are never
+uploaded or stored.

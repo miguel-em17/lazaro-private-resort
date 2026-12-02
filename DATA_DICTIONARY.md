@@ -47,7 +47,7 @@
 | upload | Kailangang pumili ng ID type at mag-upload ng clear ID image. |
 | scan | Nabasa na ang OCR fields; kailangang irehistro ang face. |
 | face | Kailangang kumpleto ang limang pose bago ang silent match. |
-| personal | Nabasa at na-match na; kailangang i-review at i-consent ang fields. |
+| personal | Nabasa at na-match na; naka-lock ang ID fields at kailangang magbigay ng consent. |
 | verified | Tapos; pwede nang mag-proceed sa booking. |
 
 - **Face threshold:** `0.55` Euclidean distance sa 128-d descriptors. Mas mababa = mas malapit.
@@ -55,6 +55,7 @@
 - **Mandatory poses:** `center`, `left`, `right`, `closer`, `farther`.
 - **Failure copy:** “The face did not match the ID.” Walang score na ipinapakita sa guest, sa booking chip, o sa JSON response.
 - **Privacy:** walang raw ID/selfie image na sine-save. Naka-annotate lang ang retention sa `PRIVACY.md`.
+- **OCR handling:** raw recognized text is sent transiently for server-side parsing and is not stored; images remain in the browser.
 
 ## Audit at notification
 
