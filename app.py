@@ -206,7 +206,8 @@ OCR_FIELD_LABELS = {
     'dob': ('date of birth', 'birth date', 'd.o.b', 'dob',
             'petsa ng kapanganakan', 'kapanganakan'),
     'address': ('address', 'tirahan'),
-    'id_number': ('id no', 'id number', 'license no', 'passport no', 'umid no',
+    'id_number': ('id no', 'id number', 'license no', 'license', 'passport no',
+                  'passport', 'umid no', 'umid', 'crn', 'psn', 'philsys',
                   'digital id number'),
 }
 IDENTITY_MONTHS = {
@@ -450,6 +451,8 @@ def identity_ocr_problems(text, id_type):
     if not any(k in s for k in keywords):
         problems.append(f'text matching the selected {id_type}')
     for label in ('full_name', 'dob', 'address', 'id_number'):
+        if label == 'address' and id_type == 'Passport':
+            continue  # a passport prints no address
         if not any(term in s for term in OCR_FIELD_LABELS[label]):
             problems.append('a readable ' + label.replace('_', ' '))
     return problems
@@ -602,6 +605,17 @@ def demo_identity_allowed():
 def identity_view_context(next_url, modal=False, auto_open=False, form_selector='', demo=False):
     """Context for the shared verification slides, inline or in a popup."""
     v = current_verification()
+    # Opening the check on a fresh page starts a new attempt: an earlier,
+    # unfinished scan must not greet the guest with ID details from a photo
+    # they are about to upload again. A POST re-render keeps its progress.
+    if v and request.method == 'GET' and v['stage'] in ('scan', 'face'):
+        update_identity_record(
+            v['id'], stage='upload', status='Started', full_name='', dob='',
+            address='', id_number='', expiry='', id_type='', age=0,
+            id_descriptor='', selfie_descriptor='', failure_reason='',
+            scan_attempts=0, face_attempts=0)
+        session['verify_stage'] = 'upload'
+        v = current_verification()
     if not v:
         v = start_identity_verification(demo=bool(demo))
     elif demo and not v['is_demo'] and v['stage'] == 'upload':
@@ -658,6 +672,12 @@ def verify_json_error(message, status=422, stage=None, **extra):
         payload['stage'] = stage
     payload.update(extra)
     return jsonify(payload), status
+
+
+def identity_json_request():
+    """The identity check is fetched with JSON, so it must never answer with an
+    HTML error page: the browser can only show what it can parse."""
+    return request.path.startswith('/verify/')
 
 
 def verification_payload(v):
@@ -736,7 +756,10 @@ def csrf_protect():
     if request.method == 'POST':
         sent = request.form.get('_csrf') or request.headers.get('X-CSRF-Token', '')
         if not sent or not secrets.compare_digest(sent, session.get('_csrf', '')):
-            abort(400, 'Your session form expired. Please go back, refresh the page, and try again.')
+            message = 'Your session form expired. Please go back, refresh the page, and try again.'
+            if identity_json_request():
+                return verify_json_error(message, 400, restart=True)
+            abort(400, message)
 
 
 _ATTEMPTS = {}
@@ -1763,6 +1786,10 @@ def verify_scan():
         'expiry': parse_identity_date(data.get('expiry')),
         'ocr_text': ocr_text,
     }
+    # Expiry only exists on IDs that print one; never store one for the
+    # National ID (PhilSys) or UMID.
+    if not ID_TYPE_SCHEMAS.get(fields['id_type'], {}).get('expiry_required'):
+        fields['expiry'] = ''
     descriptor = parse_descriptor(data.get('id_descriptor'))
     labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
               'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
@@ -1887,6 +1914,8 @@ def verify_finalize():
         'expiry': parse_identity_date(data.get('expiry')) or v['expiry'],
         'id_type': identity_clean(data.get('id_type'), 40) or v['id_type'],
     }
+    if not ID_TYPE_SCHEMAS.get(fields['id_type'], {}).get('expiry_required'):
+        fields['expiry'] = ''
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
     if fields['id_type'] != 'Passport':
         required_fields.append(('address', 'Address'))  # address optional only for Passport
@@ -2062,7 +2091,9 @@ def track():
             flash('Too many attempts. Please wait a few minutes and try again.', 'danger')
             return render_template('guest_track.html', ref=ref), 429
         r = booking_view(ref) if ref else None
-        ok = bool(r) and (contact.lower() == (r['email'] or '').lower() or (norm_phone(contact) and norm_phone(contact) == r['phone']))
+        typed_phone = norm_phone(contact)
+        stored_phone = norm_phone(r['phone']) if r else ''
+        ok = bool(r) and (contact.lower() == (r['email'] or '').strip().lower() or (typed_phone and typed_phone == stored_phone))
         if ok:
             session['guest_refs'] = (session.get('guest_refs', []) + [ref])[-10:]
             session['guest_id'] = r['guest_id']
@@ -3386,7 +3417,10 @@ def _error(code, message):
 
 @app.errorhandler(400)
 def bad_request(e):
-    return _error(400, getattr(e, 'description', None) or 'The request could not be processed.')
+    message = getattr(e, 'description', None) or 'The request could not be processed.'
+    if identity_json_request():
+        return verify_json_error(message, 400)
+    return _error(400, message)
 
 
 @app.errorhandler(403)
@@ -3401,7 +3435,10 @@ def missing(_):
 
 @app.errorhandler(413)
 def too_large(_):
-    return _error(413, 'That file is too large. Images must be 5 MB or smaller.')
+    message = 'That file is too large. Images must be 5 MB or smaller.'
+    if identity_json_request():
+        return verify_json_error(message, 413)
+    return _error(413, message)
 
 
 @app.errorhandler(500)
@@ -3411,7 +3448,10 @@ def server_error(e):
     original = getattr(e, 'original_exception', None) or e
     app.logger.error('Unhandled server error on %s', request.full_path,
                      exc_info=(type(original), original, original.__traceback__))
-    return _error(500, 'Something went wrong on our side. Your data was not changed. Please try again.')
+    message = 'Something went wrong on our side. Your data was not changed. Please try again.'
+    if identity_json_request():
+        return verify_json_error(message, 500)
+    return _error(500, message)
 
 
 if __name__ == '__main__':

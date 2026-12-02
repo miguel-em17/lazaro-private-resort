@@ -28,9 +28,9 @@
     <div class="idv-readout" id="scanReadout">
       <div class="field"><span>Full Name</span><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name"></div>
       <div class="field"><span>Date of Birth</span><input class="input" id="scanDob" type="date" placeholder="Date of birth"></div>
-      <div class="field full"><span>Address</span><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address"></div>
-      <div class="field"><span>ID Number</span><input class="input" id="scanId" type="text" placeholder="ID number"></div>
-      <div class="field"><span>Expiration <small class="muted">(optional)</small></span><input class="input" id="scanExpiry" type="text" placeholder="N/A" value="N/A"></div>
+      <div class="field full" id="scanAddressField"><span>Address</span><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address"></div>
+      <div class="field"><span id="scanIdLabel">ID Number</span><input class="input" id="scanId" type="text" placeholder="ID number"></div>
+      <div class="field" id="scanExpiryField"><span>Expiration <small class="muted">(optional)</small></span><input class="input" id="scanExpiry" type="text" placeholder="mm/dd/yyyy"></div>
     </div>
     <div class="row end wrap mt-2 idv-actions"><button class="btn btn-primary" type="button" id="scanProceedBtn">Proceed</button></div>
   </section>
@@ -57,9 +57,9 @@
       <div class="form-grid">
         <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}"></div>
         <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}"><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
-        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}"></div>
-        <div class="field full"><label for="pfAddress">Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}"></div>
-        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}"></div>
+        <div class="field"><label for="pfId" id="pfIdLabel">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}"></div>
+        <div class="field full" id="pfAddressField"><label for="pfAddress">Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}"></div>
+        <div class="field" id="pfExpiryField"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}"></div>
       </div>
       <label class="check idv-consent"><input type="checkbox" id="pfConsent" name="consent" value="1" required>
         I consent to local OCR and face-similarity processing, and understand that this check does not prove ID authenticity.</label>
