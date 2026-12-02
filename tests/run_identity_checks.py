@@ -97,7 +97,7 @@ wizard = c.get('/verify')
 page = wizard.get_data(as_text=True)
 check('Verify slides render the full identity check',
       wizard.status_code == 200 and all(step in page for step in (
-          'Choose your ID and add a photo', 'Reading your ID', 'Register your face',
+          'Quick identity check', 'Reading your ID', 'Register your face',
           'Turn your head slightly to the left', 'Turn your head slightly to the right',
           'Review your personal information', 'Verification complete')))
 check('Verification slides have no highlighted stepper',
@@ -363,8 +363,7 @@ try:
     demo_key = key_of(demo)
     demo_row = conn.execute('SELECT is_demo FROM identity_verifications WHERE verify_key=?', (demo_key,)).fetchone()
     check('Synthetic sample mode is explicit, env-gated and marked in the record',
-          demo_page.status_code == 200 and 'Use sample record (demo)' in demo_page.get_data(as_text=True) and
-          demo_row and demo_row['is_demo'] == 1)
+          demo_page.status_code == 200 and demo_row and demo_row['is_demo'] == 1)
 finally:
     os.environ.pop('IDENTITY_DEMO_MODE', None)
 

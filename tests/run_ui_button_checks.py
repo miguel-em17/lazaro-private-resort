@@ -216,9 +216,8 @@ check('Quick-plan fields are removed from guest home',
                                   'id="qpKind"', 'id="qpGuests"', 'data-guest-stepper',
                                   'id="wholeSuggest"', 'id="wholeLink"')))
 check('Home hero keeps the availability dialog behind the bottom actions',
-      'data-check-availability' in home and 'Check availability' in home and
-      'data-open-dialog="resortDialog"' in home and 'id="resortDialog"' in home and
-      'Check Availability' not in home and
+      'data-check-availability' in home and 'Check Availability' in home and
+      'data-open-slider="resortSlider"' in home and 'id="resortDialog"' not in home and
       'Explore Rooms' not in home and 'id="availabilityDialog"' in home)
 check('Neumorphic quick-plan styles are gone',
       'Neumorphic quick plan - the four guest home fields' not in home_css and
@@ -268,14 +267,13 @@ check('Room search and reset buttons are wired',
       'href="/rooms">Reset</a>' in rooms)
 
 rooms_tpl = (ROOT / 'templates' / 'guest_rooms.html').read_text(encoding='utf-8')
-check('Rooms search filters live and Reset clears both controls',
+check('Rooms search filters live and Reset clears the control',
       "input.addEventListener('input', apply);" in rooms_tpl and
-      "check.addEventListener('change', apply);" in rooms_tpl and
       "form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });" in rooms_tpl and
       "input.value = '';" in rooms_tpl and
-      "check.checked = false;" in rooms_tpl and
       "url.searchParams.delete('q');" in rooms_tpl and
-      "url.searchParams.delete('only_available');" in rooms_tpl and
+      "url.searchParams.delete('only_available');" not in rooms_tpl and
+      "check.checked = false;" not in rooms_tpl and
       'No stays match your search.' in rooms_tpl)
 rooms_card_macro = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
 check('Rooms cards expose status and amenity data for the live filters',
@@ -285,7 +283,8 @@ check('Rooms cards expose status and amenity data for the live filters',
 stay_macro = (ROOT / 'templates' / '_guest.html').read_text(encoding='utf-8')
 check('Rooms page is a search bar only',
       'id="rq" name="q"' in rooms and
-      'class="card filters room-filters room-search"' in rooms and
+      'class="filters room-filters room-search"' in rooms and
+      'Available only' not in rooms and 'name="only_available"' not in rooms and
       all(x not in rooms for x in (
           'id="rk"', 'All types', 'id="rci"', 'id="rco"', 'id="rg"',
           'type="date" id="rci"', 'type="date" id="rco"', 'type="number" id="rg"')))
@@ -731,10 +730,11 @@ check('Home hero reuses the glossy Rooms buttons',
       'border-radius: 12px !important;' in glass_css and
       'margin-top: 14px !important;' in glass_css)
 
-check('Home hero shows only the resort logo, with no box and no CTA buttons',
-      'class="hero-brand"' in home and
-      'class="hero-logo"' in home and
-      'Check Availability' not in home and
+check('Home hero shows copy and CTA, no body logo box',
+      'class="hero-brand"' not in home and
+      'class="hero-logo"' not in home and
+      'class="hero-welcome-desc"' in home and
+      'Check Availability' in home and
       'Explore Rooms' not in home and
       'html.home-fixed body.guest #hero .hero-inner .hero-card,' in glass_css and
       'html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {' in glass_css and

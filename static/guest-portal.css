@@ -1,0 +1,450 @@
+/* ==========================================================================
+   Guest Portal only - scoped under body.guest. Never applied to Owner/Staff.
+   ========================================================================== */
+
+/* ---- Global header: logo far-left, nav pill top-center, toggle far-right -- */
+html body.guest .guest-brand {
+  position: fixed !important;
+  top: 16px !important;
+  left: 16px !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 1000 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+html body.guest .guest-brand .g-logo {
+  display: block !important;
+  height: 32px !important;
+  max-height: 32px !important;
+  width: auto !important;
+  object-fit: contain !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+html body.guest .g-nav {
+  position: fixed !important;
+  top: 16px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 99 !important;
+  margin: 0 !important;
+  max-width: calc(100vw - 240px) !important;
+}
+html body.guest .g-nav .g-links { display: flex !important; align-items: center !important; gap: 4px !important; }
+
+/* Theme toggle: fixed upper-right, identical in light & dark, never shifts */
+html body.guest .g-theme {
+  position: fixed !important;
+  top: 16px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 1000 !important;
+  transform: none !important;
+}
+
+/* ---- No icon / text overlap anywhere in the Guest Portal ------------------ */
+html body.guest .search-box { position: relative !important; }
+html body.guest .search-box .ic,
+html body.guest .search-box .ic-sm {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+html body.guest .search-box .input { padding-left: 42px !important; }
+html body.guest .field .input,
+html body.guest input.input { padding-left: 14px; }
+
+/* ---- Home hero ------------------------------------------------------------ */
+html body.guest .hero-welcome-desc,
+html body.guest .hero-tag {
+  font-family: 'Lato', 'Inter', system-ui, sans-serif !important;
+  text-align: center !important;
+  max-width: 640px !important;
+  margin: 0 auto 18px !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+/* no dark container box below hero buttons */
+html body.guest .home-actions {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 14px auto 0 !important;
+}
+
+/* ---- Full-width horizontal resort slider ---------------------------------- */
+html body.guest .resort-slider {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 24px 0 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html body.guest .resort-slider-track {
+  display: flex !important;
+  width: 100% !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x mandatory !important;
+  scrollbar-width: none !important;
+}
+html body.guest .resort-slider-track::-webkit-scrollbar { display: none !important; }
+html body.guest .resort-slider-track img {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  height: min(70dvh, 560px) !important;
+  object-fit: cover !important;
+  scroll-snap-align: start !important;
+}
+html body.guest .resort-slider .slider-nav {
+  position: absolute !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 2 !important;
+  background: rgba(0,0,0,.45) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  width: 44px !important; height: 44px !important;
+}
+html body.guest .resort-slider .slider-nav.prev { left: 16px !important; }
+html body.guest .resort-slider .slider-nav.next { right: 16px !important; }
+
+/* ---- Check Availability modal: larger, no filter, no helper text ---------- */
+html body.guest dialog.availability-modal {
+  width: min(960px, calc(100vw - 24px)) !important;
+  max-width: min(960px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 28px) !important;
+}
+html body.guest #gacc,
+html body.guest #gacc + * { display: none !important; }
+html body.guest .availability-modal .card-head form { display: none !important; }
+
+/* ---- Stays page ----------------------------------------------------------- */
+html body.rooms-page-shell .rooms-page {
+  width: calc(100% - 24px) !important;
+  max-width: none !important;
+  margin-left: 12px !important;
+  margin-right: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html body.rooms-page-shell .rooms-page > .card,
+html body.rooms-page-shell .rooms-page.room-search { background: transparent !important; }
+html body.rooms-page-shell .room-search { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body.rooms-page-shell .room-filters { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body.rooms-page-shell .stay {
+  background-color: transparent !important;
+}
+html body.rooms-page-shell .stay .metal-blue {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+  filter: none !important;
+  background: none !important;
+}
+
+/* body background photo matching home, no outer wrapper card/table behind stays */
+html.rooms-page-shell body.guest {
+  background-image: linear-gradient(rgba(6,14,28,.55), rgba(6,14,28,.55)), var(--gg-bg-url, url('resort-hero.jpg')) !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+
+/* ---- Stay details: top action bar above image; ordered details below ------ */
+html body.guest .rd-action-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-bottom: 12px !important;
+}
+html body.guest .rd-stage { margin-top: 10px !important; }
+
+/* ---- Minimalist ID verification modal ------------------------------------- */
+html body.guest dialog.idv-modal { position: relative !important; width: min(640px, calc(100vw - 24px)) !important; }
+html body.guest .idv-close { position: absolute !important; top: 12px !important; right: 12px !important; z-index: 3 !important; }
+html body.guest .idv-upload-row {
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  align-items: end !important;
+}
+html body.guest .idv-upload-row > .field { flex: 1 1 180px !important; margin: 0 !important; }
+html body.guest .idv-upload-row .idFile,
+html body.guest .idv-upload-row input[type="file"] { padding-top: 6px !important; }
+/* clear downward chevron on the ID type select */
+html body.guest select.idv-select,
+html body.guest select.select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='currentColor' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  padding-right: 34px !important;
+}
+html body.guest .idv-notice { margin-top: 12px !important; }
+html body.guest .idv-actions { margin-top: 12px !important; }
+
+
+/* Nav pill strictly centered, stable across themes */
+html body.guest .g-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  left: 50% !important;
+  right: auto !important;
+  width: max-content !important;
+  max-width: calc(100vw - 240px) !important;
+  transform: translateX(-50%) !important;
+}
+html body.guest .g-nav .g-links { margin: 0 !important; justify-content: center !important; }
+
+
+/* Nav pill IMMOVABLE: identical in light & dark, every page shell. Beats glass-blue dark/home-fixed overrides. */
+html body.guest .g-nav,
+html body.guest .g-nav.g-nav,
+html.home-fixed body.guest .g-nav,
+html.rooms-page-shell body.guest .g-nav,
+html.guest-page-shell body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav,
+html[data-theme="dark"].home-fixed body.guest .g-nav,
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav,
+html[data-theme="dark"].guest-page-shell body.guest .g-nav,
+html.home-fixed[data-theme="dark"] body.guest .g-nav,
+html.rooms-page-shell[data-theme="dark"] body.guest .g-nav,
+html.guest-page-shell[data-theme="dark"] body.guest .g-nav,
+html:not([data-theme="dark"]) body.guest .g-nav,
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav,
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav {
+  position: fixed !important;
+  top: 16px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: calc(100vw - 240px) !important;
+  z-index: 99 !important;
+  justify-content: center !important;
+}
+
+
+/* Hero: welcome on top, buttons raised + slightly larger */
+html body.guest #hero .hero-welcome-title {
+  text-align: center !important;
+  margin: 0 auto 10px !important;
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem) !important;
+  line-height: 1.15 !important;
+  color: inherit !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+html body.guest #hero .home-actions { margin-top: 8px !important; }
+html body.guest #hero .home-actions .home-action,
+html body.guest #hero .home-actions .btn,
+html body.guest #hero .hero-cta-row .btn {
+  min-height: 52px !important;
+  height: auto !important;
+  padding: 14px 26px !important;
+  font-size: 1.05rem !important;
+  line-height: 1.2 !important;
+  gap: 8px !important;
+}
+
+
+/* Larger welcome title */
+html body.guest #hero .hero-welcome-title { font-size: clamp(2.1rem, 4.6vw, 3.6rem) !important; }
+
+/* Nav slightly lower; logo + mode toggle at top with a bit more space; identical light/dark, every guest page, fixed while scrolling */
+html body.guest .g-nav,
+html.home-fixed body.guest .g-nav,
+html.rooms-page-shell body.guest .g-nav,
+html.guest-page-shell body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav,
+html.home-fixed[data-theme="dark"] body.guest .g-nav,
+html.rooms-page-shell[data-theme="dark"] body.guest .g-nav,
+html.guest-page-shell[data-theme="dark"] body.guest .g-nav,
+html:not([data-theme="dark"]) body.guest .g-nav,
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav,
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav,
+html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav {
+  position: fixed !important;
+  top: 24px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  z-index: 99 !important;
+}
+html body.guest .guest-brand { top: 14px !important; left: 16px !important; }
+html body.guest .g-theme { top: 14px !important; right: 16px !important; }
+html body.guest .guest-brand, html body.guest .g-theme { position: fixed !important; z-index: 1000 !important; }
+
+
+/* Welcome on top, name below, with space */
+html body.guest #hero .hero-welcome-title span { display: block !important; }
+html body.guest #hero .hero-welcome-title .welcome-to { margin-bottom: 6px !important; }
+html body.guest #hero .hero-welcome-title .welcome-name { margin-top: 0 !important; }
+
+
+/* Welcome title slightly larger but not huge; use available space */
+html body.guest #hero .hero-welcome-title { font-size: clamp(2.3rem, 5vw, 4rem) !important; }
+
+/* Two buttons: raised slightly + more space in the middle */
+html body.guest #hero .home-actions {
+  margin-top: 4px !important;
+  gap: 18px !important;
+  transform: translateY(-6px) !important;
+}
+
+
+/* Between-buttons spacing safeguard */
+html body.guest #hero .home-actions { column-gap: 18px !important; row-gap: 10px !important; }
+
+
+/* Occupy top space: bigger welcome font + breathe */
+html body.guest #hero .hero-welcome-title {
+  font-size: clamp(2.6rem, 6vw, 4.8rem) !important;
+  max-width: 100% !important;
+  margin: 0 auto 12px !important;
+  width: 100% !important;
+}
+html body.guest #hero .hero-card { max-width: min(1100px, calc(100vw - 48px)) !important; width: 100% !important; }
+/* Buttons inside the hero container (centered), NOT pinned to the side */
+html body.guest #hero .home-actions {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 0 !important;
+}
+
+
+/* Buttons re-added at the bottom of the welcoming message; NOT on the side. */
+html body.guest #hero .hero-card { display: block !important; text-align: center !important; }
+html body.guest #hero .hero-card .hero-welcome-title,
+html body.guest #hero .hero-card .hero-welcome-desc { display: block !important; width: 100% !important; }
+html body.guest #hero .hero-card .home-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 16px auto 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  float: none !important;
+  position: static !important;
+  inset: auto !important;
+  gap: 18px !important;
+}
+
+
+/* ============ Glassmorphism across the Guest Portal (not Owner/Staff) ============ */
+html body.guest .g-nav,
+html body.guest .card,
+html body.guest .stay,
+html body.guest .room-search,
+html body.guest .room-filters,
+html body.guest .search-box,
+html body.guest .hero-card,
+html body.guest .idv-card,
+html body.guest .summary-card,
+html body.guest dialog.modal,
+html body.guest dialog.availability-modal,
+html body.guest dialog.idv-modal {
+  background-color: rgba(10, 22, 40, 0.44) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+}
+html[data-theme="dark"] body.guest .g-nav,
+html[data-theme="dark"] body.guest .card,
+html[data-theme="dark"] body.guest .stay,
+html[data-theme="dark"] body.guest .room-search,
+html[data-theme="dark"] body.guest dialog.availability-modal,
+html[data-theme="dark"] body.guest dialog.idv-modal {
+  background-color: rgba(7, 16, 32, 0.56) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+/* high contrast text on glass */
+html body.guest .g-nav a, html body.guest .card, html body.guest .stay, html body.guest dialog.modal { color: inherit !important; }
+
+
+/* Check Availability modal: larger, generous padding, zero overlap */
+html body.guest dialog.availability-modal {
+  width: min(1040px, calc(100vw - 24px)) !important;
+  max-width: min(1040px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: 28px !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+}
+html body.guest dialog.availability-modal .dialog-intro { margin: 0 0 16px !important; }
+html body.guest dialog.availability-modal .card-head { margin: 0 0 14px !important; gap: 12px !important; }
+html body.guest dialog.availability-modal .home-cal { padding: 16px !important; margin: 0 0 16px !important; }
+html body.guest dialog.availability-modal .gcal { width: 100% !important; }
+html body.guest dialog.availability-modal .gcal .cal-nav { margin: 0 0 12px !important; gap: 12px !important; justify-content: space-between !important; }
+html body.guest dialog.availability-modal .gcal .cal-btn { min-width: 44px !important; min-height: 44px !important; padding: 8px !important; }
+html body.guest dialog.availability-modal .gcal .cal-grid { gap: 8px !important; }
+html body.guest dialog.availability-modal .gcal .cal-day { min-height: 56px !important; padding: 8px 6px !important; }
+html body.guest dialog.availability-modal .gcal .cal-dow { padding: 8px !important; }
+html body.guest dialog.availability-modal .day-results { margin-top: 18px !important; padding-top: 16px !important; }
+html body.guest dialog.availability-modal .day-list { gap: 12px !important; }
+
+
+/* Navbar: no black background; light clear-glass tint, contrast kept */
+html body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav,
+html.home-fixed body.guest .g-nav,
+html.home-fixed[data-theme="dark"] body.guest .g-nav,
+html.rooms-page-shell body.guest .g-nav {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+}
+html body.guest .g-nav a { color: inherit !important; }
+

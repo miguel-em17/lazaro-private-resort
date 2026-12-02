@@ -4,6 +4,15 @@
 {% set bookable = a.status == 'Available' %}
 <main class="container rd" id="room">
 
+  <div class="rd-action-bar">
+    <a class="btn btn-ghost rd-back" href="{{ url_for('guest_accommodations', checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">{{ icon('chevl','ic-sm') }} View other stays</a>
+    {% if bookable %}
+    <a class="btn btn-primary btn-lg rd-book-now" href="{{ url_for('book', accommodation_id=a.id, booking_type=request.args.get('booking_type') or None, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">Book now {{ icon('arrow','ic-sm') }}</a>
+    {% else %}
+    <button class="btn btn-lg" type="button" disabled>Not available right now</button>
+    {% endif %}
+  </div>
+
   <div class="rd-grid">
     <section class="rd-gallery" data-gallery data-count="{{ gallery|length }}" aria-label="Photos of {{ a.name }}">
       <div class="rd-stage">
@@ -16,15 +25,7 @@
     </section>
 
     <section class="rd-info">
-      <a class="btn btn-ghost rd-back" href="{{ url_for('guest_accommodations', checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">{{ icon('chevl','ic-sm') }} View other stays</a>
-      <div class="row wrap" style="gap:8px"><span class="tag">{{ a.kind }}</span>{% if bookable %}<span class="badge badge-available">Open for booking</span>{% else %}<span class="badge badge-unavailable">{{ 'Under maintenance' if a.status=='Maintenance' else 'Currently unavailable' }}</span>{% endif %}</div>
       <h1 class="mt-1 metal-blue">{{ a.name }}</h1>
-      <div class="rd-facts">
-        <div>{{ icon('person') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
-        <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
-        <div>{{ icon('bed') }}<span><small>Type</small><b>{{ a.kind }}</b></span></div>
-        {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
-      </div>
       <p class="rd-desc">{{ a.description or 'Contact the resort for more details about this accommodation.' }}</p>
       {% if amenities %}
       <div class="rd-offers">
@@ -37,16 +38,14 @@
         {% endif %}
       </div>
       {% endif %}
+      <div class="rd-facts">
+        <div>{{ icon('person') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
+        <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
+        {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
+      </div>
     </section>
   </div>
 
-  <div class="rd-book-cta">
-    {% if bookable %}
-    <a class="btn btn-primary btn-lg" href="{{ url_for('book', accommodation_id=a.id, booking_type=request.args.get('booking_type') or None, checkin=request.args.get('checkin') or None, checkout=request.args.get('checkout') or None, guests=request.args.get('guests') or None) }}">Book now {{ icon('arrow','ic-sm') }}</a>
-    {% else %}
-    <button class="btn btn-lg" type="button" disabled>Not available right now</button>
-    {% endif %}
-  </div>
 </main>
 {% endblock %}
 {% block scripts %}<script src="{{ static_v('room.js') }}"></script>

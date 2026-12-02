@@ -2,26 +2,22 @@
 {% set idv_auto_open = idv_auto_open|default(false) %}
 {% set idv_form = idv_form|default('') %}
 {% if idv_modal %}<dialog class="modal idv-modal" id="identityDialog" aria-labelledby="idvDialogTitle">
-  <div class="dialog-intro"><p class="eyebrow">Quick identity check</p><h3 id="idvDialogTitle">Verify your identity</h3>
-    <p class="muted small">One quick step before your booking request. The details you confirm here are carried straight into the booking form.</p></div>
+  <button class="icon-btn idv-close" type="button" id="idvClose" data-close-dialog aria-label="Close">&times;</button>
+  <div class="dialog-intro"><p class="eyebrow" id="idvDialogTitle">Quick identity check</p></div>
 {% endif %}
   <div id="idvMessage" class="alert hidden" role="status" aria-live="polite"><span class="alert-body"></span></div>
 
   <section class="card idv-card" data-idv-step="upload">
-    <p class="eyebrow">Identity check</p><h3>Choose your ID and add a photo</h3>
-    <p class="muted">Supported IDs: <b>{{ id_types|join(' · ') }}</b>. Use a clear, straight-on photo with all corners visible. We reject blurry images, the wrong ID type, expired IDs, and sample/specimen cards. Your face must also match the photo on the ID.</p>
-    <div class="form-grid">
+    <p class="eyebrow">Quick identity check</p>
+    <div class="idv-upload-row">
       <div class="field"><label for="idType">ID type *</label>
-        <select class="select" id="idType" required>{% for t in id_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="idFile">ID image *</label>
-        <input class="input" id="idFile" type="file" accept="image/png,image/jpeg,image/webp" required>
-        <div class="hint">PNG, JPG or WEBP, up to 5 MB. The image stays in this browser.</div></div>
+        <select class="select idv-select" id="idType" required>{% for t in id_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="idFile">Upload ID</label>
+        <input class="input" id="idFile" type="file" accept="image/png,image/jpeg,image/webp" required></div>
     </div>
-    <div class="idv-notice"><b>Privacy notice</b><p>OCR and face matching run locally in your browser. We keep only the extracted text fields and numeric face descriptors — no raw ID or selfie image is uploaded or stored.</p>
-      <p class="muted"><b>Limitation:</b> OCR accuracy and face similarity do not prove that an ID is genuine. Since no images are stored, an image-based manual review is not available; you will be asked to verify again if a detail needs checking.</p></div>
+    <div class="idv-notice"><p>OCR and face matching run locally in your browser. We keep only the extracted text fields and numeric face descriptors &mdash; no raw ID or selfie image is uploaded or stored.</p></div>
     <div class="row end wrap mt-2 idv-actions">
-      {% if demo %}<button class="btn btn-ghost" type="button" id="sampleBtn">Use sample record (demo)</button>{% endif %}
-      <button class="btn btn-primary" type="button" id="scanBtn">Upload &amp; scan ID</button>
+      <button class="btn btn-primary" type="button" id="scanBtn">Proceed</button>
     </div>
   </section>
 
@@ -29,13 +25,14 @@
     <p class="eyebrow">Identity check</p><h3>Reading your ID</h3>
     <p class="muted" id="scanStatus">Loading the local OCR engine…</p>
     <div class="idv-progress"><i id="scanBar"></i></div>
-    <div class="idv-readout" hidden id="scanReadout">
-      <div><span>Full Name</span><b id="scanName">—</b></div>
-      <div><span>Date of Birth</span><b id="scanDob">—</b></div>
-      <div><span>Address</span><b id="scanAddress">—</b></div>
-      <div><span>ID Number</span><b id="scanId">—</b></div>
-      <div><span>Expiration</span><b id="scanExpiry">—</b></div>
+    <div class="idv-readout" id="scanReadout">
+      <div class="field"><span>Full Name</span><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name"></div>
+      <div class="field"><span>Date of Birth</span><input class="input" id="scanDob" type="date" placeholder="Date of birth"></div>
+      <div class="field full"><span>Address</span><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address"></div>
+      <div class="field"><span>ID Number</span><input class="input" id="scanId" type="text" placeholder="ID number"></div>
+      <div class="field"><span>Expiration <small class="muted">(optional)</small></span><input class="input" id="scanExpiry" type="text" placeholder="N/A" value="N/A"></div>
     </div>
+    <div class="row end wrap mt-2 idv-actions"><button class="btn btn-primary" type="button" id="scanProceedBtn">Proceed</button></div>
   </section>
 
   <section class="card idv-card" data-idv-step="face" hidden>

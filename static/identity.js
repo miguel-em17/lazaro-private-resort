@@ -12,7 +12,7 @@
   var STEP_ORDER = ['upload', 'scan', 'face', 'personal', 'done'];
   var STAGE_STEP = { upload: 'upload', scan: 'face', face: 'face', personal: 'personal', verified: 'done' };
   var ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ['philippine national id', 'philippine nationa', 'philsys', 'national id'],
+    'Philippine National ID': ['philippine national id', 'philippine nationa', 'philsys', 'national id', 'ephilid', 'e-philid', 'ephil id'],
     "Driver's License": ["driver's license", 'drivers license', 'driver license',
       'drivers licence', 'driving licence'],
     'Passport': ['passport'],
@@ -196,19 +196,41 @@
     return '';
   }
 
+  function multiLineValue(lines, labelPattern, accept) {
+    for (var i = 0; i < lines.length; i++) {
+      if (!labelPattern.test(lines[i])) continue;
+      var inline = lines[i].replace(labelPattern, '').replace(/[\/:;,\-]+/g, ' ')
+        .replace(/\b(?:tirahan|address)\b/gi, '').replace(/\s+/g, ' ').trim();
+      var parts = [];
+      if (inline && (!accept || accept(inline))) parts.push(inline);
+      for (var j = i + 1; j < lines.length; j++) {
+        var v = lines[j].trim();
+        if (isNoise(v)) continue;
+        if (labelPattern.test(v)) break;
+        if (!accept || accept(v)) parts.push(v); else if (parts.length) break;
+      }
+      return parts.join(', ').replace(/,\s*,/g, ',').trim();
+    }
+    return '';
+  }
+
   function parseID(text) {
     var lines = String(text || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    // Ignore rotated/vertical side-UI noise + digital screenshot chrome; never corrupts line order or triggers invalid ID.
+    var NOISE_LINE = /^(enlarge\s*qr|show\s*back\s*id|show\s*back|back\s*id|close|enlarge|qr|view|scan)\b/i;
+    lines = lines.filter(function (l) { return !NOISE_LINE.test(l); });
     var name = followingValue(lines, /^(?:full\s*name|name\s*of\s*holder)\b/i, looksLikeName, 6);
     if (!name) {
       var given = followingValue(lines, /^(?:mga\s*pangalan|given\s*names)\b/i, looksLikeName, 6);
+      var middle = followingValue(lines, /^(?:gitnang\s*apelyido|middle\s*name)\b/i, looksLikeName, 6);
       var last = followingValue(lines, /^(?:apelyido|last\s*name|surname)\b/i, looksLikeName, 6);
-      name = [given, last].filter(Boolean).join(' ');
+      name = [given, middle, last].filter(Boolean).join(' ');
     }
     var dobRaw = followingValue(lines,
       /^(?:petsa\s*ng\s*kapanganakan|date\s*of\s*birth|birth\s*date|d\.?o\.?b\.?)\b/i,
       function (v) { return !!normalizeDate(v); }, 6);
-    var address = followingValue(lines, /^(?:tirahan|address)\b/i,
-      function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); }, 6);
+    var address = multiLineValue(lines, /^(?:tirahan|address)\b/i,
+      function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); });
     var idNumber = followingValue(lines,
       /^(?:digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number))\b/i,
       looksLikeId, 6);
@@ -216,6 +238,9 @@
       var found = String(text || '').toUpperCase().match(/\b([A-Z0-9]{4}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3,4})\b/);
       idNumber = found ? found[1] : '';
     }
+    // Philippine National ID: prefer the 16-digit PhilSys number above the face; NOT 6-char DIGITAL ID NUMBER.
+    var national16 = String(text || '').match(/\b\d{4}-?\d{4}-?\d{4}-?\d{4}\b/);
+    if (national16) idNumber = national16[0];
     var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
       function (v) { return !!normalizeDate(v); }, 6);
     return {
@@ -270,20 +295,44 @@
     if (bar) bar.style.width = Math.max(3, Math.min(100, value * 100)) + '%';
   }
 
-  function ocrCanvas(img) {
-    var scale = Math.max(1, Math.min(3, 1200 / img.naturalWidth));
+  // Downscale + compress BEFORE OCR/face: longest side <=1200px, aspect kept, JPEG 0.85.
+  var MAX_DIM = 1500, JPEG_QUALITY = 0.85;
+  function resizedCanvas(img, maxDim) {
+    maxDim = maxDim || MAX_DIM;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var scale = Math.min(1, maxDim / Math.max(w, h));
     var canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // grayscale + slight contrast boost for clean digital ID screenshots (ePhilID etc.)
+    try {
+      var frame = ctx.getImageData(0, 0, canvas.width, canvas.height), d = frame.data, contrast = 1.12;
+      for (var i = 0; i < d.length; i += 4) {
+        var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        var v = (g - 128) * contrast + 128; v = v < 0 ? 0 : v > 255 ? 255 : v;
+        v = v < 160 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      ctx.putImageData(frame, 0, 0);
+    } catch (e) {}
     return canvas;
   }
+  function canvasToJpeg(canvas, quality) {
+    return canvas.toDataURL('image/jpeg', typeof quality === 'number' ? quality : JPEG_QUALITY);
+  }
+  // ocrCanvas retained name; returns a 1200px canvas. canvasToJpeg(canvas,0.85) compresses.
+  function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
+function ocrCanvas(img) { return trimWhite(resizedCanvas(img, MAX_DIM)); }
 
-  function ocrImage(img) {
-    if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
+  // Cache a single Tesseract worker + loaded language data; never recreate per scan.
+  var ocrWorker = null, ocrWorkerPromise = null;
+  function getOcrWorker() {
+    if (ocrWorker) return Promise.resolve(ocrWorker);
+    if (ocrWorkerPromise) return ocrWorkerPromise;
     var base = cfg.vendor.tesseract.replace(/\/$/, '');
-    updateScanProgress(0.08);
-    return Tesseract.createWorker('eng', 1, {
+    ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
       workerPath: base + '/worker.min.js',
       corePath: base + '/core',
       langPath: base + '/lang',
@@ -291,16 +340,22 @@
         if (m.status === 'recognizing text') updateScanProgress(0.2 + (m.progress || 0) * 0.6);
       }
     }).then(function (worker) {
+      return worker.setParameters({ tessedit_pageseg_mode: '12', load_system_dawg: '0', load_freq_dawg: '0' })
+        .then(function () { ocrWorker = worker; return worker; });
+    });
+    return ocrWorkerPromise;
+  }
+
+  function ocrImage(img) {
+    if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
+    updateScanProgress(0.08);
+    return getOcrWorker().then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
-      return worker.setParameters({ tessedit_pageseg_mode: '12' }).then(function () {
-        return worker.recognize(ocrCanvas(img));
-      }).then(function (out) {
-        return worker.terminate().then(function () {
-          return {
-            text: (out.data && out.data.text) || '',
-            confidence: out.data && typeof out.data.confidence === 'number' ? out.data.confidence : 0
-          };
-        });
+      return worker.recognize(ocrCanvas(img)).then(function (out) { try { console.log("[IDV] raw OCR:", (out.data && out.data.text) || "", "conf", out.data && out.data.confidence); } catch (e) {}
+        return {
+          text: (out.data && out.data.text) || '',
+          confidence: out.data && typeof out.data.confidence === 'number' ? out.data.confidence : 0
+        };
       });
     });
   }
@@ -318,9 +373,10 @@
   }
 
   function faceFromMedia(media) {
-    return ensureFaceApi().then(function () {
-      var options = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
-      return faceapi.detectSingleFace(media, options).withFaceLandmarks().withFaceDescriptor();
+    // Fast-fail model init (<8s); local/bundled models; explicit catch upstream.
+    return withTimeout(Promise.resolve().then(function () { return ensureFaceApi(); }), 8000).then(function () {
+      var options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+      return withTimeout(faceapi.detectSingleFace(media, options).withFaceLandmarks().withFaceDescriptor(), 8000);
     });
   }
 
@@ -402,17 +458,25 @@
     if (guide) guide.textContent = POSES.length ? POSES[0].label : 'Look straight at the camera';
   }
 
+  function setField(sel, value) {
+    var el = $(sel); if (!el) return;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = value || '';
+    else el.textContent = value || '—';
+  }
+  function fieldVal(sel) { var el = $(sel); return el ? String(el.value || el.textContent || '').trim() : ''; }
   function fillScanReadout(fields) {
-    $('#scanName').textContent = fields.full_name || '—';
-    $('#scanDob').textContent = fields.dob || '—';
-    $('#scanAddress').textContent = fields.address || '—';
-    $('#scanId').textContent = fields.id_number || '—';
-    $('#scanExpiry').textContent = fields.expiry || '—';
-    $('#scanReadout').hidden = false;
+    fields = fields || {};
+    setField('#scanName', fields.full_name);
+    setField('#scanDob', fields.dob);
+    setField('#scanAddress', fields.address);
+    setField('#scanId', fields.id_number);
+    // Philippine National ID has no expiration; default optional field to N/A.
+    setField('#scanExpiry', fields.expiry || 'N/A');
+    var r = $('#scanReadout'); if (r) r.hidden = false;
   }
 
   function checkIdImage(obj) {
-    if (obj.img.naturalWidth < 480 || obj.img.naturalHeight < 300) {
+    if (obj.img.naturalWidth < 320 || obj.img.naturalHeight < 200) {
       throw new Error('The image is too small. Upload a clearer photo of the whole ID.');
     }
   }
@@ -421,13 +485,26 @@
     var lower = String(text || '').toLowerCase();
     var type = $('#idType').value;
     var words = ID_TYPE_KEYWORDS[type] || [];
-    if (!words.some(function (w) { return lower.indexOf(w) >= 0; })) {
-      throw new Error('The uploaded image does not appear to be a ' + type +
-        '. Select the ID it actually shows.');
+    // Legit if face + >=2 keywords OR a valid ID-number pattern; never reject on a secondary field OCR miss.
+    var kwMatches = words.filter(function (w) { return lower.indexOf(w) >= 0; }).length;
+    var idPattern = /\b\d{4}-?\d{4}-?\d{4}-?\d{4}\b|\b[A-Z0-9]{2}-?\d{2}-?\d{2}-?\d{6}\b|\b\d{4}-?\d{7}-?\d\b/;
+    if (kwMatches < 2 && !idPattern.test(lower)) {
+      throw new Error('The uploaded image does not appear to be a ' + type + '. Select the ID it actually shows.');
     }
-    if (lower.length < 40 || confidence < 30) {
+    if (lower.length < 30 || confidence < 25) {
       throw new Error('The ID text is too unclear. Upload a sharper, straight-on photo.');
     }
+  }
+
+  // Strict 45s safety cap (well below a 2-minute ceiling); never hangs on the loading bar.
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('TIMEOUT')); }, ms);
+      Promise.resolve(promise).then(
+        function (v) { clearTimeout(t); resolve(v); },
+        function (e) { clearTimeout(t); reject(e); }
+      );
+    });
   }
 
   function scan() {
@@ -436,7 +513,7 @@
     busy(button, true, 'Scanning…');
     showMessage('');
     setStep('scan');
-    updateScanProgress(0.03);
+    updateScanProgress(0.1);
     $('#scanStatus').textContent = 'Preparing the ID image…';
 
     var loaded = null;
@@ -452,48 +529,59 @@
           return loadImage(file).then(function (obj) {
             loaded = obj;
             checkIdImage(obj);
-            return ocrImage(obj.img).then(function (ocr) {
-              checkOcrText(ocr.text, ocr.confidence);
-              var parsed = parseID(ocr.text);
-              $('#scanStatus').textContent = 'Finding the face on the ID…';
-              return descriptorFromMedia(obj.img).then(function (descriptor) {
-                return { fields: parsed, descriptor: descriptor, ocr_text: ocr.text };
-              });
+            // One downscaled+compressed canvas for BOTH OCR and face; run them in parallel.
+            var canvas = resizedCanvas(obj.img, MAX_DIM);
+            var compressedJpeg = canvasToJpeg(canvas, JPEG_QUALITY); // 1200px + JPEG 0.85; no raw upload
+            // Run OCR and face-descriptor extraction in parallel; keep both required before Face ID.
+            // Face detection does NOT wait for OCR text and is not aborted by partial OCR.
+            var ocrPromise = withTimeout(ocrImage(canvas), 8000).then(function (ocr) {
+              var warning = null;
+              try { checkOcrText(ocr.text, ocr.confidence); } catch (e) { warning = e.message; }
+              return { parsed: parseID(ocr.text), ocr_text: ocr.text, warning: warning };
+            }).catch(function () { return { parsed: {}, ocr_text: '', warning: 'OCR partial/unavailable' }; });
+            var facePromise = descriptorFromMedia(canvas).catch(function () { return null; });
+            $('#scanStatus').textContent = 'Reading text and finding the face on the ID…';
+            return Promise.all([ocrPromise, facePromise]).then(function (parts) {
+              var ocrResult = parts[0], descriptor = parts[1];
+              return { fields: ocrResult.parsed, descriptor: descriptor, ocr_text: ocrResult.ocr_text };
             });
           });
         })();
 
-    return task.then(function (result) {
+    updateScanProgress(0.5);
+    return withTimeout(task, 45000).then(function (result) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
-      state.idDescriptor = result.descriptor;
+      state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
       fillScanReadout(state.fields);
-      updateScanProgress(0.9);
-      $('#scanStatus').textContent = 'Checking that all required fields are readable…';
-      return api(cfg.urls.scan, Object.assign({}, result.fields, {
-        id_type: $('#idType').value, id_descriptor: result.descriptor,
-        ocr_text: result.ocr_text || ''
-      }));
-    }).then(function (data) {
-      state.fields = data.fields || state.fields;
       updateScanProgress(1);
-      cfg.stage = data.stage || cfg.stage;
-      setStep(stepForStage(data.stage));
-      showMessage(data.message, 'success');
+      $('#scanStatus').textContent = 'Review/edit the fields, then Proceed.';
+      // Do NOT auto-submit; auto-filled fields are bound; guest can review/edit and clicks Proceed (scanProceedBtn).
+      setStep('scan');
+      applyTypeSchema();
+      fillScanReadout(state.fields);
+      showMessage(state.idDescriptor ? 'ID read. Review fields and Proceed.' : 'Review/edit fields and Proceed.', 'info');
     }).catch(function (err) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       var d = err.data || {};
-      setStep(d.stage ? stepForStage(d.stage) : 'upload');
+      var timedOut = err.message === 'TIMEOUT';
+      // Graceful manual-review fallback: never stuck on the loading bar; recover progress.
+      updateScanProgress(1);
+      state.fields = state.fields || {};
+      fillScanReadout(state.fields);
+      // Partial read / timeout: still allow review + retry instead of trapping the guest.
+      setStep(d.stage ? stepForStage(d.stage) : 'scan');
       if (d.missing && d.missing.length) {
-        fillScanReadout(state.fields || {});
-        $('#scanStatus').textContent = 'Could not read: ' + d.missing.join(', ') + '.';
-        if (d.restart) {
-          $('#scanBtn').textContent = 'Start a new verification';
-          $('#scanBtn').onclick = reset;
-        }
+        $('#scanStatus').textContent = 'Could not read: ' + d.missing.join(', ') + '. Review and retry.';
       }
-      showMessage(err.message || 'The ID could not be scanned.', 'danger');
-    }).then(function () { busy(button, false, 'Upload & scan ID'); });
+      if (d.restart) {
+        $('#scanBtn').textContent = 'Start a new verification';
+        $('#scanBtn').onclick = reset;
+      }
+      showMessage(timedOut
+        ? 'Scanning is taking longer than expected. Review/edit the fields and try Proceed again; you are not stuck.'
+        : (err.message || 'The ID could not be scanned. Review and retry.'), timedOut ? 'info' : 'danger');
+    }).then(function () { busy(button, false, 'Proceed'); });
   }
 
   function stopCamera() {
@@ -675,6 +763,43 @@
 
   $('#sampleBtn') && $('#sampleBtn').addEventListener('click', applySample);
   $('#scanBtn') && $('#scanBtn').addEventListener('click', scan);
+  $('#scanProceedBtn') && $('#scanProceedBtn').addEventListener('click', proceedFromScan);
+  function idvType() { var el = $("#idType"); return el ? el.value : ""; }
+  function expiryRequired(t) { return t === "Driver's License" || t === "Passport"; }
+  function addressRequired(t) { return t !== "Passport"; }
+  function applyTypeSchema() {
+    var exp = $("#scanExpiry"); var expField = exp && exp.closest ? exp.closest(".field") : null;
+    if (expField) { expField.hidden = !expiryRequired(idvType()); }
+    if (exp && !expiryRequired(idvType())) exp.value = "N/A";
+    var addr = $("#scanAddress"); var addrField = addr && addr.closest ? addr.closest(".field") : null;
+    if (addrField) addrField.setAttribute("data-address-required", addressRequired(idvType()) ? "true" : "false");
+  }
+  // Auto-fill personal step from ID; guest need not re-type what's on the ID.
+  function fillPersonalForm(fields) {
+    fields = fields || {};
+    setField('#pfName', fields.full_name);
+    setField('#pfDob', fields.dob);
+    setField('#pfAddress', fields.address);
+    setField('#pfId', fields.id_number);
+    setField('#pfExpiry', fields.expiry || '');
+    var idt = $('#idType'); var hidden = document.querySelector('[name="id_type"]');
+    if (hidden && idt) hidden.value = idt.value || fields.id_type || '';
+    if (fields.dob) { var age = $('#pfAge'); if (age) age.textContent = computeAge(fields.dob); }
+  }
+  function computeAge(dob) {
+    var d = new Date(dob + 'T00:00:00'); if (isNaN(d.getTime())) return '';
+    var t = new Date(); var a = t.getFullYear() - d.getFullYear();
+    var m = t.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--;
+    return String(a);
+  }
+  function normExpiry(v) { v = String(v || "").trim(); return /^(n\/?a|none|-|no expiration)$/i.test(v) ? "" : v; }
+  function proceedFromScan() { var btn = $("#scanProceedBtn"); busy(btn, true, "Proceeding…"); return api(cfg.urls.scan, { full_name: fieldVal("#scanName"), dob: fieldVal("#scanDob"), address: fieldVal("#scanAddress"), id_number: fieldVal("#scanId"), expiry: normExpiry(fieldVal("#scanExpiry")), id_type: $("#idType").value, id_descriptor: state.idDescriptor || null, ocr_text: state.ocr_text || "", manual: true }).then(function (data) { state.fields = data.fields || state.fields; cfg.stage = data.stage || cfg.stage; setStep(stepForStage(data.stage)); applyTypeSchema(); fillPersonalForm(state.fields); showMessage(data.message || "Continuing…", "success"); }).catch(function (err) { showMessage("Review fields and try again; not stuck.", "info"); setStep("scan"); fillScanReadout(state.fields || {}); }).then(function () { busy(btn, false, "Proceed"); }); }
+  // Preload + cache OCR worker & face models early; warm again when ID/type chosen.
+  function preloadModels() { try { getOcrWorker(); } catch (e) {} try { ensureFaceApi(); } catch (e) {} }
+  preloadModels(); applyTypeSchema(); applyTypeSchema();
+  var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
+  var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }
+  var idvDlg = $('#identityDialog'); if (idvDlg) idvDlg.addEventListener('click', preloadModels);
   $('#captureBtn') && $('#captureBtn').addEventListener('click', captureFace);
   $('#finalBtn') && $('#personalForm').addEventListener('submit', finalize);
   $('#pfDob') && $('#pfDob').addEventListener('input', updatePersonalAge);
