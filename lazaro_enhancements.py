@@ -569,7 +569,7 @@ def login_activity_detail(lid):
 # ---------------------------------------------------------------------------
 # Activity log context (shared by /activity and the combined history hub)
 # ---------------------------------------------------------------------------
-def activity_context(args, show_key='show', all_key='all'):
+def activity_context(args, show_key='show', all_key='all', collapsed_limit=5, max_total=6, expanded_limit=None):
     """Build the compact/on-demand activity-log view from request arguments.
 
     ``show_key`` lets the combined history hub keep the activity reveal separate
@@ -633,10 +633,16 @@ def activity_context(args, show_key='show', all_key='all'):
     if show:
         clause = ' AND '.join(where)
         total = conn.execute('SELECT COUNT(*) FROM activity_logs l WHERE ' + clause, params).fetchone()[0]
-        # Keep only six records in the view: five compact, six when expanded.
-        display_total = min(total, 6)
-        pg, pages, offset, limit = _page_args(display_total, 6 if show_all else 5)
+        # Let callers choose the compact page size and whether expansion is capped.
+        display_total = total if max_total is None else min(total, max_total)
+        if show_all:
+            per_page = expanded_limit if expanded_limit is not None else display_total
+        else:
+            per_page = collapsed_limit
+        pg, pages, offset, limit = _page_args(display_total, max(1, per_page))
         limit = min(limit, max(0, display_total - offset))
+        if expanded_limit is not None:
+            limit = min(limit, expanded_limit)
         rows = conn.execute(
             'SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id '
             'WHERE ' + clause + ' ORDER BY l.id DESC LIMIT ? OFFSET ?',

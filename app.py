@@ -3714,7 +3714,7 @@ def staff():
 @owner_required
 def activity():
     # Focused compatibility view; the combined hub lives at /booking-history.
-    ctx = enhance.activity_context(request.args)
+    ctx = enhance.activity_context(request.args, collapsed_limit=3, max_total=None, expanded_limit=None)
     kept = {k: request.args[k] for k in ('month', 'user', 'q', 'from', 'to') if request.args.get(k)}
     ctx.update(show_all_url=url_for('activity', show=1, all=1, **kept),
                show_less_url=url_for('activity', show=1, **kept))

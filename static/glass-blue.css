@@ -5992,3 +5992,143 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav b {
   font-size: 0.78rem !important;
   line-height: 1.2 !important;
 }
+
+/* ==========================================================================
+   Activity logs: drop the extra page arrows, keep every filter fully inside
+   its own field (the month name was being clipped), and let the records table
+   use the whole remaining card both collapsed and expanded.
+   ========================================================================== */
+html body.admin.ep-activity #main .activity-page form.filters {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: var(--line) !important;
+  border: 1.5px solid var(--line) !important;
+  padding: 12px 14px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .field {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters label {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .input,
+html body.admin.ep-activity #main .activity-page form.filters .select,
+html body.admin.ep-activity #main .activity-page form.filters .dp-btn {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .dp-wrap {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+/* Month + user + search + from + to: enough width that selected values and
+   labels are never covered by the field border; From/To keep room for the
+   themed calendar button. */
+html body.admin.ep-activity #main .activity-page form.filters .field:nth-of-type(1),
+html body.admin.ep-activity #main .activity-page form.filters .field[for] {
+  flex: 1 1 150px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters #am,
+html body.admin.ep-activity #main .activity-page form.filters .field:nth-of-type(1) {
+  flex-basis: 168px !important;
+  width: 168px !important;
+  min-width: 168px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters #am.select,
+html body.admin.ep-activity #main .activity-page form.filters select#am {
+  padding-right: 30px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .field:nth-of-type(2) {
+  flex-basis: 118px !important;
+  min-width: 108px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .field.wide {
+  flex: 2 1 220px !important;
+  min-width: 170px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .field:nth-of-type(4),
+html body.admin.ep-activity #main .activity-page form.filters .field:nth-of-type(5) {
+  flex: 0 0 124px !important;
+  flex-basis: 124px !important;
+  flex-grow: 0 !important;
+  width: 124px !important;
+  min-width: 112px !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters #from,
+html body.admin.ep-activity #main .activity-page form.filters #to {
+  min-width: 0 !important;
+}
+html body.admin.ep-activity #main .activity-page form.filters .dp-btn {
+  padding-left: 10px !important;
+  padding-right: 28px !important;
+}
+/* The table itself fills the card; its own scrollbox still handles many rows. */
+html body.admin.ep-activity #main .activity-page > .card {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  /* Keep the records pane width-aligned with the filters above it. */
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+html body.admin.ep-activity #main .activity-page .table-wrap {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid var(--line) !important;
+  border-radius: 14px !important;
+  padding: 0 !important;
+  overflow: auto !important;
+}
+html body.admin.ep-activity #main .activity-page .activity-table,
+html body.admin.ep-activity #main .activity-page .act-table,
+html body.admin.ep-activity #main .activity-page .table-wrap > table {
+  width: 100% !important;
+  min-width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  table-layout: fixed !important;
+}
+html body.admin.ep-activity #main .activity-page .table-wrap table th,
+html body.admin.ep-activity #main .activity-page .table-wrap table td {
+  box-sizing: border-box !important;
+  border: 1px solid var(--line) !important;
+  max-width: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+html body.admin.ep-activity #main .activity-page .table-wrap table tbody { min-height: 100% !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(1),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(1) { width: 178px !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(2),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(2) { width: 126px !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(3),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(3) { width: 150px !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(4),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(4) { width: 108px !important; }
+/* Details (column 5) takes all remaining width; no page arrows are inserted. */

@@ -23,10 +23,10 @@
   {% for r in rows %}<tr><td class="nowrap act-time">{{ r.created_at|pdt }}</td><td class="act-user">{{ r.username or 'System' }}</td><td class="act-action">{{ r.action }}</td><td class="act-record">{{ r.related_type }} {{ r.related_id or '' }}</td><td class="act-details">{{ r.details or '—' }}</td></tr>
   {% else %}<tr><td colspan="5"><div class="empty">No activity matches these filters.</div></td></tr>{% endfor %}
   </tbody></table></div>
-  {% if page.total > 5 %}
+  {% if page.total > 3 %}
   <div class="reveal-bar act-reveal">
-    {% if show_all %}<a class="btn btn-ghost" href="{{ show_less_url }}">Show less</a>
-    {% else %}<a class="btn btn-primary" href="{{ show_all_url }}">Show all</a>{% endif %}
+    {% if show_all %}<a class="btn btn-ghost" href="{{ show_less_url }}">Show Less</a>
+    {% else %}<a class="btn btn-primary" href="{{ show_all_url }}">Show More</a>{% endif %}
   </div>
   {% endif %}
 </section>
