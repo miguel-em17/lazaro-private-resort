@@ -335,11 +335,27 @@
     var isNationalId = detectedType
       ? detectedType === 'Philippine National ID'
       : /\b(?:philippine national id|philsys|pambansang pagkakakilanlan)\b/i.test(text);
-    var national16 = isNationalId && String(text || '').match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
-    if (national16) idNumber = national16[1].replace(/[\s.]/g, '');
-    else if (isNationalId) idNumber = followingValue(lines, /^digital\s*id\s*number\b/i, function(v) {
-      return /^(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}$/i.test(v);
-    }, 1);
+    if (isNationalId) {
+      var raw = String(text || '').toUpperCase().replace(/[–—−‑]/g, '-');
+      var numbers = new Set();
+      var pattern = /(?:^|[^A-Z0-9])([0-9]{4}(?:[ \t.\-]*[0-9]{4}){3})(?![A-Z0-9])/g;
+      var match;
+      while ((match = pattern.exec(raw))) numbers.add(match[1].replace(/\D/g, ''));
+      var wrapped = /^\s*([0-9]{4}[ \t.\-]+[0-9]{4}[ \t.\-]*\n[ \t]*[0-9]{4}[ \t.\-]+[0-9]{4})[ \t]*$/gm;
+      while ((match = wrapped.exec(raw))) numbers.add(match[1].replace(/\D/g, ''));
+      idNumber = '';
+      if (numbers.size === 1) idNumber = Array.from(numbers)[0].match(/.{4}/g).join('-');
+      else if (!numbers.size) {
+        var codes = new Set();
+        var label = /\bDIG[I1L]TAL\s*[I1L]D\s*(?:NUMBER|NUM8ER|N0\.?|NO\.?|#)\s*[:./-]*[ \t]*/g;
+        while ((match = label.exec(raw))) {
+          var tail = raw.slice(label.lastIndex).split('\n');
+          var code = (tail[0].trim() || tail[1] || '').trim().replace(/^[ :;,.|]+|[ :;,.|]+$/g, '').replace(/[ \t-]/g, '');
+          if (/^(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}$/.test(code)) codes.add(code);
+        }
+        if (codes.size === 1) idNumber = Array.from(codes)[0];
+      }
+    }
     var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
       function (v) { return !!normalizeDate(v); }, 6);
     return {
@@ -580,7 +596,7 @@
         });
       }
       // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'11'], [0,false,'6'], [0,true,'11'],
+      var passes = [[0,false,'11'], [0,false,'6'], [0,true,'11'], [0,false,'12'],
         [90,false,'11'], [270,false,'11'], [180,false,'11']];
       var deadline = Date.now() + 120000;
       function readOrientation(index) {
@@ -591,7 +607,7 @@
         $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
         return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
           var source = rotateCanvas(img, pass[0]);
-          var canvas = index === 0 ? resizedCanvas(source, 1600) : ocrCanvas(source, pass[1]);
+          var canvas = index === 0 ? resizedCanvas(source, 2000) : ocrCanvas(source, pass[1]);
           return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
             return worker.recognize(canvas);
           }), Math.min(45000, Math.max(1000, deadline - Date.now())));
@@ -888,7 +904,7 @@
       fillScanReadout(state.fields);
       setStep(d.stage === 'scan' ? 'scan' : 'upload');
       var scanIssues = (d.missing || []).concat(d.problems || []).filter(function (reason, index, all) {
-        return reason && all.indexOf(reason) === index;
+        return reason && all.findIndex(function (other) { return String(other).toLowerCase().replace(/^a readable /, '') === String(reason).toLowerCase().replace(/^a readable /, ''); }) === index;
       });
       var failureMessage = scanIssues.length
         ? 'Could not read: ' + scanIssues.join(', ') + '. Choose a clearer photo and try again.'

@@ -576,6 +576,38 @@ OCR_UI_NOISE = re.compile(
     r'back\s*id|close(?:\s*x)?|view|scan|qr|fi|lp|hx)$', re.I)
 
 
+def extract_national_number(text, qr_number=''):
+    """Extract a PCN or explicitly labeled digital code; reject ambiguous candidates."""
+    raw = str(text or '').upper().translate(str.maketrans('–—−‑', '----'))
+    qr = re.sub(r'[\s.\-]', '', str(qr_number or '').upper())
+    def format_pcn(value):
+        return '-'.join(value[i:i+4] for i in range(0, 16, 4))
+    if re.fullmatch(r'[0-9]{16}', qr):
+        return format_pcn(qr)
+    # Permit wrapped groups and spacing within groups, but never join unrelated lines.
+    matches = re.findall(r'(?<![A-Z0-9])([0-9]{4}(?:[ \t.\-]*[0-9]{4}){3})(?![A-Z0-9])', raw)
+    matches += re.findall(r'(?m)^\s*([0-9]{4}[ \t.\-]+[0-9]{4}[ \t.\-]*\n[ \t]*[0-9]{4}[ \t.\-]+[0-9]{4})[ \t]*$', raw)
+    numbers = {re.sub(r'\D', '', value) for value in matches}
+    if len(numbers) == 1:
+        return format_pcn(numbers.pop())
+    if len(numbers) > 1:
+        return ''
+    label = re.compile(r'\bDIG[I1L]TAL\s*[I1L]D\s*(?:NUMBER|NUM8ER|N0\.?|NO\.?|#)\s*[:./-]*[ \t]*')
+    def digital(value):
+        value = re.sub(r'[ \t-]', '', value.strip().upper())
+        return value if re.fullmatch(r'(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}', value) else ''
+    codes = set()
+    for match in label.finditer(raw):
+        tail = raw[match.end():].split('\n')
+        for line in tail[:2] if not tail[0].strip() else tail[:1]:
+            code = digital(line.strip(' :;,.|'))
+            if code:
+                codes.add(code)
+    if digital(qr):
+        codes.add(digital(qr))
+    return codes.pop() if len(codes) == 1 else ''
+
+
 def parse_identity_ocr(text, id_type='', qr_text=''):
     """Conservatively extract labeled ID fields; never invent missing values."""
     raw_text = str(text or '')
@@ -842,29 +874,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         if crn_match:
             id_number = '-'.join(crn_match.groups())
     if not id_number and selected_id_type == 'Philippine National ID':
-        qr_number = qr_fields.get('id_number', '').upper()
-        qr_digits = re.sub(r'[-.\s]', '', qr_number)
-        pcn_match = re.search(r'\b((?:\d{4}[-.\s]?){3}\d{4})\b', raw_text)
-        if re.fullmatch(r'\d{16}', qr_digits):
-            id_number = '-'.join(qr_digits[i:i + 4] for i in range(0, 16, 4))
-        elif pcn_match:
-            id_number = '-'.join(re.findall(r'\d{4}', pcn_match.group(1)))
-        else:
-            # Short digital IDs must be explicitly labeled, never guessed from names.
-            digital_pattern = re.compile(r'\bdigital\s*id\s*number\b', re.I)
-            def valid_digital(value):
-                return bool(re.fullmatch(r'(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}', value.upper()))
-            for index, line in enumerate(lines):
-                if not digital_pattern.search(line):
-                    continue
-                candidate = value_after_label(line, digital_pattern)
-                if not candidate and index + 1 < len(lines):
-                    candidate = lines[index + 1]
-                if valid_digital(candidate):
-                    id_number = candidate
-                    break
-            if not id_number and valid_digital(qr_number):
-                id_number = qr_number
+        id_number = extract_national_number(raw_text, qr_fields.get('id_number', ''))
     if not id_number and selected_id_type != 'Philippine National ID':
         schema_pattern = ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('id_number_pattern')
         id_number = following('id_number', lambda value: bool(schema_pattern and re.fullmatch(
@@ -2455,22 +2465,25 @@ def verify_scan():
                ocr_id_type or qr_id_type or submitted_type)
     fields = parse_identity_ocr(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
-    if not fields.get('dob'):
-        alternatives = data.get('ocr_alternatives')
-        if isinstance(alternatives, list):
-            dates = set()
-            for alt in alternatives[:4]:
-                if not isinstance(alt, str):
-                    continue
-                alt = alt[:4000].replace('\x00', '')
-                alt_type = detect_identity_type(alt)
-                if alt_type and alt_type != id_type:
-                    continue
-                parsed = parse_identity_ocr(alt, id_type)
-                if parsed.get('dob'):
-                    dates.add(parsed['dob'])
-            if len(dates) == 1:
-                fields['dob'] = dates.pop()
+    alternatives = data.get('ocr_alternatives')
+    if isinstance(alternatives, list):
+        candidates = {'dob': set(), 'id_number': set()}
+        for alt in alternatives[:4]:
+            if not isinstance(alt, str):
+                continue
+            alt = alt[:4000].replace('\x00', '')
+            alt_type = detect_identity_type(alt)
+            if alt_type and alt_type != id_type:
+                continue
+            parsed = parse_identity_ocr(alt, id_type)
+            for key in candidates:
+                value = parsed.get(key)
+                if value and (key != 'id_number' or re.fullmatch(
+                        ID_TYPE_SCHEMAS.get(id_type, {}).get('id_number_pattern', r'(?!)'), value)):
+                    candidates[key].add(value)
+        for key, values in candidates.items():
+            if not fields.get(key) and len(values) == 1:
+                fields[key] = values.pop()
     if id_type == 'Philippine National ID':
         digits = re.sub(r'[-.\s]', '', fields['id_number'])
         if re.fullmatch(r'\d{16}', digits):
@@ -2498,6 +2511,10 @@ def verify_scan():
             ocr_text, fields['id_type'], fields.get('id_number'), fields)
     reasons = []
     for reason in missing + problems:
+        if reason == 'a readable ID number' and 'ID Number' in missing:
+            continue
+        if reason == 'a readable id number' and 'ID Number' in missing:
+            continue
         if reason not in reasons:
             reasons.append(reason)
 
