@@ -183,9 +183,9 @@
 
   function detectIDType(text) {
     var s = String(text || '').toUpperCase();
-    if (/\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICENSE|DRIVERS LICENSE|LTO)\b/.test(s)) return "Driver's License";
+    if (/\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICEN[CS]E|DRIVER LICEN[CS]E|LTO)\b/.test(s)) return "Driver's License";
     if (/\b(?:UNIFIED MULTI[- ]?PURPOSE ID|UMID|CRN)\b/.test(s)) return 'UMID';
-    if (/\b(?:PHILIPPINE IDENTIFICATION|PHILIPPINE NATIONA|PHILSYS|PAMBANSANG PAGKAKAKILANLAN|PCN|EPHILID|E-PHILID)\b/.test(s) ||
+    if (/\b(?:PHILIPPINE IDENTIFICATION|PHILIPPINE NATIONAL ID|PHILIPPINE NATIONA|PHILSYS|PAMBANSANG PAGKAKAKILANLAN|PCN|EPHILID|E-PHILID)\b/.test(s) ||
         (/DIGITAL ID NUMBER/.test(s) && /\b(?:APELYIDO|TIRAHAN|MGA PANGALAN)\b/.test(s))) return 'Philippine National ID';
     if (/\b(?:PASAPORTE|PASSPORT)\b/.test(s) || /(?:^|\n)\s*(?:P<PHL|PPPHL)/i.test(String(text || ''))) return 'Passport';
     try {
@@ -580,7 +580,7 @@
           return !!parsed[key];
         }).length;
         var nameParts = (parsed.full_name || '').split(/\s+/).filter(Boolean).length;
-        return count * 100 + (Number(data.confidence) || 0) * 2 + Math.min(nameParts, 4) * 5;
+        return count * 100 + (detectIDType(data.text) ? 150 : 0) + (Number(data.confidence) || 0) * 2 + Math.min(nameParts, 4) * 5;
       }
       function bestOutput() {
         return outputs.slice().sort(function (a, b) { return quality(b) - quality(a); })[0];
@@ -596,12 +596,12 @@
         });
       }
       // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'11']];
+      var passes = [[0,false,'11'], [0,true,'6']];
       var deadline = Date.now() + 25000;
       function readOrientation(index) {
         var best = bestOutput();
         if (index >= passes.length || Date.now() >= deadline ||
-            (hasAllFields(best) && Number(best.confidence) >= 75)) return Promise.resolve(best);
+            (hasAllFields(best) && detectIDType(best.text) && Number(best.confidence) >= 65)) return Promise.resolve(best);
         var pass = passes[index];
         $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
         return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
@@ -609,7 +609,7 @@
           var canvas = index === 0 ? resizedCanvas(source, 1800) : ocrCanvas(source, pass[1]);
           return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
             return worker.recognize(canvas);
-          }), Math.min(25000, Math.max(1000, deadline - Date.now())));
+          }), Math.min(index === 0 ? 16000 : 9000, Math.max(1000, deadline - Date.now())));
         }).then(function (result) {
           if (result.data && String(result.data.text || '').trim()) outputs.push(result.data);
           return readOrientation(index + 1);
@@ -906,7 +906,7 @@
         return reason && all.findIndex(function (other) { return String(other).toLowerCase().replace(/^a readable /, '') === String(reason).toLowerCase().replace(/^a readable /, ''); }) === index;
       });
       var failureMessage = scanIssues.length
-        ? 'Could not read: ' + scanIssues.join(', ') + '. Choose a clearer photo and try again.'
+        ? 'ID check could not continue: ' + scanIssues.join(', ') + '. Check the selected ID type and ensure the portrait and printed details are visible.'
         : (err.message || 'The ID could not be scanned. Choose a clearer photo and retry.');
       if (scanIssues.length) {
         $('#scanStatus').textContent = failureMessage;

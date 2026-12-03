@@ -175,7 +175,7 @@ ID_TYPE_KEYWORDS = {
     "Driver's License": ("driver's license", 'drivers license', 'driver license',
                          'drivers licence', 'driving licence', 'land transportation office',
                          'lto'),
-    'Passport': ('passport',),
+    'Passport': ('passport', 'pasaporte'),
     'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id', 'crn'),
 }
 ID_TYPE_SCHEMAS = {
@@ -520,7 +520,7 @@ def detect_identity_type(text):
     """Classify a Philippine ID from its printed header, MRZ, or QR field names."""
     raw = str(text or '')
     s = re.sub(r'\s+', ' ', raw).upper()
-    if re.search(r"\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICENSE|DRIVERS LICENSE|LTO)\b", s):
+    if re.search(r"\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICEN[CS]E|DRIVER LICEN[CS]E|LTO)\b", s):
         return "Driver's License"
     if re.search(r'\b(?:UNIFIED MULTI[- ]?PURPOSE ID|UMID|CRN)\b', s):
         return 'UMID'
@@ -866,9 +866,9 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     if selected_id_type == 'Passport' and mrz:
         id_number = mrz.group(1).replace('<', '')
     if not id_number and selected_id_type == "Driver's License":
-        license_match = re.search(r'\b([A-Z]\d{2}-\d{2}-\d{6})\b', raw_text, re.I)
+        license_match = re.search(r'\b([A-Z]\d{2})[ \t.\-–—]*([0-9]{2})[ \t.\-–—]*([0-9]{6})\b', raw_text, re.I)
         if license_match:
-            id_number = license_match.group(1)
+            id_number = '-'.join(license_match.groups())
     if not id_number and selected_id_type == 'UMID':
         crn_match = re.search(r'\b(\d{4})[-\s]?(\d{7})[-\s]?(\d)\b', raw_text)
         if crn_match:
@@ -899,7 +899,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         'dob': parse_identity_date(dob_raw),
         'address': address[:180],
         'id_number': id_number[:40],
-        'expiry': parse_identity_date(expiry_raw),
+        'expiry': parse_identity_date(expiry_raw) if ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('expiry_required') else '',
     }
 
 
@@ -2537,8 +2537,7 @@ def verify_scan():
             id_type=fields['id_type'],
             failure_reason='Unacceptable ID: ' + ', '.join(reasons))
         return verify_json_error(
-            'The uploaded image was not accepted as a valid ID. Please use a supported '
-            'ID and make sure every required field is readable.',
+            'The ID check could not continue. Check the document type, visible portrait, and listed details.',
             422, stage='upload', missing=reasons, problems=problems,
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
