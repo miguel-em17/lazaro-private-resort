@@ -138,13 +138,15 @@
   };
 
   function normalizeDate(raw) {
-    var s = String(raw || '').trim().replace(/[.\/]/g, '-');
+    var s = String(raw || '').trim().replace(/[–—]/g, '-').replace(/\s*[-.\/]\s*/g, '-');
+    if (/^\d{1,4}\s+\d{1,2}\s+\d{1,4}$/.test(s)) s = s.replace(/\s+/g, '-');
+    s = s.replace(/([A-Za-z])-(?=\s*\d)/g, '$1 ').replace(/(\d)-(?=[A-Za-z])/g, '$1 ');
     var y, mo, d, m;
     m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
       m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
-      if (m) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+      if (m) { mo = +m[1]; d = +m[2]; y = +m[3]; if (mo > 12 && d <= 12) { var swap = mo; mo = d; d = swap; } }
       else {
         m = s.match(/^([A-Za-z]+)\s+(\d{1,2})(?:,)?\s*(\d{4})$/);
         if (m && MONTHS[m[1].toLowerCase()]) { mo = MONTHS[m[1].toLowerCase()]; d = +m[2]; y = +m[3]; }
@@ -302,9 +304,24 @@
       }
     }
     if (detectedType === 'Passport' && mrzName && looksLikeName(mrzName)) name = mrzName;
-    var dobRaw = followingValue(lines,
-      /^(?:petsa\s*ng\s*kapanganakan|date\s*of\s*birth|birth\s*date|d\.?o\.?b\.?)\b/i,
-      function (v) { return !!normalizeDate(v); }, 6);
+    var dobRaw = '';
+    var dobLabel = /\b(?:petsa\s*ng\s*kapanganakan|kapanganakan|date\s*of\s*birth|birth\s*date|d\.?\s*o\.?\s*b\.?)\b/i;
+    function extractDob(value) {
+      value = value.split(/\b(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i)[0];
+      var matches = value.match(/\b(?:\d{4}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{1,2}|\d{1,2}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{4}|[A-Za-z]+\.?[ -]+\d{1,2}\s*,?\s*[- ]?\s*\d{4}|\d{1,2}[ -]+[A-Za-z]+\.?[ ,.-]+\d{4})\b/g) || [];
+      var dates = Array.from(new Set(matches.map(normalizeDate).filter(Boolean)));
+      return dates.length === 1 ? dates[0] : '';
+    }
+    for (var i = 0; i < lines.length && !dobRaw; i++) {
+      var label = dobLabel.exec(lines[i]);
+      if (!label) continue;
+      dobRaw = extractDob(lines[i].slice(label.index + label[0].length));
+      for (var j = i + 1; j < Math.min(lines.length, i + 4) && !dobRaw; j++) {
+        if (dobLabel.test(lines[j])) dobRaw = extractDob(lines[j].split(dobLabel).pop());
+        else if (/\b(?:address|tirahan|expiry|expiration|valid\s*until|surname|apelyido|given\s*names?|middle\s*name|id\s*number|pcn|crn)\b/i.test(lines[j])) break;
+        else dobRaw = extractDob(lines[j]);
+      }
+    }
     var address = multiLineValue(lines, /^(?:tirahan|address)\b/i,
       function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); });
     var idNumber = detectedType === 'Passport' && mrzNumber ? mrzNumber : followingValue(lines,
@@ -406,9 +423,9 @@
   }
   function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
   function ocrCanvas(img, enhance) {
-    var canvas = resizedCanvas(img, 3000);
+    var canvas = resizedCanvas(img, 2200);
     if (enhance) {
-      var scale = Math.min(3, 3000 / Math.max(canvas.width, canvas.height));
+      var scale = Math.min(3, 2200 / Math.max(canvas.width, canvas.height));
       if (scale > 1) {
         var enlarged = document.createElement('canvas');
         enlarged.width = Math.round(canvas.width * scale);
@@ -494,6 +511,7 @@
 
   // Cache a single Tesseract worker + loaded language data; never recreate per scan.
   var ocrWorker = null, ocrWorkerPromise = null, ocrGeneration = 0;
+  var faceModelsPromise = null;
   function resetOcrWorker() {
     ocrGeneration++;
     var old = ocrWorker;
@@ -505,9 +523,12 @@
     if (ocrWorkerPromise) return ocrWorkerPromise;
     var base = cfg.vendor.tesseract.replace(/\/$/, '');
     var generation = ocrGeneration;
-    ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
+    var rejectWorker;
+    var workerFailure = new Promise(function (_, reject) { rejectWorker = reject; });
+    var creation = Tesseract.createWorker('eng', 1, {
       workerPath: base + '/worker.min.js',
       corePath: base + '/core',
+      errorHandler: function (error) { rejectWorker(new Error('Local OCR worker error: ' + String(error && error.message || error))); },
       langPath: base + '/lang',
       logger: function (m) {
         if (m.status === 'recognizing text') updateScanProgress(0.2 + (m.progress || 0) * 0.6);
@@ -519,7 +540,8 @@
       if (generation !== ocrGeneration) { worker.terminate(); throw new Error('OCR restarted'); }
       return worker.setParameters({ tessedit_pageseg_mode: '6' })
         .then(function () { if (generation !== ocrGeneration) { worker.terminate(); throw new Error('OCR restarted'); } ocrWorker = worker; return worker; });
-    }).catch(function (error) {
+    });
+    ocrWorkerPromise = Promise.race([creation, workerFailure]).catch(function (error) {
       if (generation === ocrGeneration) { ocrWorker = null; ocrWorkerPromise = null; }
       throw error;
     });
@@ -529,9 +551,9 @@
   function ocrImage(img) {
     if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
     updateScanProgress(0.08);
-    return withTimeout(getOcrWorker(), 90000).catch(function (error) {
+    return withTimeout(getOcrWorker(), 60000).catch(function (error) {
       resetOcrWorker();
-      throw new Error('The local text reader could not start. Retry scanning the same photo.');
+      throw new Error('The local text reader could not start: ' + (error.message === 'TIMEOUT' ? 'loading the OCR engine exceeded 60 seconds. Check that the local worker, WASM and language files are served correctly.' : error.message));
     }).then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
       var angles = [0, 90, 270, 180, 2, -2], modes = ['6', '11'];
@@ -558,9 +580,8 @@
         });
       }
       // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'6'], [0,false,'11'], [0,true,'6'],
-        [90,false,'6'], [270,false,'6'], [180,false,'6'],
-        [0,true,'11'], [2,true,'6'], [-2,true,'6']];
+      var passes = [[0,false,'11'], [0,false,'6'], [0,true,'11'],
+        [90,false,'11'], [270,false,'11'], [180,false,'11']];
       var deadline = Date.now() + 120000;
       function readOrientation(index) {
         var best = bestOutput();
@@ -570,7 +591,7 @@
         $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
         return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
           var source = rotateCanvas(img, pass[0]);
-          var canvas = ocrCanvas(source, pass[1]);
+          var canvas = index === 0 ? resizedCanvas(source, 1600) : ocrCanvas(source, pass[1]);
           return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
             return worker.recognize(canvas);
           }), Math.min(45000, Math.max(1000, deadline - Date.now())));
@@ -587,9 +608,13 @@
         });
       }
       return readOrientation(0).then(function (best) {
-        if (!best) throw errors[0] || new Error('The OCR engine returned no results.');
+        if (!best) {
+          if (errors[0] && errors[0].message === 'TIMEOUT') throw new Error('The OCR engine stopped responding while reading text. Retry the same image; if it persists, check the browser console and local OCR assets.');
+          throw errors[0] || new Error('The OCR engine returned no results.');
+        }
         return {
           text: best.text || '',
+          alternatives: outputs.filter(function (data) { return data !== best; }).sort(function(a,b) { return quality(b)-quality(a); }).slice(0,4).map(function(data) { return String(data.text || '').slice(0,4000); }),
           confidence: typeof best.confidence === 'number' ? best.confidence : 0
         };
       });
@@ -598,14 +623,16 @@
 
   function ensureFaceApi() {
     if (state.modelsLoaded) return Promise.resolve();
+    if (faceModelsPromise) return faceModelsPromise;
     if (typeof faceapi === 'undefined') throw new Error('The local face library did not load.');
     var base = cfg.vendor.faceApi.replace(/\/$/, '') + '/models';
     $('#scanStatus').textContent = 'Loading local face models…';
-    return Promise.all([
+    faceModelsPromise = Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(base),
       faceapi.nets.faceLandmark68Net.loadFromUri(base),
       faceapi.nets.faceRecognitionNet.loadFromUri(base)
-    ]).then(function () { state.modelsLoaded = true; });
+    ]).then(function () { state.modelsLoaded = true; }).catch(function (error) { faceModelsPromise = null; throw error; });
+    return faceModelsPromise;
   }
 
   function faceFromMedia(media) {
@@ -795,16 +822,21 @@
       : (function () {
           var file = $('#idFile').files[0];
           if (!file) return Promise.reject(new Error('Choose a valid ID image first.'));
-          return loadImage(file).then(function (obj) {
+          return withTimeout(loadImage(file), 15000).catch(function (error) { throw new Error(error.message === 'TIMEOUT' ? 'The browser could not open the image within 15 seconds.' : error.message); }).then(function (obj) {
             loaded = obj;
             checkIdImage(obj);
             // Keep the color canvas for face matching; OCR processes a grayscale copy.
             var canvas = resizedCanvas(obj.img, MAX_DIM);
-            var ocrPromise = ocrImage(resizedCanvas(obj.img, 3000)).catch(function (error) { return { error: error }; });
-            var qrPromise = withTimeout(readQRCode(obj.img), 20000).catch(function () { return null; });
-            var facePromise = descriptorFromOrientations(canvas).catch(function () { return null; });
-            $('#scanStatus').textContent = 'Reading text and finding the face on the ID…';
-            return Promise.all([ocrPromise, qrPromise, facePromise]).then(function (parts) {
+            // OCR first: avoid competing with face inference and QR canvas processing.
+            return Promise.resolve().then(function () {
+              return ocrImage(resizedCanvas(obj.img, 2200));
+            }).catch(function (error) { return { error: error }; }).then(function (ocr) {
+              $('#scanStatus').textContent = 'Checking ID QR code and portrait…';
+              return Promise.all([
+                Promise.resolve().then(function () { return withTimeout(readQRCode(obj.img), 15000); }).catch(function () { return null; }),
+                Promise.resolve().then(function () { return withTimeout(descriptorFromOrientations(canvas), 35000); }).catch(function () { return null; })
+              ]).then(function (parts) { return [ocr, parts[0], parts[1]]; });
+            }).then(function (parts) {
               var ocr = parts[0], qrText = parts[1] || '', text = String(ocr.text || '');
               if (!text.trim() && !qrText.trim()) {
                 if (ocr.error) throw ocr.error;
@@ -813,21 +845,23 @@
               var detectedType = detectIDType(text) || detectIDType(qrText) || $('#idType').value;
               return {
                 fields: parseID(text, detectedType), descriptor: parts[2],
-                ocr_text: text, qr_text: qrText, detected_type: detectedType
+                ocr_text: text, ocr_alternatives: ocr.alternatives || [], qr_text: qrText, detected_type: detectedType
               };
             });
           });
         })();
 
     updateScanProgress(0.5);
-    return withTimeout(task, 240000).then(function (result) {
+    return task.then(function (result) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
       state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
+      $('#scanStatus').textContent = 'Checking extracted fields with the server…';
       return api(cfg.urls.scan, {
         id_type: result.detected_type || $('#idType').value,
         id_descriptor: state.idDescriptor || null,
         ocr_text: state.ocr_text,
+        ocr_alternatives: result.ocr_alternatives || [],
         qr_text: result.qr_text || ''
       }).then(function (data) {
         state.fields = data.fields || {};
@@ -1173,12 +1207,13 @@
     } catch (error) {
       console.warn('Local OCR preload failed; the scan will retry.', error);
     }
-    try { ensureFaceApi(); } catch (e) {}
+    // Face models load after text recognition to avoid competing for CPU and memory.
   }
-  preloadModels(); applyTypeSchema();
+  console.info('Identity scanner build: staged-ocr-v4');
+  applyTypeSchema();
   var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
   var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }
-  var idvDlg = $('#identityDialog'); if (idvDlg) idvDlg.addEventListener('click', preloadModels);
+
   $('#captureBtn') && $('#captureBtn').addEventListener('click', captureFace);
   $('#finalBtn') && $('#personalForm').addEventListener('submit', finalize);
   $('#pfDob') && $('#pfDob').addEventListener('input', updatePersonalAge);

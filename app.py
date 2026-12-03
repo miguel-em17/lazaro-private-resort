@@ -486,7 +486,12 @@ def identity_clean(value, limit=180):
 
 def parse_identity_date(value):
     """Normalise common ID date formats, including month names, to YYYY-MM-DD."""
-    s = identity_clean(value, 30).replace('.', '-').replace('/', '-')
+    s = identity_clean(value, 40).replace('–', '-').replace('—', '-')
+    s = re.sub(r'\s*[-/.]\s*', '-', s)
+    s = re.sub(r'(?<=\d)\s+(?=\d)', '-', s) if re.fullmatch(r'\d{1,4}\s+\d{1,2}\s+\d{1,4}', s) else s
+    s = re.sub(r'(?<=[A-Za-z])[-.](?=\s*\d)', ' ', s)
+    s = re.sub(r'(?<=\d)-(?=[A-Za-z])', ' ', s)
+    s = re.sub(r'(?<=[A-Za-z])-(?=\d)', ' ', s)
     m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', s)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
@@ -494,6 +499,8 @@ def parse_identity_date(value):
         m = re.fullmatch(r'(\d{1,2})-(\d{1,2})-(\d{4})', s)
         if m:
             mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if mo > 12 and d <= 12:
+                mo, d = d, mo
         else:
             m = re.fullmatch(r'([A-Za-z]+)\s+(\d{1,2})(?:,)?\s*(\d{4})', s)
             if m and m.group(1).lower() in IDENTITY_MONTHS:
@@ -713,20 +720,42 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             qr_fields.get('given_name'), qr_fields.get('middle_name'),
             qr_fields.get('surname')))))
 
+    def labeled_dob(value):
+        # Read a date only from the DOB label or its immediate value, not expiry.
+        if OCR_LABEL_PATTERNS['expiry'].search(value):
+            value = OCR_LABEL_PATTERNS['expiry'].split(value, maxsplit=1)[0]
+        pattern = (r'(?<!\w)(?:\d{4}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{1,2}|'
+                   r'\d{1,2}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{4}|'
+                   r'[A-Za-z]+\.?[ -]+\d{1,2}\s*,?\s*[- ]?\s*\d{4}|'
+                   r'\d{1,2}[ -]+[A-Za-z]+\.?[ ,.-]+\d{4})(?!\w)')
+        dates = {parse_identity_date(m.group()) for m in re.finditer(pattern, value)} - {''}
+        return next(iter(dates)) if len(dates) == 1 else ''
+
     dob_raw = ''
     if selected_id_type == 'Passport' and mrz:
         dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
     if not dob_raw:
-        dob_raw = following('dob', lambda value: bool(parse_identity_date(value)), 5)
-    if selected_id_type == 'Philippine National ID' and qr_fields.get('dob'):
-        dob_raw = qr_fields['dob']
-    elif not dob_raw:
-        dob_raw = qr_fields.get('dob', '')
-    if dob_raw:
-        dob_match = re.search(
-            r'\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|'
-            r'[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+,?\s+\d{4})\b', dob_raw)
-        dob_raw = dob_match.group(0) if dob_match else dob_raw
+        for i, line in enumerate(lines):
+            label = OCR_LABEL_PATTERNS['dob'].search(line)
+            if not label:
+                continue
+            tail = line[label.end():]
+            dob_raw = labeled_dob(tail)
+            if not dob_raw:
+                for candidate in lines[i+1:i+4]:
+                    if OCR_LABEL_PATTERNS['dob'].search(candidate):
+                        dob_raw = labeled_dob(OCR_LABEL_PATTERNS['dob'].split(candidate, maxsplit=1)[-1])
+                    elif OCR_NAME_COMPONENTS.search(candidate) or any(p.search(candidate) for k,p in OCR_LABEL_PATTERNS.items() if k != 'dob'):
+                        break
+                    else:
+                        dob_raw = labeled_dob(candidate)
+                    if dob_raw:
+                        break
+            if dob_raw:
+                break
+    qr_dob = labeled_dob(qr_fields.get('dob', ''))
+    if qr_dob and (selected_id_type == 'Philippine National ID' or not dob_raw):
+        dob_raw = qr_dob
     if not dob_raw and mrz:
         dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
 
@@ -901,6 +930,8 @@ def identity_ocr_problems(text, id_type, id_number='', qr_fields=None):
                              identity_clean(id_number, 40).upper().replace(' ', '-'))):
             continue
         if has_mrz and label in ('full_name', 'dob', 'id_number'):
+            continue
+        if label == 'dob' and qr_fields.get('dob') and OCR_LABEL_PATTERNS['dob'].search(raw):
             continue
         if not any(term in s for term in OCR_FIELD_LABELS[label]):
             problems.append('a readable ' + label.replace('_', ' '))
@@ -2200,30 +2231,6 @@ TOUR_STOPS = [
 ]
 
 
-def tour_stop_for(filename, title, desc):
-    """Pick curated copy that matches the actual picture subject.
-
-    Owner captions win; otherwise keyword-match pool/bathroom/etc. so a pool
-    photo is titled about the pool and a bathroom photo about the bathroom.
-    """
-    name = ((filename or '') + ' ' + (title or '')).lower()
-    if 'pool' in name or 'infinity' in name:
-        return ('Infinity & Private Pool', 'Slide into still, sun-warmed water framed by palms and quiet garden air.')
-    if 'bathroom' in name or 'bath' in name or 'shower' in name or 'toilet' in name or 'restroom' in name:
-        return ('Bathroom', 'A private, restful bathroom with calm luxury details.')
-    if 'billiard' in name or 'pool table' in name or 'lounge' in name:
-        return ('Billiards & Lounge Area', 'Rack a frame, sink into soft seats, and let the afternoon drift.')
-    if 'dining' in name or 'pavilion' in name or 'restaurant' in name or 'kitchen' in name:
-        return ('Al Fresco Dining Pavilion', 'Long lunches and golden-hour dinners beneath an open sky.')
-    if 'suite' in name or 'family' in name or 'bedroom' in name or 'bed' in name or 'room' in name:
-        return ('Family Suites', 'Roomy, restful spaces made for slow mornings together.')
-    if 'garden' in name or 'courtyard' in name or 'palm' in name:
-        return ('Garden Courtyard', 'Shaded paths, tropical greens, and room to breathe.')
-    if 'great room' in name or 'lounge' in name:
-        return ('The Great Room', 'A relaxed gathering space for stories that run late.')
-    return title, desc
-
-
 def resort_tour_items(conn, photos, banners):
     """Curated Resort Tour cards, paired with the photos the Owner has uploaded.
 
@@ -2255,15 +2262,7 @@ def resort_tour_items(conn, photos, banners):
     items = []
     for i, (filename, caption) in enumerate(files[:8]):
         title, desc = TOUR_STOPS[i % len(TOUR_STOPS)]
-        matched_title, matched_desc = tour_stop_for(filename, caption or title, desc)
-        # Owner caption wins for title; caption also drives matching.
-        final_title = caption or matched_title
-        final_desc = matched_desc
-        if caption and caption.strip():
-            cap = caption.strip()
-            final_title = cap
-            final_desc = matched_desc
-        items.append({'image': filename, 'title': final_title, 'desc': final_desc})
+        items.append({'image': filename, 'title': caption or title, 'desc': desc})
     return items
 
 
@@ -2456,6 +2455,22 @@ def verify_scan():
                ocr_id_type or qr_id_type or submitted_type)
     fields = parse_identity_ocr(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
+    if not fields.get('dob'):
+        alternatives = data.get('ocr_alternatives')
+        if isinstance(alternatives, list):
+            dates = set()
+            for alt in alternatives[:4]:
+                if not isinstance(alt, str):
+                    continue
+                alt = alt[:4000].replace('\x00', '')
+                alt_type = detect_identity_type(alt)
+                if alt_type and alt_type != id_type:
+                    continue
+                parsed = parse_identity_ocr(alt, id_type)
+                if parsed.get('dob'):
+                    dates.add(parsed['dob'])
+            if len(dates) == 1:
+                fields['dob'] = dates.pop()
     if id_type == 'Philippine National ID':
         digits = re.sub(r'[-.\s]', '', fields['id_number'])
         if re.fullmatch(r'\d{16}', digits):
