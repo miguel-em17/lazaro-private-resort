@@ -879,8 +879,11 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         schema_pattern = ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('id_number_pattern')
         id_number = following('id_number', lambda value: bool(schema_pattern and re.fullmatch(
             schema_pattern, value.upper())), 2)
-    if not id_number and selected_id_type == 'Passport' and mrz:
-        id_number = mrz.group(1).replace('<', '')
+    if not id_number:
+        # Accept explicitly labeled numbers with unusual formatting; never guess from unrelated text.
+        id_number = following('id_number', lambda value: bool(
+            re.fullmatch(r'[A-Z0-9][A-Z0-9 .–—/\-]{3,39}', value.upper())
+            and any(c.isdigit() for c in value) and not parse_identity_date(value)), 2)
     id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
     expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
     if not expiry_raw and mrz:
@@ -953,7 +956,7 @@ def identity_field_problems(fields, demo=False):
     problems = []
     name = identity_clean(fields.get('full_name'), 80).upper()
     if (len(name) < 4 or len(name.split()) < 2 or
-            not re.fullmatch(r"[A-ZÑ .,'\-]+", name)):
+            not all(c.isalpha() or c in " .,'’-" for c in name)):
         problems.append('a readable first and last name')
 
     raw_dob = identity_clean(fields.get('dob'), 30)
@@ -988,7 +991,7 @@ def identity_field_problems(fields, demo=False):
         digits = re.sub(r'[-.\s]', '', number)
         if re.fullmatch(r'\d{12}', digits):
             number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    valid_number = bool(id_pattern and re.fullmatch(id_pattern, number))
+    valid_number = bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9][A-Z0-9./-]{3,39}', number) and any(c.isdigit() for c in number))
     if not valid_number:
         problems.append('a readable ID number')
 
@@ -2516,14 +2519,15 @@ def verify_scan():
         ocr_id_type == id_type or qr_id_type == id_type or any(
             keyword in ocr_text.lower() for keyword in ID_TYPE_KEYWORDS.get(id_type, ()))))
     reasons = []
-    if not type_evidence:
-        reasons.append('recognizable text or QR data matching a supported ID type')
+    # Header OCR is advisory; recognizable field labels also support document review.
+    label_hits = sum(bool(pattern.search(ocr_text)) for pattern in OCR_LABEL_PATTERNS.values())
+    if not type_evidence and not (id_type in ID_TYPES and label_hits >= 2):
+        reasons.append('recognizable ID text or QR data')
     if descriptor is None:
         reasons.append('a visible portrait on the ID')
     if re.search(r'\b(?:SPECIMEN|SAMPLE)\b', ocr_text, re.I) or any('genuine ID' in r for r in problems):
         reasons.append('a genuine ID (sample and specimen images are not accepted)')
-    if 'an unexpired ID' in problems:
-        reasons.append('an unexpired ID')
+    # An OCR date may be wrong: check expiration after the user reviews it.
     # Invalid OCR number guesses must not prefill the correction field.
     if 'a readable ID number' in problems:
         fields['id_number'] = ''
@@ -2583,7 +2587,7 @@ def verify_update_fields():
     if missing or problems:
         issues = list(dict.fromkeys(missing + problems))
         return verify_json_error(
-            'Please correct the highlighted ID details before continuing.',
+            'Please complete or correct: ' + ', '.join(issues) + '.',
             422, stage='scan', missing=issues)
     update_identity_record(
         v['id'], full_name=fields['full_name'], dob=fields['dob'],

@@ -30,7 +30,7 @@
       <div class="field"><label for="scanName">Full Name</label><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div>
       <div class="field"><label for="scanDob">Date of Birth</label><input class="input" id="scanDob" type="date" placeholder="Date of birth"></div>
       <div class="field full" id="scanAddressField"><label for="scanAddress">Address</label><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address" maxlength="180"><div class="hint idv-passport-address-hint" id="passportAddressHint" hidden>Passport does not include address — please enter your current address.</div></div>
-      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="ID number" maxlength="40"></div>
+      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="Enter number as printed" maxlength="40"></div>
       <div class="field"><label for="scanExpiry">Expiration <small class="muted">(optional)</small></label><input class="input" id="scanExpiry" type="date"></div>
     </div>
     <div class="row end wrap mt-2 idv-actions">
@@ -116,4 +116,4 @@
 <script src="{{ static_v('vendor/tesseract/tesseract.min.js') }}"></script>
 <script src="{{ static_v('vendor/face-api/face-api.js') }}"></script>
 <script src="{{ static_v('vendor/jsqr/jsQR.js') }}"></script>
-<script src="{{ static_v('identity.js') }}&amp;idv_build=review-first-v8"></script>
+<script src="{{ static_v('identity.js') }}&amp;idv_build=simple-review-v9"></script>

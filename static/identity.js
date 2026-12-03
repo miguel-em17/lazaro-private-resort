@@ -596,8 +596,8 @@
         });
       }
       // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'11'], [0,true,'6']];
-      var deadline = Date.now() + 25000;
+      var passes = [[0,false,'11']];
+      var deadline = Date.now() + 16000;
       function readOrientation(index) {
         var best = bestOutput();
         if (index >= passes.length || Date.now() >= deadline ||
@@ -1139,7 +1139,7 @@
     if (hint) hint.hidden = !(passport && !(addr && addr.value.trim()));
     var badge = $('#detectedIdType');
     if (badge && state.fields.id_type) {
-      badge.textContent = 'Detected: ' + state.fields.id_type;
+      badge.textContent = 'ID type: ' + state.fields.id_type;
       badge.hidden = false;
     }
     var typeSelect = $('#idType');
@@ -1224,7 +1224,7 @@
     }
     // Face models load after text recognition to avoid competing for CPU and memory.
   }
-  console.info('Identity scanner build: review-first-v8');
+  console.info('Identity scanner build: simple-review-v9');
   applyTypeSchema();
   var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
   var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }
