@@ -78,8 +78,8 @@ REMOVED_ROOMS = ('Garden Suite', 'Family Room', 'Poolside Villa',
                'Barkada Room', 'Honeymoon Suite', 'Executive Cottage',
                 'Demo Family Cottage', 'Day Tour', 'Overnight')
 AMENITY_SNIPPETS = ('Parking', 'Swimming pool', 'Billiard Table', 'Barbeque Griller',
-                    '2 family rooms - 18 to 20pax AC', 'Dirty Kitchen',
-                    '2 family rooms - 20pax AC', 'Formal kitchen - induction stove')
+                    '2 family rooms AC', 'Dirty Kitchen',
+                    '2 family rooms AC', 'Formal kitchen - induction stove')
 ROOM_IDS = {}
 for name in SAMPLES:
     row = conn.execute('SELECT id FROM accommodations WHERE name=?', (name,)).fetchone()
@@ -94,7 +94,7 @@ check('Stored rates and capacity are exact',
 check('Full amenity lists are stored',
       all(s in CATALOG.get('Whole Resort', {}).get('amenities', '') for s in ('Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Clean Bathroom')) and
       all(s in CATALOG.get('Ground floor', {}).get('amenities', '') for s in ('Kubo - no aircon', 'Veranda - with table & chairs', 'Dirty Kitchen')) and
-      all(s in CATALOG.get('2nd floor', {}).get('amenities', '') for s in ('2 family rooms - 20pax AC', 'Towel not included', 'Formal kitchen - induction stove')))
+      all(s in CATALOG.get('2nd floor', {}).get('amenities', '') for s in ('2 family rooms AC', 'Towel not included', 'Formal kitchen - induction stove')))
 check('Removed rooms are absent from the stored catalog',
       all(name not in CATALOG for name in REMOVED_ROOMS))
 

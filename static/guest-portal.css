@@ -644,3 +644,175 @@ html body.guest dialog.modal.contact-modal .icon-btn[data-close-dialog] {
 }
 html body.guest dialog.modal.track-modal .row.end,
 html body.guest dialog.modal.contact-modal .row.end { min-height: 0 !important; }
+
+/* --------------------------------------------------------------------------
+   Room detail order and amenity formatting.
+   Title -> description -> capacity/rate -> what it offers. Amenity text wraps
+   cleanly, keeps consistent spacing, and is never cramped by the check icon.
+   -------------------------------------------------------------------------- */
+html body.guest .rd-info { display: block !important; min-width: 0 !important; }
+html body.guest .rd-info h1 { margin: 6px 0 12px !important; line-height: 1.15 !important; }
+html body.guest .rd-info .rd-desc {
+  margin: 0 0 18px !important;
+  padding: 0 !important;
+  line-height: 1.65 !important;
+  white-space: pre-line !important;
+}
+html body.guest .rd-info .rd-capacity { margin: 0 0 20px !important; }
+html body.guest .rd-info .rd-offers > h3 {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  line-height: 1.25 !important;
+}
+html body.guest .rd-info .rd-facts {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+html body.guest .rd-info .rd-facts > div { min-width: 0 !important; }
+html body.guest .rd-info .rd-offers { margin: 0 !important; padding: 0 !important; }
+html body.guest .rd-info .rd-amen {
+  list-style: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  gap: 12px 18px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html body.guest .rd-info .rd-amen li {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 0 !important;
+  flex: 0 1 auto !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+}
+html body.guest .rd-info .rd-amen li[hidden] { display: none !important; }
+html body.guest .rd-info .rd-amen .rd-amen-text {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  hyphens: auto !important;
+  line-height: 1.45 !important;
+}
+html body.guest .rd-info .rd-amen .ic,
+html body.guest .rd-info .rd-amen svg {
+  flex: 0 0 auto !important;
+  margin: 3px 0 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+html body.guest .rd-info .rd-amen-toggle { margin-top: 4px !important; }
+@media (max-width: 700px) {
+  html body.guest .rd-info .rd-amen { flex-direction: row !important; flex-wrap: wrap !important; gap: 10px !important; }
+}
+
+/* Keep horizontal amenity chips level and avoid white/light boxes in dark mode. */
+html body.guest .rd-info .rd-amen {
+  align-items: stretch !important;
+  align-content: stretch !important;
+}
+html body.guest .rd-info .rd-amen li {
+  flex: 1 1 180px !important;
+  min-height: 42px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+html body.guest .rd-info .rd-amen .rd-amen-text {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-amen li,
+html[data-theme="dark"] body.guest .rd-info .rd-amen .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-amen-toggle {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-amen li,
+html[data-theme="dark"] body.guest .rd-info .rd-amen .rd-amen-text {
+  color: var(--text, #e7f0f6) !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-amen .ic,
+html[data-theme="dark"] body.guest .rd-info .rd-amen svg {
+  color: var(--primary, #8ccbef) !important;
+}
+
+/* Dark mode: no light/white panel anywhere inside What it offers. */
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen *,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  color: var(--text, #e7f0f6) !important;
+}
+
+/* Dark mode: make What it offers a dark panel, never a white one. */
+html[data-theme="dark"] body.guest .rd-info .rd-offers {
+  padding: 14px !important;
+  border: 1px solid rgba(142, 187, 216, .20) !important;
+  border-radius: 14px !important;
+  background: #0f2435 !important;
+  background-color: #0f2435 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen {
+  background: #0f2435 !important;
+  background-color: #0f2435 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen li {
+  background: #162c46 !important;
+  background-color: #162c46 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3 {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  background: #162c46 !important;
+  background-color: #162c46 !important;
+  background-image: none !important;
+  color: #8ccbef !important;
+  border-color: rgba(142, 187, 216, .22) !important;
+  box-shadow: none !important;
+}
