@@ -5907,3 +5907,39 @@ html body.guest.home-fixed #hero .hero-welcome-desc.hero-welcome-desc {
 html body.guest.home-fixed #hero .hero-welcome-title.hero-welcome-title {
   font-size: clamp(3.2rem, 6.8vw, 5.8rem) !important;
 }
+
+/* ==========================================================================
+   Guest availability dialog: the compact 22px week rows left only a few
+   pixels for content once the shared calendar padding applied, so the date
+   numbers were clipped and the calendar looked empty. Give each cell room
+   for the date and its short status without touching the admin calendar.
+   ========================================================================== */
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid {
+  grid-auto-rows: 34px !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 3px 2px !important;
+  gap: 1px !important;
+  justify-content: center !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day .d {
+  line-height: 1.05 !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
+  line-height: 1 !important;
+}
+/* Short windows cannot fit the two-line cell: keep the date, drop the label. */
+@media (max-height: 560px) {
+  html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid {
+    grid-auto-rows: 28px !important;
+  }
+  html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+  html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
+    display: none !important;
+  }
+}
