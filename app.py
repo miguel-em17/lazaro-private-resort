@@ -164,6 +164,7 @@ RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
 RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
+IDENTITY_BUILD = 'quick-review-v10'
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
@@ -981,7 +982,7 @@ def identity_field_problems(fields, demo=False):
     if schema.get('expiry_required') and not expiry:
         problems.append('an expiration date for ' + id_type)
 
-    number = identity_clean(fields.get('id_number'), 40).upper().replace(' ', '-')
+    number = re.sub(r'[\s.–—/\-]+', '', identity_clean(fields.get('id_number'), 40).upper())
     id_pattern = schema.get('id_number_pattern')
     if id_type == 'Philippine National ID':
         digits = re.sub(r'[-.\s]', '', number)
@@ -991,9 +992,9 @@ def identity_field_problems(fields, demo=False):
         digits = re.sub(r'[-.\s]', '', number)
         if re.fullmatch(r'\d{12}', digits):
             number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    valid_number = bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9][A-Z0-9./-]{3,39}', number) and any(c.isdigit() for c in number))
+    valid_number = bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9]{3,40}', number) and any(c.isdigit() for c in number))
     if not valid_number:
-        problems.append('a readable ID number')
+        problems.append('ID number as printed on your document')
 
     if not demo:
         scan_text = (identity_clean(fields.get('full_name'), 80) + ' ' +
@@ -1109,7 +1110,7 @@ def identity_view_context(next_url, modal=False, auto_open=False, form_selector=
         'v': v, 'id_types': ID_TYPES,
         'poses': [{'key': key, 'label': label} for key, label in VERIFY_POSES],
         'max_attempts': VERIFY_MAX_ATTEMPTS, 'next_url': next_url, 'demo': bool(v['is_demo']),
-        'fields': verification_fields(v), 'idv_modal': bool(modal),
+        'identity_build': IDENTITY_BUILD, 'fields': verification_fields(v), 'idv_modal': bool(modal),
         'idv_auto_open': bool(auto_open), 'idv_form': form_selector,
     }
 
@@ -1276,6 +1277,8 @@ def security_headers(resp):
     )
     if request.is_secure:
         resp.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
+    if request.path == '/verify' or request.path.startswith('/verify/'):
+        resp.headers['X-Identity-Build'] = IDENTITY_BUILD
     if request.endpoint not in ('static',):
         resp.headers.setdefault('Cache-Control', 'no-store')
     return resp
@@ -2509,9 +2512,7 @@ def verify_scan():
         missing.insert(0, 'a supported ID type')
 
     problems = identity_field_problems(checked_fields, demo=bool(v['is_demo']))
-    if fields['id_type'] in ID_TYPES:
-        problems += identity_ocr_problems(
-            ocr_text, fields['id_type'], fields.get('id_number'), fields)
+    # OCR labels are evidence for document review, not mandatory field values.
     # OCR fields are suggestions, not a prerequisite for opening the review form.
     # Require independent document-type evidence and a detected portrait.
     manual_review = bool(missing or problems)
@@ -2521,15 +2522,15 @@ def verify_scan():
     reasons = []
     # Header OCR is advisory; recognizable field labels also support document review.
     label_hits = sum(bool(pattern.search(ocr_text)) for pattern in OCR_LABEL_PATTERNS.values())
-    if not type_evidence and not (id_type in ID_TYPES and label_hits >= 2):
+    if not type_evidence and not (id_type in ID_TYPES and (label_hits >= 2 or (label_hits >= 1 and any(fields.get(k) for k in ('full_name', 'dob', 'id_number'))))):
         reasons.append('recognizable ID text or QR data')
     if descriptor is None:
         reasons.append('a visible portrait on the ID')
-    if re.search(r'\b(?:SPECIMEN|SAMPLE)\b', ocr_text, re.I) or any('genuine ID' in r for r in problems):
+    if not v['is_demo'] and (re.search(r'\bSPECIMEN\b', ocr_text, re.I) or any('genuine ID' in r for r in problems)):
         reasons.append('a genuine ID (sample and specimen images are not accepted)')
     # An OCR date may be wrong: check expiration after the user reviews it.
     # Invalid OCR number guesses must not prefill the correction field.
-    if 'a readable ID number' in problems:
+    if 'ID number as printed on your document' in problems:
         fields['id_number'] = ''
 
     attempts = int(v['scan_attempts'] or 0) + 1
@@ -2587,7 +2588,7 @@ def verify_update_fields():
     if missing or problems:
         issues = list(dict.fromkeys(missing + problems))
         return verify_json_error(
-            'Please complete or correct: ' + ', '.join(issues) + '.',
+            'Enter or correct these details in the form: ' + ', '.join(issues) + '. No rescan is needed.',
             422, stage='scan', missing=issues)
     update_identity_record(
         v['id'], full_name=fields['full_name'], dob=fields['dob'],

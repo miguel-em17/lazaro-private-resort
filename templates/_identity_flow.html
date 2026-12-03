@@ -5,6 +5,7 @@
   <button class="icon-btn idv-close" type="button" id="idvClose" data-close-dialog aria-label="Close">&times;</button>
   <div class="dialog-intro"><p class="eyebrow" id="idvDialogTitle">Quick identity check</p></div>
 {% endif %}
+  <small class="muted">ID reader {{ identity_build }}</small>
   <div id="idvMessage" class="alert hidden" role="status" aria-live="polite"><span class="alert-body"></span></div>
 
   <section class="card idv-card" data-idv-step="upload">
@@ -88,6 +89,7 @@
   </section>
 {% if idv_modal %}</dialog>{% endif %}
 <script>window.LZ_VERIFY = {
+  build: {{ identity_build|tojson }},
   csrf: {{ csrf_token()|tojson }},
   verifyKey: {{ v.verify_key|tojson }},
   stage: {{ v.stage|tojson }},
@@ -116,4 +118,4 @@
 <script src="{{ static_v('vendor/tesseract/tesseract.min.js') }}"></script>
 <script src="{{ static_v('vendor/face-api/face-api.js') }}"></script>
 <script src="{{ static_v('vendor/jsqr/jsQR.js') }}"></script>
-<script src="{{ static_v('identity.js') }}&amp;idv_build=simple-review-v9"></script>
+<script src="{{ static_v('identity.js') }}&amp;idv_build=quick-review-v10"></script>
