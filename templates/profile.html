@@ -64,7 +64,7 @@
   <div class="card-head"><div><h3>Resort photos</h3><p>Rooms, cottages, villas, swimming pool and facilities shown on the guest website and in the homepage Resort gallery.</p></div></div>
   {% if user.role=='Owner' %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('profile') }}" class="filters">{{ csrf_input() }}<input type="hidden" name="action" value="photo_upload">
-    <div class="field wide"><label for="phf">Image (JPG, PNG, WEBP · max 5 MB)</label><input class="input" id="phf" type="file" name="image" accept="image/png,image/jpeg,image/webp" required></div>
+    <div class="field wide"><label for="phf">Images (JPG, PNG, WEBP · max 5 MB each · select one or more)</label><input class="input" id="phf" type="file" name="image" accept="image/png,image/jpeg,image/webp" multiple required></div>
     <div class="field"><label for="phc">Category</label><select class="select" id="phc" name="category">{% for c in photo_categories %}<option>{{ c }}</option>{% endfor %}</select></div>
     <div class="field"><label for="phd">Caption</label><input class="input" id="phd" name="caption" maxlength="120"></div><button class="btn btn-primary">{{ icon('plus','ic-sm') }} Upload</button></form>{% endif %}
   <div class="photo-grid">{% for p in photos %}

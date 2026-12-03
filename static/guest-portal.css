@@ -160,35 +160,26 @@ html body.guest dialog.resort-photos .gallery-head {
 }
 html body.guest dialog.resort-photos .gallery-head h3 { margin: 0 !important; font-size: 1.05rem !important; }
 html body.guest dialog.resort-photos .gallery-track {
-  display: flex !important;
-  overflow-x: auto !important;
-  scroll-snap-type: x mandatory !important;
-  scrollbar-width: none !important;
-}
-html body.guest dialog.resort-photos .gallery-track::-webkit-scrollbar { display: none !important; }
-html body.guest dialog.resort-photos .gallery-track img {
-  flex: 0 0 100% !important;
-  width: 100% !important;
-  height: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 10px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
   max-height: calc(100dvh - 150px) !important;
-  object-fit: contain !important;
-  scroll-snap-align: start !important;
-  border-radius: 12px !important;
+  scrollbar-width: thin !important;
+  padding-right: 2px;
 }
-html body.guest dialog.resort-photos .slider-nav {
-  position: absolute !important;
-  top: 55% !important;
-  transform: translateY(-50%) !important;
-  z-index: 2 !important;
-  background: rgba(0, 0, 0, .45) !important;
-  color: #fff !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  width: 44px !important;
-  height: 44px !important;
+html body.guest dialog.resort-photos .gallery-track::-webkit-scrollbar { width: 8px; }
+html body.guest dialog.resort-photos .gallery-track img {
+  width: 100% !important;
+  height: 120px !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
 }
-html body.guest dialog.resort-photos .slider-nav.prev { left: 26px !important; }
-html body.guest dialog.resort-photos .slider-nav.next { right: 26px !important; }
+/* The gallery shows many thumbnails at once, so the one-at-a-time arrows
+   are no longer needed. */
+html body.guest dialog.resort-photos .slider-nav { display: none !important; }
 
 /* ---- Check Availability modal: larger, no filter, no helper text ---------- */
 html body.guest dialog.availability-modal {

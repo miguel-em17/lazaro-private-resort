@@ -5969,3 +5969,26 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav b {
   font-size: 0.98rem !important;
   line-height: 1.25 !important;
 }
+
+/* Resort photo manager: owners can add several pictures at once, so show
+   them as smaller thumbnails that fit more per row instead of big cards. */
+.ep-profile #photos .photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+  gap: 10px !important;
+}
+.ep-profile #photos .photo {
+  border-radius: 12px !important;
+}
+.ep-profile #photos .photo img {
+  height: 96px !important;
+}
+.ep-profile #photos .photo div {
+  padding: 7px 9px !important;
+}
+.ep-profile #photos .photo .eyebrow {
+  font-size: 0.62rem !important;
+}
+.ep-profile #photos .photo b {
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+}
