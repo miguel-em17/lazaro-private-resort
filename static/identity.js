@@ -1224,7 +1224,7 @@
     }
     // Face models load after text recognition to avoid competing for CPU and memory.
   }
-  console.info('Identity scanner build: staged-ocr-v4');
+  console.info('Identity scanner build: review-first-v8');
   applyTypeSchema();
   var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
   var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }

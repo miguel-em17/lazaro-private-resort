@@ -2509,25 +2509,24 @@ def verify_scan():
     if fields['id_type'] in ID_TYPES:
         problems += identity_ocr_problems(
             ocr_text, fields['id_type'], fields.get('id_number'), fields)
+    # OCR fields are suggestions, not a prerequisite for opening the review form.
+    # Require independent document-type evidence and a detected portrait.
+    manual_review = bool(missing or problems)
+    type_evidence = bool(id_type in ID_TYPES and (
+        ocr_id_type == id_type or qr_id_type == id_type or any(
+            keyword in ocr_text.lower() for keyword in ID_TYPE_KEYWORDS.get(id_type, ()))))
     reasons = []
-    for reason in missing + problems:
-        if reason == 'a readable ID number' and 'ID Number' in missing:
-            continue
-        if reason == 'a readable id number' and 'ID Number' in missing:
-            continue
-        if reason not in reasons:
-            reasons.append(reason)
-
-    # OCR assists data entry; incomplete fields can be corrected on the review form.
-    # Keep document-type evidence, portrait and specimen checks mandatory.
-    manual_review = bool(reasons)
-    type_evidence = (ocr_id_type == id_type or qr_id_type == id_type or any(
-        keyword in ocr_text.lower() for keyword in ID_TYPE_KEYWORDS.get(id_type, ())))
-    if (manual_review and id_type in ID_TYPES and descriptor is not None and type_evidence
-            and (fields.get('full_name') or fields.get('dob'))
-            and not any('genuine ID' in reason or 'unexpired ID' in reason for reason in reasons)
-            and not re.search(r'\b(?:SPECIMEN|SAMPLE)\b', ocr_text, re.I)):
-        reasons = []
+    if not type_evidence:
+        reasons.append('recognizable text or QR data matching a supported ID type')
+    if descriptor is None:
+        reasons.append('a visible portrait on the ID')
+    if re.search(r'\b(?:SPECIMEN|SAMPLE)\b', ocr_text, re.I) or any('genuine ID' in r for r in problems):
+        reasons.append('a genuine ID (sample and specimen images are not accepted)')
+    if 'an unexpired ID' in problems:
+        reasons.append('an unexpired ID')
+    # Invalid OCR number guesses must not prefill the correction field.
+    if 'a readable ID number' in problems:
+        fields['id_number'] = ''
 
     attempts = int(v['scan_attempts'] or 0) + 1
     if reasons:
@@ -2538,7 +2537,7 @@ def verify_scan():
             failure_reason='Unacceptable ID: ' + ', '.join(reasons))
         return verify_json_error(
             'The ID check could not continue. Check the document type, visible portrait, and listed details.',
-            422, stage='upload', missing=reasons, problems=problems,
+            422, stage='upload', missing=reasons, problems=reasons,
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
     # Only extracted fields and descriptors are kept; the OCR text is checked
