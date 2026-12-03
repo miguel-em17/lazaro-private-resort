@@ -484,11 +484,14 @@ input.dp-native { position: absolute; inset: 0; width: 100%; height: 100%; opaci
   -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); box-shadow: var(--shadow-lg), 0 0 40px -14px var(--hud-glow); animation: lz-pop .22s var(--ease); }
 .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .dp-head b { font-family: var(--font-display); font-size: 1rem; }
-.dp-nav { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; transition: all .2s; }
+.dp-nav { width: 36px; height: 36px; padding: 0; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; transition: all .2s; }
 .dp-nav:hover { border-color: var(--mint); color: var(--mint); box-shadow: 0 0 14px -4px var(--hud-glow); }
-.dp-dow, .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.dp-dow, .dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .dp-dow span { font-size: .68rem; letter-spacing: .08em; color: var(--muted); font-weight: 700; padding: 4px 0; }
-.dp-day { aspect-ratio: 1; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; transition: transform .15s, background .2s, border-color .2s; }
+/* Day cells must ignore the global button padding, otherwise their intrinsic
+   width forces the 7 grid tracks past the popup and the dates no longer line
+   up with the weekday labels (last column gets clipped). */
+.dp-day { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; transition: transform .15s, background .2s, border-color .2s; }
 .dp-day:hover:not(:disabled) { background: rgba(220, 190, 107, .14); border-color: var(--hud-dim); transform: scale(1.08); }
 .dp-day.out { opacity: .35; } .dp-day:disabled { opacity: .22; cursor: not-allowed; }
 .dp-day.today { border-color: var(--mint); color: var(--mint); font-weight: 700; }

@@ -3851,6 +3851,12 @@ html body.neu-auth :is(button, .btn, .icon-btn, .cal-btn, .chip-btn, .nav-item, 
   gap: var(--space-2) !important;
   line-height: var(--leading-ui) !important;
 }
+/* Calendar internals keep their own compact padding; the generic button
+   padding above would widen the 7 day tracks past the weekday header. */
+html body .dp-day:not(#lz-spacing-skip):not(#lz-spacing-skip),
+html body .dp-nav:not(#lz-spacing-skip):not(#lz-spacing-skip) {
+  padding: 0 !important;
+}
 /* Search fields keep a gutter so the magnifier on the right never sits on text.
    The doubled :not() gives this enough weight to beat the spacing reset above. */
 html body.guest .search-box .input:not(#lz-spacing-skip):not(#lz-spacing-skip),

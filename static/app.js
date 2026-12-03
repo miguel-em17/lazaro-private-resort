@@ -141,8 +141,17 @@
       else if (a) { if (a.getAttribute('data-act') === 'clear') pick(''); else { var t = iso(new Date()); if ((!input.min || t >= input.min) && (!input.max || t <= input.max)) pick(t); } }
     });
     draw(); document.body.appendChild(pop);
-    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight, left = Math.min(Math.max(8, r.left + window.scrollX), window.scrollX + document.documentElement.clientWidth - w - 8);
-    var top = r.bottom + window.scrollY + 8; if (r.bottom + hgt + 12 > window.innerHeight && r.top > hgt + 12) top = r.top + window.scrollY - hgt - 8;
+    // Owner/Staff fields sit inside bordered filter boxes: the calendar should
+    // grow straight out of that border instead of floating 8px below it.
+    var gap = document.body.classList.contains('admin') ? 0 : 8;
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
+    var vw = document.documentElement.clientWidth, minLeft = window.scrollX + 8;
+    var left = r.left + window.scrollX;
+    // Right-hand fields cannot fit a 316px calendar to their right, so line its
+    // right border up with theirs instead of pushing it far left.
+    if (left + w > window.scrollX + vw - 8) left = r.right + window.scrollX - w;
+    left = Math.min(Math.max(minLeft, left), window.scrollX + vw - w - 8);
+    var top = r.bottom + window.scrollY + gap; if (r.bottom + hgt + gap + 4 > window.innerHeight && r.top > hgt + 12) top = r.top + window.scrollY - hgt - gap;
     pop.style.left = left + 'px'; pop.style.top = top + 'px';
   }
   function enhanceDate(input) {
