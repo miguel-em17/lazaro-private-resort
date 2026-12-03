@@ -10,7 +10,7 @@
   <section class="card idv-card" data-idv-step="upload">
     {% if not idv_modal %}<p class="eyebrow">Quick identity check</p>{% endif %}
     <div class="idv-upload-row">
-      <div class="field"><label for="idType">ID type *</label>
+      <div class="field"><label for="idType">ID type (auto-detected when readable)</label>
         <select class="select idv-select" id="idType" required>{% for t in id_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
       <div class="field"><label for="idFile">Upload ID</label>
         <input class="input" id="idFile" type="file" accept="image/png,image/jpeg,image/webp" required></div>
@@ -23,14 +23,15 @@
 
   <section class="card idv-card" data-idv-step="scan" hidden>
     <p class="eyebrow">Identity check</p><h3>Reading your ID</h3>
+    <p class="idv-detected" id="detectedIdType" hidden></p>
     <p class="muted" id="scanStatus">Loading the local OCR engine…</p>
     <div class="idv-progress"><i id="scanBar"></i></div>
     <div class="idv-readout" id="scanReadout">
-      <div class="field"><label for="scanName">Full Name</label><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name" readonly></div>
-      <div class="field"><label for="scanDob">Date of Birth</label><input class="input" id="scanDob" type="date" placeholder="Date of birth" readonly></div>
-      <div class="field full"><label for="scanAddress">Address</label><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address" readonly></div>
-      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="ID number" readonly></div>
-      <div class="field"><label for="scanExpiry">Expiration <small class="muted">(optional)</small></label><input class="input" id="scanExpiry" type="text" placeholder="N/A" value="N/A" readonly></div>
+      <div class="field"><label for="scanName">Full Name</label><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div>
+      <div class="field"><label for="scanDob">Date of Birth</label><input class="input" id="scanDob" type="date" placeholder="Date of birth"></div>
+      <div class="field full" id="scanAddressField"><label for="scanAddress">Address</label><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address" maxlength="180"><div class="hint idv-passport-address-hint" id="passportAddressHint" hidden>Passport does not include address — please enter your current address.</div></div>
+      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="ID number" maxlength="40"></div>
+      <div class="field"><label for="scanExpiry">Expiration <small class="muted">(optional)</small></label><input class="input" id="scanExpiry" type="date"></div>
     </div>
     <div class="row end wrap mt-2 idv-actions">
       <button class="btn btn-ghost" type="button" id="scanRetryBtn">Scan a different photo</button>
@@ -55,14 +56,14 @@
 
   <section class="card idv-card" data-idv-step="personal" hidden>
     <p class="eyebrow">Identity check</p><h3>Review your personal information</h3>
-    <p class="muted">Read from your ID and locked against manual changes. If a field is wrong, go back and scan a clearer photo.</p>
+    <p class="muted">Review and correct any extracted details before completing verification.</p>
     <form id="personalForm" novalidate>
       <div class="form-grid">
-        <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}" readonly></div>
-        <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}" readonly><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
-        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}" readonly></div>
-        <div class="field full"><label for="pfAddress">Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}" readonly></div>
-        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}" readonly></div>
+        <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}"></div>
+        <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}"><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
+        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}"></div>
+        <div class="field full"><label for="pfAddress">Current Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}"></div>
+        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}"></div>
       </div>
       <label class="check idv-consent"><input type="checkbox" id="pfConsent" name="consent" value="1" required>
         I consent to local OCR and face-similarity processing, and understand that this check does not prove ID authenticity.</label>
@@ -105,6 +106,7 @@
   },
   urls: {
     scan: {{ url_for('verify_scan')|tojson }},
+    updateFields: {{ url_for('verify_update_fields')|tojson }},
     register: {{ url_for('verify_register')|tojson }},
     match: {{ url_for('verify_match')|tojson }},
     finalize: {{ url_for('verify_finalize')|tojson }},
@@ -113,4 +115,5 @@
 };</script>
 <script src="{{ static_v('vendor/tesseract/tesseract.min.js') }}"></script>
 <script src="{{ static_v('vendor/face-api/face-api.js') }}"></script>
+<script src="{{ static_v('vendor/jsqr/jsQR.js') }}"></script>
 <script src="{{ static_v('identity.js') }}"></script>

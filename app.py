@@ -165,36 +165,41 @@ ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
 ID_TYPE_KEYWORDS = {
-    'Philippine National ID': ('philippine national id', 'philippine nationa', 'philsys', 'national id', 'ephilid', 'e-philid'),
+    'Philippine National ID': ('philippine national id', 'philippine nationa',
+                               'philippine identification', 'philsys', 'national id',
+                               'ephilid', 'e-philid', 'pambansang pagkakakilanlan',
+                               'pambansang pagkakakilanlan', 'pcn'),
     "Driver's License": ("driver's license", 'drivers license', 'driver license',
-                         'drivers licence', 'driving licence'),
+                         'drivers licence', 'driving licence', 'land transportation office',
+                         'lto'),
     'Passport': ('passport',),
-    'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id'),
+    'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id', 'crn'),
 }
 ID_TYPE_SCHEMAS = {
     'Philippine National ID': {
         'expiry_required': False, 'address_required': True,
-        'id_number_pattern': r'(?:\d{4}[-\s]?){3}\d{4}|PHL-?\d{4}-?\d{4}-?\d{4}',
-        'id_number_label': '16-digit PhilSys Card Number (XXXX-XXXX-XXXX-XXXX)',
+        'id_number_pattern': r'(?:\d{4}-){3}\d{4}|[A-Z0-9]{6}',
+        'id_number_label': '16-digit PhilSys Card Number or 6-character Digital ID',
         'keywords': ('republika ng pilipinas', 'republic of the philippines',
                      'pambansang pagkakakilanlan', 'philippine national id',
-                     'apelyido', 'mga pangalan', 'tirahan', 'philsys'),
+                     'philippine identification', 'apelyido', 'mga pangalan',
+                     'tirahan', 'philsys', 'pcn'),
     },
     'UMID': {
         'expiry_required': False, 'address_required': True,
-        'id_number_pattern': r'\d{4}[-\s]?\d{7}[-\s]?\d',
+        'id_number_pattern': r'\d{4}-\d{7}-\d',
         'id_number_label': '12-digit CRN (XXXX-XXXXXXX-X)',
         'keywords': ('umid', 'unified multi-purpose id', 'unified multipurpose id', 'umid no'),
     },
     "Driver's License": {
         'expiry_required': True, 'address_required': True,
-        'id_number_pattern': r'[A-Z]\d{2}-?\d{2}-?\d{6}',
+        'id_number_pattern': r'[A-Z]\d{2}-\d{2}-\d{6}',
         'id_number_label': 'License No. (X00-00-000000)',
         'keywords': ("driver's license", 'drivers license', 'driver license', 'drivers licence', 'driving licence'),
     },
     'Passport': {
         'expiry_required': True, 'address_required': False,
-        'id_number_pattern': r'[A-Z0-9]{5,20}',
+        'id_number_pattern': r'[A-Z0-9]{9}',
         'id_number_label': 'Passport No.',
         'keywords': ('passport',),
     },
@@ -205,10 +210,11 @@ OCR_FIELD_LABELS = {
                   'last name', 'first name', 'given names', 'pangalan'),
     'dob': ('date of birth', 'birth date', 'd.o.b', 'dob',
             'petsa ng kapanganakan', 'kapanganakan'),
-    'address': ('address', 'tirahan'),
+    'address': ('address', 'adoress', 'tirahan'),
     'id_number': ('id no', 'id number', 'id #', 'license no', 'license #',
                   'dl no', 'passport no', 'passport #', 'umid no', 'crn',
-                  'digital id number'),
+                  'digital id number', 'philsys card number', 'philsys card no',
+                  'card number', 'card no', 'pcn', 'psn'),
 }
 IDENTITY_MONTHS = {
     'january': 1, 'jan': 1, 'february': 2, 'feb': 2, 'march': 3, 'mar': 3,
@@ -225,10 +231,12 @@ OCR_LABEL_PATTERNS = {
     'dob': re.compile(
         r'\b(?:date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
         r'petsa\s*ng\s*kapanganakan|kapanganakan)\b', re.I),
-    'address': re.compile(r'\b(?:address|tirahan)\b', re.I),
+    'address': re.compile(r'\b(?:address|adoress|tirahan)\b', re.I),
     'id_number': re.compile(
-        r'\b(?:digital\s*id\s*number|id\s*(?:no\.?|number|#)|license\s*(?:no\.?|number|#)|'
-        r'dl\s*(?:no\.?|number)|passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|crn)\b', re.I),
+        r'\b(?:digital\s*id\s*number|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|'
+        r'card\s*(?:no\.?|number|#)|pcn|psn|id\s*(?:no\.?|number|#)|'
+        r'license\s*(?:no\.?|number|#)|dl\s*(?:no\.?|number)|'
+        r'passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|crn)\b', re.I),
     'expiry': re.compile(
         r'\b(?:date\s*of\s*expiry|expiry|expiration|valid\s*until|expires|hanggang)\b', re.I),
 }
@@ -447,14 +455,93 @@ def parse_identity_date(value):
         return ''
 
 
+def detect_identity_type(text):
+    """Classify a Philippine ID from its printed header, MRZ, or QR field names."""
+    raw = str(text or '')
+    s = re.sub(r'\s+', ' ', raw).upper()
+    if re.search(r"\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICENSE|DRIVERS LICENSE|LTO)\b", s):
+        return "Driver's License"
+    if re.search(r'\b(?:UNIFIED MULTI[- ]?PURPOSE ID|UMID|CRN)\b', s):
+        return 'UMID'
+    national_markers = (
+        'PHILIPPINE IDENTIFICATION', 'PHILIPPINE NATIONAL ID', 'PHILSYS',
+        'PAMBANSANG PAGKAKAKILANLAN', 'PCN', 'EPHILID', 'E-PHILID',
+        'PHILIPPINE NATIONA',
+    )
+    philsys_structure = ('DIGITAL ID NUMBER' in s and any(
+        marker in s for marker in ('APELYIDO', 'TIRAHAN', 'MGA PANGALAN')))
+    if any(marker in s for marker in national_markers) or philsys_structure:
+        return 'Philippine National ID'
+    mrz_lines = [re.sub(r'\s+', '', line).upper() for line in raw.splitlines()]
+    has_td3_mrz = any(
+        re.match(r'^(?:P<PHL|PPPHL)[A-Z0-9<]{35,}', line) and
+        index + 1 < len(mrz_lines) and
+        re.match(r'^[A-Z0-9<]{40,}', mrz_lines[index + 1])
+        for index, line in enumerate(mrz_lines))
+    if has_td3_mrz or re.search(r'\b(?:PASAPORTE|PASSPORT)\b', s):
+        return 'Passport'
+    if 'REPUBLIKA NG PILIPINAS' in s:
+        return 'Passport'
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError):
+        payload = None
+    if isinstance(payload, dict):
+        keys = {re.sub(r'[^a-z]', '', str(key).lower()) for key in payload}
+        if 'pcn' in keys or {'firstname', 'lastname', 'birthdate'} <= keys:
+            return 'Philippine National ID'
+    return ''
+
+
+def parse_mrz_date(raw, expiry=False):
+    """Resolve a YYMMDD MRZ date against today, including century rollover."""
+    value = re.sub(r'\D', '', str(raw or ''))
+    if len(value) != 6:
+        return ''
+    yy, month, day = int(value[:2]), int(value[2:4]), int(value[4:6])
+    year = (today().year // 100) * 100 + yy
+    try:
+        parsed = date(year, month, day)
+    except ValueError:
+        return ''
+    if not expiry and parsed >= today():
+        year -= 100
+    try:
+        return date(year, month, day).isoformat()
+    except ValueError:
+        return ''
+
+
 OCR_UI_NOISE = re.compile(
-    r'^(?:[\[\]()={}<>|\\/_:;,.+\-\s\d]+|enlarge\s*qr|show\s*back(?:\s*id)?|'
+    r'^(?:[\[\]()={}<>|\\/_:;,.+\-\s]+|enlarge\s*qr|show\s*back(?:\s*id)?|'
     r'back\s*id|close(?:\s*x)?|view|scan|qr|fi|lp|hx)$', re.I)
 
 
-def parse_identity_ocr(text):
+def parse_identity_ocr(text, id_type='', qr_text=''):
     """Conservatively extract labeled ID fields; never invent missing values."""
-    lines = [identity_clean(line, 240) for line in str(text or '').splitlines()]
+    raw_text = str(text or '')
+    qr_fields = {}
+    try:
+        qr_payload = json.loads(str(qr_text or ''))
+    except (TypeError, ValueError):
+        qr_payload = None
+    if isinstance(qr_payload, dict):
+        aliases = {
+            'surname': ('surname', 'lastname', 'last_name', 'family_name'),
+            'given_name': ('givenname', 'given_name', 'firstname', 'first_name', 'given_names'),
+            'middle_name': ('middlename', 'middle_name', 'middle_names'),
+            'dob': ('dob', 'birthdate', 'birth_date', 'dateofbirth', 'date_of_birth'),
+            'address': ('address', 'residentialaddress', 'residential_address'),
+            'id_number': ('pcn', 'idnumber', 'id_number', 'digitalidnumber', 'digital_id_number'),
+        }
+        payload_keys = {str(key).lower(): value for key, value in qr_payload.items()}
+        for field, names in aliases.items():
+            for alias in names:
+                if alias in payload_keys and isinstance(payload_keys[alias], (str, int)):
+                    qr_fields[field] = identity_clean(payload_keys[alias], 180)
+                    break
+
+    lines = [identity_clean(line, 240) for line in raw_text.splitlines()]
     lines = [line for line in lines if line and not OCR_UI_NOISE.fullmatch(line)]
     mrz = None
     mrz_name = None
@@ -473,9 +560,11 @@ def parse_identity_ocr(text):
         value = re.sub(r'\b(?:full\s*name|name\s*of\s*holder|given\s*names?|mga\s*pangalan|'
                        r'first\s*name|gitnang\s*apelyido|middle\s*name|last\s*name|surname|apelyido|pangalan|'
                        r'date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
-                       r'petsa\s*ng\s*kapanganakan|kapanganakan|address|tirahan|'
-                       r'digital\s*id\s*number|id\s*(?:no\.?|number|#)|license\s*(?:no\.?|number|#)|'
-                       r'dl\s*(?:no\.?|number)|passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|'
+                       r'petsa\s*ng\s*kapanganakan|kapanganakan|address|adoress|tirahan|'
+                       r'digital\s*id\s*number|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|'
+                       r'card\s*(?:no\.?|number|#)|pcn|psn|id\s*(?:no\.?|number|#)|'
+                       r'license\s*(?:no\.?|number|#)|dl\s*(?:no\.?|number)|'
+                       r'passport\s*(?:no\.?|number|#)|umid\s*(?:no\.?|number)|'
                        r'crn|date\s*of\s*expiry|'
                        r'expiry|expiration|valid\s*until|expires|hanggang)\b', ' ', value, flags=re.I)
         return re.sub(r'^[\s:/;,.\-]+|[\s:/;,.\-]+$', '', re.sub(r'\s+', ' ', value)).strip()
@@ -500,10 +589,34 @@ def parse_identity_ocr(text):
         return ''
 
     def valid_name(value):
-        value = re.sub(r'^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ .,\-]+$', '', value).strip()
-        return value if len(value) >= 2 and re.fullmatch(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,'\-]*", value) else ''
+        value = re.sub(
+            r'\b(?:republic|philippines|pilipinas|national|identity|identification|'
+            r'pambansang|pagkakakilanlan|full\s*name|given\s*names?|first\s*name|'
+            r'middle\s*name|last\s*name|surname|apelyido|pangalan|address|tirahan|'
+            r'date\s*of\s*birth|kapanganakan|id\s*(?:no\.?|number))\b',
+            ' ', value, flags=re.I)
+        value = re.sub(r'\s+', ' ', value).strip().upper()
+        value = re.sub(r'^[^A-ZÑ]+|[^A-ZÑ .,\-]+$', '', value)
+        words = value.split()
+        return (value if 1 <= len(words) <= 6 and
+                re.fullmatch(r"[A-ZÑ][A-ZÑ .,'\-]*", value) else '')
 
-    name = valid_name(following('full_name', valid_name))
+    qr_id_type = detect_identity_type(qr_text)
+    ocr_id_type = detect_identity_type(raw_text)
+    selected_id_type = (qr_id_type if qr_id_type == 'Philippine National ID' else
+                        ocr_id_type or qr_id_type or identity_clean(id_type, 40))
+    qr_name = ''
+    if qr_fields.get('given_name') and qr_fields.get('surname'):
+        qr_name = valid_name(' '.join(filter(None, (
+            qr_fields.get('given_name'), qr_fields.get('middle_name'),
+            qr_fields.get('surname')))))
+    name = qr_name if selected_id_type == 'Philippine National ID' else ''
+    if selected_id_type == 'Passport' and mrz_name:
+        surname = re.sub(r'<+', ' ', mrz_name.group(1)).strip()
+        given_names = re.sub(r'<+', ' ', mrz_name.group(2)).strip()
+        name = valid_name(given_names + ' ' + surname)
+    if not name:
+        name = valid_name(following('full_name', valid_name))
     if not name:
         # Split-name layouts often label each component separately; read each
         # label's immediate value and keep the standard given-middle-family order.
@@ -532,63 +645,152 @@ def parse_identity_ocr(text):
             if component_value:
                 parts.append(component_value)
         name = ' '.join(parts)
+    if not name and selected_id_type == "Driver's License":
+        for line in lines:
+            match = re.fullmatch(r'\s*([A-Z][A-Z .\'-]+),\s*([A-Z][A-Z .\'-]+)\s*', line, re.I)
+            if match:
+                name = valid_name(match.group(2) + ' ' + match.group(1))
+                if name:
+                    break
     if not name and mrz_name:
         surname = re.sub(r'<+', ' ', mrz_name.group(1)).strip()
         given_names = re.sub(r'<+', ' ', mrz_name.group(2)).strip()
         name = valid_name(given_names + ' ' + surname)
+    if not name and qr_fields.get('given_name') and qr_fields.get('surname'):
+        name = valid_name(' '.join(filter(None, (
+            qr_fields.get('given_name'), qr_fields.get('middle_name'),
+            qr_fields.get('surname')))))
 
-    dob_raw = following('dob', lambda value: bool(parse_identity_date(value)), 5)
+    dob_raw = ''
+    if selected_id_type == 'Passport' and mrz:
+        dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
+    if not dob_raw:
+        dob_raw = following('dob', lambda value: bool(parse_identity_date(value)), 5)
+    if selected_id_type == 'Philippine National ID' and qr_fields.get('dob'):
+        dob_raw = qr_fields['dob']
+    elif not dob_raw:
+        dob_raw = qr_fields.get('dob', '')
     if dob_raw:
         dob_match = re.search(
             r'\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|'
             r'[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+,?\s+\d{4})\b', dob_raw)
         dob_raw = dob_match.group(0) if dob_match else dob_raw
     if not dob_raw and mrz:
-        yy, month, day = int(mrz.group(2)[:2]), int(mrz.group(2)[2:4]), int(mrz.group(2)[4:6])
-        year = (today().year // 100) * 100 + yy
-        if year > today().year:
-            year -= 100
-        dob_raw = f'{year:04d}-{month:02d}-{day:02d}'
+        dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
 
     address = ''
+    address_hints = re.compile(
+        r'\b(?:street|st\.?|road|rd\.?|highway|hwy\.?|barangay|brgy\.?|purok|sitio|'
+        r'zone|village|subdivision|subd\.?|city|municipality|province|philippines|'
+        r'batangas|lipa|calabarzon|block|blk\.?|lot|unit|phase|poblacion)\b', re.I)
+
+    def address_fragment(value):
+        value = identity_clean(value, 180)
+        value = re.sub(
+            r'\b(?:\d{4}(?:[-.\s]?\d{4}){3}|[A-Z]{1,3}\d{4,})\b',
+            ' ', value, flags=re.I)
+        value = re.sub(r'\s+', ' ', value).strip(' ,;:/-')
+        if (len(value) < 3 or not re.search(r'[A-Za-z]', value) or
+                OCR_UI_NOISE.fullmatch(value) or parse_identity_date(value) or
+                OCR_NAME_COMPONENTS.search(value) or
+                any(other.search(value) for name, other in OCR_LABEL_PATTERNS.items()
+                    if name != 'address')):
+            return ''
+        if re.fullmatch(r'[A-Z0-9-]{5,}', value, re.I) and (
+                re.search(r'\d', value) or len(value) < 8):
+            return ''
+        return value
+
+    def looks_like_address(value):
+        return bool(address_hints.search(value) or
+                    (re.search(r'\d', value) and re.search(r'[A-Za-z]', value)) or
+                    (',' in value and len(value.split()) >= 2))
+
+    if selected_id_type == 'Philippine National ID':
+        address = address_fragment(qr_fields.get('address', ''))
     for index, line in enumerate(lines):
+        if address:
+            break
         pattern = OCR_LABEL_PATTERNS['address']
         if not pattern.search(line):
             continue
         fragments = []
-        inline = value_after_label(line, pattern)
-        if inline and len(inline) >= 3 and re.search(r'[A-Za-z]', inline):
+        inline = address_fragment(value_after_label(line, pattern))
+        if inline and looks_like_address(inline):
             fragments.append(inline)
-        for candidate in lines[index + 1:index + 5]:
-            if any(other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
-                   if name != 'address'):
-                break
+        interleaved = False
+        for candidate in lines[index + 1:index + 9]:
             if OCR_UI_NOISE.fullmatch(candidate) or parse_identity_date(candidate):
                 continue
-            if len(candidate) >= 3 and re.search(r'[A-Za-z]', candidate):
-                fragments.append(candidate)
+            if pattern.search(candidate):
+                if fragments:
+                    break
+                continue
+            other_label = (OCR_NAME_COMPONENTS.search(candidate) or
+                           any(other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
+                               if name != 'address'))
+            if other_label:
+                if fragments:
+                    break
+                interleaved = True
+                continue
+            fragment = address_fragment(candidate)
+            if fragment and (not interleaved or looks_like_address(fragment)):
+                fragments.append(fragment)
+            elif fragments:
+                break
         if fragments:
             address = ', '.join(fragments)
             break
 
-    id_number = following(
-        'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
+    if not address and selected_id_type != 'Passport':
+        address = address_fragment(qr_fields.get('address', ''))
+
+    id_number = ''
+    if selected_id_type == 'Passport' and mrz:
+        id_number = mrz.group(1).replace('<', '')
+    if not id_number and selected_id_type == "Driver's License":
+        license_match = re.search(r'\b([A-Z]\d{2}-\d{2}-\d{6})\b', raw_text, re.I)
+        if license_match:
+            id_number = license_match.group(1)
+    if not id_number and selected_id_type == 'UMID':
+        crn_match = re.search(r'\b(\d{4})[-\s]?(\d{7})[-\s]?(\d)\b', raw_text)
+        if crn_match:
+            id_number = '-'.join(crn_match.groups())
+    if not id_number and selected_id_type == 'Philippine National ID':
+        qr_number = qr_fields.get('id_number', '').upper()
+        qr_digits = re.sub(r'\D', '', qr_number)
+        pcn_match = re.search(r'\b((?:\d{4}[-.\s]?){3}\d{4})\b', raw_text)
+        if len(qr_digits) == 16:
+            id_number = '-'.join(qr_digits[i:i + 4] for i in range(0, 16, 4))
+        elif pcn_match:
+            id_number = '-'.join(re.findall(r'\d{4}', pcn_match.group(1)))
+        else:
+            digital_number = following(
+                'id_number', lambda value: bool(re.fullmatch(r'[A-Z0-9]{6}', value.upper())), 4)
+            id_number = digital_number or qr_number
+    if not id_number:
+        id_number = following(
+            'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
+    if not id_number and qr_fields.get('id_number'):
+        id_number = qr_fields['id_number']
     if not id_number and mrz:
         id_number = mrz.group(1).replace('<', '')
-    national_number = re.search(r'\b(?:\d{4}[-\s]?){3}\d{4}\b', str(text or ''))
-    if national_number:
-        id_number = national_number.group(0)
     id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
     expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
     if not expiry_raw and mrz:
-        yy, month, day = int(mrz.group(4)[:2]), int(mrz.group(4)[2:4]), int(mrz.group(4)[4:6])
-        year = (today().year // 100) * 100 + yy
-        if year < today().year:
-            year += 100
-        expiry_raw = f'{year:04d}-{month:02d}-{day:02d}'
+        expiry_raw = parse_mrz_date(mrz.group(4), expiry=True)
+    if selected_id_type == 'Philippine National ID':
+        digits = re.sub(r'\D', '', id_number)
+        if len(digits) == 16:
+            id_number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
+    elif selected_id_type == 'UMID':
+        digits = re.sub(r'\D', '', id_number)
+        if len(digits) == 12:
+            id_number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
 
     return {
-        'full_name': name[:80],
+        'full_name': name.upper()[:80],
         'dob': parse_identity_date(dob_raw),
         'address': address[:180],
         'id_number': id_number[:40],
@@ -605,23 +807,33 @@ def age_from_dob(dob):
         return 0
 
 
-def identity_ocr_problems(text, id_type):
+def identity_ocr_problems(text, id_type, id_number='', qr_fields=None):
     """Reject text that does not read like the selected kind of ID."""
     raw = str(text or '')[:4000]
     s = identity_clean(raw, 4000).lower()
+    qr_fields = qr_fields or {}
+    has_philsys_qr_data = id_type == 'Philippine National ID' and all(
+        qr_fields.get(key) for key in ('full_name', 'dob', 'id_number'))
     problems = []
-    if len(s) < 30:
+    if len(s) < 30 and not has_philsys_qr_data:
         problems.append('enough readable ID text')
         return problems
     keywords = ID_TYPE_KEYWORDS.get(id_type, ())
-    if not any(k in s for k in keywords):
-        problems.append(f'text matching the selected {id_type}')
     required_labels = ('full_name', 'dob', 'id_number')
     if id_type != 'Passport':
         required_labels += ('address',)
     has_mrz = id_type == 'Passport' and bool(
-        re.search(r'(?m)^\s*P<[A-Z0-9<]{3}', raw, re.I))
+        re.search(r'(?m)^\s*(?:P<[A-Z0-9<]{3}|PPPHL)', raw, re.I))
+    if not any(k in s for k in keywords) and not has_philsys_qr_data and not has_mrz:
+        problems.append(f'text matching the selected {id_type}')
     for label in required_labels:
+        field_key = 'full_name' if label == 'full_name' else label
+        if has_philsys_qr_data and qr_fields.get(field_key):
+            continue
+        if (label == 'id_number' and id_type == 'Philippine National ID' and
+                re.fullmatch(ID_TYPE_SCHEMAS[id_type]['id_number_pattern'],
+                             identity_clean(id_number, 40).upper().replace(' ', '-'))):
+            continue
         if has_mrz and label in ('full_name', 'dob', 'id_number'):
             continue
         if not any(term in s for term in OCR_FIELD_LABELS[label]):
@@ -632,9 +844,9 @@ def identity_ocr_problems(text, id_type):
 def identity_field_problems(fields, demo=False):
     """Plausibility checks applied to both scan and final verification."""
     problems = []
-    name = identity_clean(fields.get('full_name'), 80)
+    name = identity_clean(fields.get('full_name'), 80).upper()
     if (len(name) < 4 or len(name.split()) < 2 or
-            not re.fullmatch(r"[A-Za-zÀ-ÿ .,'\-]+", name)):
+            not re.fullmatch(r"[A-ZÑ .,'\-]+", name)):
         problems.append('a readable first and last name')
 
     raw_dob = identity_clean(fields.get('dob'), 30)
@@ -661,19 +873,21 @@ def identity_field_problems(fields, demo=False):
 
     number = identity_clean(fields.get('id_number'), 40).upper().replace(' ', '-')
     id_pattern = schema.get('id_number_pattern')
-    if id_pattern:
-        if not re.fullmatch(id_pattern, number):
-            digits = re.sub(r'\D', '', number)
-            # Per-type pattern preferred; fall back to general readable ID; digital 6-char ID not blocking if readable.
-            if not ((id_type == 'UMID' and re.fullmatch(r'\d{12}', digits)) or
-                    re.fullmatch(id_pattern, digits) or
-                    re.fullmatch(r'[A-Z0-9-]{5,32}', number)):
-                problems.append('a readable ID number')
-    elif not re.fullmatch(r'[A-Z0-9-]{5,32}', number) or len(set(number)) < 4:
+    if id_type == 'Philippine National ID':
+        digits = re.sub(r'\D', '', number)
+        if len(digits) == 16:
+            number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
+    elif id_type == 'UMID':
+        digits = re.sub(r'\D', '', number)
+        if len(digits) == 12:
+            number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    valid_number = bool(id_pattern and re.fullmatch(id_pattern, number))
+    if not valid_number:
         problems.append('a readable ID number')
 
     if not demo:
-        scan_text = (name + ' ' + identity_clean(fields.get('ocr_text'), 4000)).upper()
+        scan_text = (identity_clean(fields.get('full_name'), 80) + ' ' +
+                     identity_clean(fields.get('ocr_text'), 4000)).upper()
         if re.search(r'\bSPECIMEN\b', scan_text) or re.search(r'\bSAMPLE\b', name.upper()):
             problems.append('a genuine ID (sample and specimen images are not accepted)')
     return problems
@@ -942,7 +1156,7 @@ def security_headers(resp):
     resp.headers.setdefault(
         'Content-Security-Policy',
         "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
-        "form-action 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+        "form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' data: https://fonts.gstatic.com; "
         "img-src 'self' data: blob:; connect-src 'self' data: blob:; "
@@ -1931,11 +2145,22 @@ def verify_scan():
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
 
     ocr_text = str(data.get('ocr_text') or '')[:4000].replace('\x00', '')
-    fields = parse_identity_ocr(ocr_text)
-    fields = {
-        'id_type': identity_clean(data.get('id_type'), 40),
-        **fields,
-    }
+    qr_text = str(data.get('qr_text') or '')[:4000].replace('\x00', '')
+    submitted_type = identity_clean(data.get('id_type'), 40)
+    qr_id_type = detect_identity_type(qr_text)
+    ocr_id_type = detect_identity_type(ocr_text)
+    id_type = (qr_id_type if qr_id_type == 'Philippine National ID' else
+               ocr_id_type or qr_id_type or submitted_type)
+    fields = parse_identity_ocr(ocr_text, id_type, qr_text)
+    fields['id_type'] = id_type
+    if id_type == 'Philippine National ID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 16:
+            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
+    if id_type == 'UMID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 12:
+            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     checked_fields = dict(fields, ocr_text=ocr_text)
     descriptor = parse_descriptor(data.get('id_descriptor'))
     labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
@@ -1951,7 +2176,8 @@ def verify_scan():
 
     problems = identity_field_problems(checked_fields, demo=bool(v['is_demo']))
     if fields['id_type'] in ID_TYPES:
-        problems += identity_ocr_problems(ocr_text, fields['id_type'])
+        problems += identity_ocr_problems(
+            ocr_text, fields['id_type'], fields.get('id_number'), fields)
     reasons = []
     for reason in missing + problems:
         if reason not in reasons:
@@ -1962,10 +2188,11 @@ def verify_scan():
         failed = attempts >= VERIFY_MAX_ATTEMPTS
         update_identity_record(
             v['id'], scan_attempts=attempts, status='Failed' if failed else v['status'],
+            id_type=fields['id_type'],
             failure_reason='Unacceptable ID: ' + ', '.join(reasons))
         return verify_json_error(
-            'The uploaded image was not accepted as a valid ID. Please use the '
-            'selected ID type and make sure every field is readable.',
+            'The uploaded image was not accepted as a valid ID. Please use a supported '
+            'ID and make sure every required field is readable.',
             422, stage='upload', missing=reasons, problems=problems,
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
@@ -1976,6 +2203,50 @@ def verify_scan():
                            id_descriptor=json.dumps(descriptor))
     return jsonify(ok=True, stage='scan', fields=fields,
                    message='ID scanned. Required details were readable.')
+
+
+@app.route('/verify/update-fields', methods=['POST'])
+def verify_update_fields():
+    v = current_verification()
+    if not v:
+        return verify_json_error('Your verification session expired. Please refresh the page.', 401, restart=True)
+    if v['stage'] != 'scan':
+        return verify_json_error('Scan a valid ID before editing its fields.', 409, stage=v['stage'])
+    data = verification_payload(v)
+    if data is None:
+        return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+    fields = {
+        'full_name': identity_clean(data.get('full_name'), 80).upper(),
+        'dob': parse_identity_date(data.get('dob')),
+        'address': identity_clean(data.get('address'), 180),
+        'id_number': identity_clean(data.get('id_number'), 40).upper(),
+        'expiry': parse_identity_date(data.get('expiry')),
+        'id_type': v['id_type'],
+    }
+    if fields['id_type'] == 'Philippine National ID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 16:
+            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
+    if fields['id_type'] == 'UMID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 12:
+            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    missing = [label for key, label in (
+        ('full_name', 'Full Name'), ('dob', 'Date of Birth'),
+        ('address', 'Current address'), ('id_number', 'ID Number'))
+        if not fields[key]]
+    problems = identity_field_problems(fields, demo=bool(v['is_demo']))
+    if missing or problems:
+        issues = list(dict.fromkeys(missing + problems))
+        return verify_json_error(
+            'Please correct the highlighted ID details before continuing.',
+            422, stage='scan', missing=issues)
+    update_identity_record(
+        v['id'], full_name=fields['full_name'], dob=fields['dob'],
+        address=fields['address'], id_number=fields['id_number'],
+        expiry=fields['expiry'], age=age_from_dob(fields['dob']))
+    return jsonify(ok=True, stage='scan', fields=fields,
+                   message='ID details saved for review.')
 
 
 @app.route('/verify/register', methods=['POST'])
@@ -2058,12 +2329,23 @@ def verify_finalize():
         return verify_json_error('Please give consent before final verification.', 422, stage='personal')
 
     fields = {
-        'full_name': v['full_name'], 'dob': v['dob'], 'address': v['address'],
-        'id_number': v['id_number'], 'expiry': v['expiry'], 'id_type': v['id_type'],
+        'full_name': identity_clean(data.get('full_name') or v['full_name'], 80).upper(),
+        'dob': parse_identity_date(data.get('dob') or v['dob']),
+        'address': identity_clean(data.get('address') or v['address'], 180),
+        'id_number': identity_clean(data.get('id_number') or v['id_number'], 40).upper(),
+        'expiry': parse_identity_date(data.get('expiry') or v['expiry']),
+        'id_type': v['id_type'],
     }
+    if fields['id_type'] == 'Philippine National ID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 16:
+            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
+    if fields['id_type'] == 'UMID':
+        digits = re.sub(r'\D', '', fields['id_number'])
+        if len(digits) == 12:
+            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
-    if fields['id_type'] != 'Passport':
-        required_fields.append(('address', 'Address'))  # address optional only for Passport
+    required_fields.append(('address', 'Current address'))
     missing = [label for key, label in required_fields if not fields[key]]
     missing += identity_field_problems(fields, demo=bool(v['is_demo']))
     if missing:
