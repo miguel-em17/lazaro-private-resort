@@ -181,7 +181,7 @@ ID_TYPE_KEYWORDS = {
 ID_TYPE_SCHEMAS = {
     'Philippine National ID': {
         'expiry_required': False, 'address_required': True,
-        'id_number_pattern': r'(?:\d{4}-){3}\d{4}|[A-Z0-9]{6}',
+        'id_number_pattern': r'(?:\d{4}-){3}\d{4}|(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}',
         'id_number_label': '16-digit PhilSys Card Number or 6-character Digital ID',
         'keywords': ('republika ng pilipinas', 'republic of the philippines',
                      'pambansang pagkakakilanlan', 'philippine national id',
@@ -534,8 +534,6 @@ def detect_identity_type(text):
         for index, line in enumerate(mrz_lines))
     if has_td3_mrz or re.search(r'\b(?:PASAPORTE|PASSPORT)\b', s):
         return 'Passport'
-    if 'REPUBLIKA NG PILIPINAS' in s:
-        return 'Passport'
     try:
         payload = json.loads(raw)
     except (TypeError, ValueError):
@@ -650,7 +648,6 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             r'date\s*of\s*birth|kapanganakan|id\s*(?:no\.?|number))\b',
             ' ', value, flags=re.I)
         value = re.sub(r'\s+', ' ', value).strip().upper()
-        value = re.sub(r'^[^A-ZÑ]+|[^A-ZÑ .,\-]+$', '', value)
         words = value.split()
         return (value if 1 <= len(words) <= 6 and
                 re.fullmatch(r"[A-ZÑ][A-ZÑ .,'\-]*", value) else '')
@@ -677,13 +674,15 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         component_patterns = (
             re.compile(r'\b(?:first\s*name|given\s*names?|mga\s*pangalan|pangalan)\b', re.I),
             re.compile(r'\b(?:middle\s*name|gitnang\s*apelyido)\b', re.I),
-            re.compile(r'\b(?:surname|last\s*name|apelyido)\b', re.I),
+            re.compile(r'\b(?:surname|last\s*name|(?<!gitnang )apelyido)\b', re.I),
         )
         parts = []
         for component in component_patterns:
             component_value = ''
             for line_index, line in enumerate(lines):
                 if not component.search(line):
+                    continue
+                if component is component_patterns[2] and component_patterns[1].search(line):
                     continue
                 component_value = valid_name(value_after_label(line, component))
                 if not component_value:
@@ -696,9 +695,8 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                             break
                 if component_value:
                     break
-            if component_value:
-                parts.append(component_value)
-        name = ' '.join(parts)
+            parts.append(component_value)
+        name = ' '.join(filter(None, parts)) if parts[0] and parts[2] else ''
     if not name and selected_id_type == "Driver's License":
         for line in lines:
             match = re.fullmatch(r'\s*([A-Z][A-Z .\'-]+),\s*([A-Z][A-Z .\'-]+)\s*', line, re.I)
@@ -786,6 +784,9 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             if other_label:
                 if fragments:
                     break
+                # Only the digital number label may share the address row/column.
+                if not re.search(r'\bdigital\s*id\s*number\b', candidate, re.I):
+                    break
                 interleaved = True
                 continue
             fragment = address_fragment(candidate)
@@ -813,34 +814,45 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             id_number = '-'.join(crn_match.groups())
     if not id_number and selected_id_type == 'Philippine National ID':
         qr_number = qr_fields.get('id_number', '').upper()
-        qr_digits = re.sub(r'\D', '', qr_number)
+        qr_digits = re.sub(r'[-.\s]', '', qr_number)
         pcn_match = re.search(r'\b((?:\d{4}[-.\s]?){3}\d{4})\b', raw_text)
-        if len(qr_digits) == 16:
+        if re.fullmatch(r'\d{16}', qr_digits):
             id_number = '-'.join(qr_digits[i:i + 4] for i in range(0, 16, 4))
         elif pcn_match:
             id_number = '-'.join(re.findall(r'\d{4}', pcn_match.group(1)))
         else:
-            digital_number = following(
-                'id_number', lambda value: bool(re.fullmatch(r'[A-Z0-9]{6}', value.upper())), 4)
-            id_number = digital_number or qr_number
-    if not id_number:
-        id_number = following(
-            'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
-    if not id_number and qr_fields.get('id_number'):
-        id_number = qr_fields['id_number']
-    if not id_number and mrz:
+            # Short digital IDs must be explicitly labeled, never guessed from names.
+            digital_pattern = re.compile(r'\bdigital\s*id\s*number\b', re.I)
+            def valid_digital(value):
+                return bool(re.fullmatch(r'(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}', value.upper()))
+            for index, line in enumerate(lines):
+                if not digital_pattern.search(line):
+                    continue
+                candidate = value_after_label(line, digital_pattern)
+                if not candidate and index + 1 < len(lines):
+                    candidate = lines[index + 1]
+                if valid_digital(candidate):
+                    id_number = candidate
+                    break
+            if not id_number and valid_digital(qr_number):
+                id_number = qr_number
+    if not id_number and selected_id_type != 'Philippine National ID':
+        schema_pattern = ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('id_number_pattern')
+        id_number = following('id_number', lambda value: bool(schema_pattern and re.fullmatch(
+            schema_pattern, value.upper())), 2)
+    if not id_number and selected_id_type == 'Passport' and mrz:
         id_number = mrz.group(1).replace('<', '')
     id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
     expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
     if not expiry_raw and mrz:
         expiry_raw = parse_mrz_date(mrz.group(4), expiry=True)
     if selected_id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', id_number)
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', id_number)
+        if re.fullmatch(r'\d{16}', digits):
             id_number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     elif selected_id_type == 'UMID':
-        digits = re.sub(r'\D', '', id_number)
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', id_number)
+        if re.fullmatch(r'\d{12}', digits):
             id_number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
 
     return {
@@ -928,12 +940,12 @@ def identity_field_problems(fields, demo=False):
     number = identity_clean(fields.get('id_number'), 40).upper().replace(' ', '-')
     id_pattern = schema.get('id_number_pattern')
     if id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', number)
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', number)
+        if re.fullmatch(r'\d{16}', digits):
             number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     elif id_type == 'UMID':
-        digits = re.sub(r'\D', '', number)
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', number)
+        if re.fullmatch(r'\d{12}', digits):
             number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     valid_number = bool(id_pattern and re.fullmatch(id_pattern, number))
     if not valid_number:
@@ -2445,12 +2457,12 @@ def verify_scan():
     fields = parse_identity_ocr(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
     if id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{16}', digits):
             fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     if id_type == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{12}', digits):
             fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     checked_fields = dict(fields, ocr_text=ocr_text)
     descriptor = parse_descriptor(data.get('id_descriptor'))
@@ -2515,12 +2527,12 @@ def verify_update_fields():
         'id_type': v['id_type'],
     }
     if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{16}', digits):
             fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     if fields['id_type'] == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{12}', digits):
             fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     missing = [label for key, label in (
         ('full_name', 'Full Name'), ('dob', 'Date of Birth'),
@@ -2628,12 +2640,12 @@ def verify_finalize():
         'id_type': v['id_type'],
     }
     if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{16}', digits):
             fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     if fields['id_type'] == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', fields['id_number'])
+        if re.fullmatch(r'\d{12}', digits):
             fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
     required_fields.append(('address', 'Current address'))
@@ -3006,7 +3018,7 @@ def mask_contact(value, kind):
     value = (value or '').strip()
     if kind == 'phone':
         e = norm_e164(value) or value
-        digits = re.sub(r'\D', '', e)
+        digits = re.sub(r'[-.\s]', '', e)
         return (digits[:3] + '•• ••• ••' + digits[-2:]) if len(digits) >= 5 else 'Registered phone'
     if '@' in value:
         local, _, domain = value.partition('@')

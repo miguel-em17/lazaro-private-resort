@@ -186,7 +186,6 @@
     if (/\b(?:PHILIPPINE IDENTIFICATION|PHILIPPINE NATIONA|PHILSYS|PAMBANSANG PAGKAKAKILANLAN|PCN|EPHILID|E-PHILID)\b/.test(s) ||
         (/DIGITAL ID NUMBER/.test(s) && /\b(?:APELYIDO|TIRAHAN|MGA PANGALAN)\b/.test(s))) return 'Philippine National ID';
     if (/\b(?:PASAPORTE|PASSPORT)\b/.test(s) || /(?:^|\n)\s*(?:P<PHL|PPPHL)/i.test(String(text || ''))) return 'Passport';
-    if (/\bREPUBLIKA NG PILIPINAS\b/.test(s)) return 'Passport';
     try {
       var payload = JSON.parse(String(text || ''));
       var keys = Object.keys(payload).map(function (key) { return key.toLowerCase().replace(/[^a-z]/g, ''); });
@@ -209,6 +208,7 @@
       if (inline && (!accept || accept(inline))) return inline;
       for (var j = i + 1; j < lines.length && j <= i + (max || 6); j++) {
         var v = lines[j].trim();
+        if (/\b(?:full\s*name|given\s*names?|first\s*name|middle\s*name|last\s*name|surname|apelyido|mga\s*pangalan|date\s*of\s*birth|kapanganakan|address|tirahan|id\s*number|expiry|expiration|crn|pcn)\b/i.test(v)) break;
         if (isNoise(v)) continue;
         if (!accept || accept(v)) return v;
       }
@@ -320,6 +320,9 @@
       : /\b(?:philippine national id|philsys|pambansang pagkakakilanlan)\b/i.test(text);
     var national16 = isNationalId && String(text || '').match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
     if (national16) idNumber = national16[1].replace(/[\s.]/g, '');
+    else if (isNationalId) idNumber = followingValue(lines, /^digital\s*id\s*number\b/i, function(v) {
+      return /^(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}$/i.test(v);
+    }, 1);
     var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
       function (v) { return !!normalizeDate(v); }, 6);
     return {
@@ -403,7 +406,7 @@
   }
   function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
   function ocrCanvas(img, enhance) {
-    var canvas = resizedCanvas(img, MAX_DIM);
+    var canvas = resizedCanvas(img, 3000);
     if (enhance) {
       var scale = Math.min(3, 3000 / Math.max(canvas.width, canvas.height));
       if (scale > 1) {
@@ -490,11 +493,18 @@
   }
 
   // Cache a single Tesseract worker + loaded language data; never recreate per scan.
-  var ocrWorker = null, ocrWorkerPromise = null;
+  var ocrWorker = null, ocrWorkerPromise = null, ocrGeneration = 0;
+  function resetOcrWorker() {
+    ocrGeneration++;
+    var old = ocrWorker;
+    ocrWorker = null; ocrWorkerPromise = null;
+    if (old) Promise.resolve(old.terminate()).catch(function () {});
+  }
   function getOcrWorker() {
     if (ocrWorker) return Promise.resolve(ocrWorker);
     if (ocrWorkerPromise) return ocrWorkerPromise;
     var base = cfg.vendor.tesseract.replace(/\/$/, '');
+    var generation = ocrGeneration;
     ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
       workerPath: base + '/worker.min.js',
       corePath: base + '/core',
@@ -506,11 +516,11 @@
       load_system_dawg: '0',
       load_freq_dawg: '0'
     }).then(function (worker) {
+      if (generation !== ocrGeneration) { worker.terminate(); throw new Error('OCR restarted'); }
       return worker.setParameters({ tessedit_pageseg_mode: '6' })
-        .then(function () { ocrWorker = worker; return worker; });
+        .then(function () { if (generation !== ocrGeneration) { worker.terminate(); throw new Error('OCR restarted'); } ocrWorker = worker; return worker; });
     }).catch(function (error) {
-      ocrWorker = null;
-      ocrWorkerPromise = null;
+      if (generation === ocrGeneration) { ocrWorker = null; ocrWorkerPromise = null; }
       throw error;
     });
     return ocrWorkerPromise;
@@ -519,7 +529,10 @@
   function ocrImage(img) {
     if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
     updateScanProgress(0.08);
-    return getOcrWorker().then(function (worker) {
+    return withTimeout(getOcrWorker(), 90000).catch(function (error) {
+      resetOcrWorker();
+      throw new Error('The local text reader could not start. Retry scanning the same photo.');
+    }).then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
       var angles = [0, 90, 270, 180, 2, -2], modes = ['6', '11'];
       var outputs = [], errors = [];
@@ -529,7 +542,7 @@
           return !!parsed[key];
         }).length;
         var nameParts = (parsed.full_name || '').split(/\s+/).filter(Boolean).length;
-        return count * 1000 + Math.min(nameParts, 6) * 100 + (Number(data.confidence) || 0);
+        return count * 100 + (Number(data.confidence) || 0) * 2 + Math.min(nameParts, 4) * 5;
       }
       function bestOutput() {
         return outputs.slice().sort(function (a, b) { return quality(b) - quality(a); })[0];
@@ -544,30 +557,33 @@
           return !!parsed[key];
         });
       }
+      // Try upright text first; only preprocess or rotate when necessary.
+      var passes = [[0,false,'6'], [0,false,'11'], [0,true,'6'],
+        [90,false,'6'], [270,false,'6'], [180,false,'6'],
+        [0,true,'11'], [2,true,'6'], [-2,true,'6']];
+      var deadline = Date.now() + 120000;
       function readOrientation(index) {
-        if (index >= angles.length) return Promise.resolve(bestOutput());
-        var source = rotateCanvas(img, angles[index]);
-        var canvases = [ocrCanvas(source, false), ocrCanvas(source, true)];
-        var tasks = [];
-        canvases.forEach(function (canvas) {
-          modes.forEach(function (mode) {
-            tasks.push(function () {
-              return worker.setParameters({ tessedit_pageseg_mode: mode }).then(function () {
-                return worker.recognize(canvas);
-              }).then(function (result) {
-                  outputs.push(result.data || {});
-              }).catch(function (error) {
-                errors.push(error);
-                console.warn('An OCR pass failed; continuing with other image treatments.', error);
-              });
-            });
-          });
-        });
-        return tasks.reduce(function (chain, task) {
-          return chain.then(task);
-        }, Promise.resolve()).then(function () {
-          var best = bestOutput();
-          return hasAllFields(best) ? best : readOrientation(index + 1);
+        var best = bestOutput();
+        if (index >= passes.length || Date.now() >= deadline ||
+            (hasAllFields(best) && Number(best.confidence) >= 75)) return Promise.resolve(best);
+        var pass = passes[index];
+        $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
+        return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
+          var source = rotateCanvas(img, pass[0]);
+          var canvas = ocrCanvas(source, pass[1]);
+          return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
+            return worker.recognize(canvas);
+          }), Math.min(45000, Math.max(1000, deadline - Date.now())));
+        }).then(function (result) {
+          if (result.data && String(result.data.text || '').trim()) outputs.push(result.data);
+          return readOrientation(index + 1);
+        }).catch(function (error) {
+          errors.push(error);
+          if (error.message === 'TIMEOUT') {
+            resetOcrWorker();
+            return bestOutput();
+          }
+          return readOrientation(index + 1);
         });
       }
       return readOrientation(0).then(function (best) {
@@ -784,15 +800,14 @@
             checkIdImage(obj);
             // Keep the color canvas for face matching; OCR processes a grayscale copy.
             var canvas = resizedCanvas(obj.img, MAX_DIM);
-            var ocrPromise = withTimeout(ocrImage(canvas), 45000).then(function (ocr) {
-              return ocr || {};
-            });
-            var qrPromise = readQRCode(obj.img);
+            var ocrPromise = ocrImage(resizedCanvas(obj.img, 3000)).catch(function (error) { return { error: error }; });
+            var qrPromise = withTimeout(readQRCode(obj.img), 20000).catch(function () { return null; });
             var facePromise = descriptorFromOrientations(canvas).catch(function () { return null; });
             $('#scanStatus').textContent = 'Reading text and finding the face on the ID…';
             return Promise.all([ocrPromise, qrPromise, facePromise]).then(function (parts) {
               var ocr = parts[0], qrText = parts[1] || '', text = String(ocr.text || '');
               if (!text.trim() && !qrText.trim()) {
+                if (ocr.error) throw ocr.error;
                 throw new Error('No readable ID text was detected and no PhilSys QR data was decoded. Use a clear, close photo of the full ID.');
               }
               var detectedType = detectIDType(text) || detectIDType(qrText) || $('#idType').value;
@@ -805,7 +820,7 @@
         })();
 
     updateScanProgress(0.5);
-    return withTimeout(task, 55000).then(function (result) {
+    return withTimeout(task, 240000).then(function (result) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
       state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
@@ -832,6 +847,7 @@
       if (loaded) URL.revokeObjectURL(loaded.url);
       var d = err.data || {};
       var timedOut = err.message === 'TIMEOUT';
+      if (timedOut) resetOcrWorker();
       // Graceful manual-review fallback: never stuck on the loading bar; recover progress.
       updateScanProgress(1);
       state.fields = {};
@@ -854,7 +870,7 @@
         button.addEventListener('click', reset);
       }
       showMessage(timedOut
-        ? 'Scanning is taking longer than expected. Choose a clearer photo and try again.'
+        ? 'The ID reader did not finish. Retry scanning the same photo; a different photo is not required.'
         : failureMessage, timedOut ? 'info' : 'danger');
     }).then(function () {
       busy(button, false, restartRequired ? 'Start a new verification' : 'Proceed');
