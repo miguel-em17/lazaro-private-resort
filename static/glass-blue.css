@@ -5965,3 +5965,7 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav {
   margin-left: auto !important;
   margin-right: auto !important;
 }
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav b {
+  font-size: 0.98rem !important;
+  line-height: 1.25 !important;
+}
