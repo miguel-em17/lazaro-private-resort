@@ -2518,6 +2518,17 @@ def verify_scan():
         if reason not in reasons:
             reasons.append(reason)
 
+    # OCR assists data entry; incomplete fields can be corrected on the review form.
+    # Keep document-type evidence, portrait and specimen checks mandatory.
+    manual_review = bool(reasons)
+    type_evidence = (ocr_id_type == id_type or qr_id_type == id_type or any(
+        keyword in ocr_text.lower() for keyword in ID_TYPE_KEYWORDS.get(id_type, ())))
+    if (manual_review and id_type in ID_TYPES and descriptor is not None and type_evidence
+            and (fields.get('full_name') or fields.get('dob'))
+            and not any('genuine ID' in reason or 'unexpired ID' in reason for reason in reasons)
+            and not re.search(r'\b(?:SPECIMEN|SAMPLE)\b', ocr_text, re.I)):
+        reasons = []
+
     attempts = int(v['scan_attempts'] or 0) + 1
     if reasons:
         failed = attempts >= VERIFY_MAX_ATTEMPTS
@@ -2536,8 +2547,8 @@ def verify_scan():
     update_identity_record(v['id'], stage='scan', status='Scanned', scan_attempts=attempts,
                            failure_reason='', **fields, age=age_from_dob(fields['dob']),
                            id_descriptor=json.dumps(descriptor))
-    return jsonify(ok=True, stage='scan', fields=fields,
-                   message='ID scanned. Required details were readable.')
+    return jsonify(ok=True, stage='scan', fields=fields, manual_review=manual_review,
+                   message='Review ID details and complete any missing fields.' if manual_review else 'ID scanned. Required details were readable.')
 
 
 @app.route('/verify/update-fields', methods=['POST'])
@@ -2597,6 +2608,11 @@ def verify_register():
     data = verification_payload(v)
     if data is None:
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+
+    # Do not allow incomplete scan details to advance by calling this route directly.
+    saved_fields = {key: v[key] for key in ('full_name', 'dob', 'address', 'id_number', 'expiry', 'id_type')}
+    if not saved_fields['address'] or identity_field_problems(saved_fields, demo=bool(v['is_demo'])):
+        return verify_json_error('Complete and correct your ID details first.', 422, stage='scan')
 
     descriptor = parse_descriptor(data.get('selfie_descriptor'))
     try:

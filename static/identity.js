@@ -596,9 +596,8 @@
         });
       }
       // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'11'], [0,false,'6'], [0,true,'11'], [0,false,'12'],
-        [90,false,'11'], [270,false,'11'], [180,false,'11']];
-      var deadline = Date.now() + 120000;
+      var passes = [[0,false,'11']];
+      var deadline = Date.now() + 25000;
       function readOrientation(index) {
         var best = bestOutput();
         if (index >= passes.length || Date.now() >= deadline ||
@@ -607,10 +606,10 @@
         $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
         return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
           var source = rotateCanvas(img, pass[0]);
-          var canvas = index === 0 ? resizedCanvas(source, 2000) : ocrCanvas(source, pass[1]);
+          var canvas = index === 0 ? resizedCanvas(source, 1800) : ocrCanvas(source, pass[1]);
           return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
             return worker.recognize(canvas);
-          }), Math.min(45000, Math.max(1000, deadline - Date.now())));
+          }), Math.min(25000, Math.max(1000, deadline - Date.now())));
         }).then(function (result) {
           if (result.data && String(result.data.text || '').trim()) outputs.push(result.data);
           return readOrientation(index + 1);
@@ -772,7 +771,7 @@
 
   function readQRCode(image) {
     var source = resizedCanvas(image, MAX_DIM);
-    var angles = [0, 90, 270, 180];
+    var angles = [0];
     function detectWithJsQR(index) {
       if (index >= angles.length) return Promise.resolve(null);
       var candidate = rotateCanvas(source, angles[index]);
@@ -891,7 +890,7 @@
         setStep('scan');
         applyTypeSchema();
         fillScanReadout(state.fields);
-        showMessage('ID read. Review the details and correct any mistakes before continuing.', 'info');
+        showMessage(data.manual_review ? 'Some details could not be read automatically. Enter the missing details exactly as printed on your ID, then proceed.' : 'ID read. Review the details and correct any mistakes before continuing.', 'info');
       });
     }).catch(function (err) {
       if (loaded) URL.revokeObjectURL(loaded.url);
