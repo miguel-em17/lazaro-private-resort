@@ -10,6 +10,7 @@
       body = document.getElementById('dayModalBody'),
       title = document.getElementById('dayModalTitle'),
       legacy = document.getElementById('dayPanel'),
+      summaryBox = document.getElementById('daySummary'),
       usingModal = !!(modal && body && title),
       host = usingModal ? modal : legacy;
 
@@ -33,7 +34,34 @@
     var d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   }
-  function render(date, html) {
+  function shortDate(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+  }
+  function slug(s) {
+    return String(s || 'other').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+  function renderSummary(date, items) {
+    var count = items.length;
+    var head = '<div class="day-summary-head"><b>Summary</b><small>' + count + ' reservation' + (count === 1 ? '' : 's') + '</small></div>';
+    if (!count) {
+      return head + '<p class="day-summary-empty">No bookings on ' + esc(shortDate(date)) + '.</p>';
+    }
+    return head + items.map(function (r) {
+      var st = String(r.status || 'Other');
+      var type = r.booking_type || 'Overnight';
+      return '<article class="day-summary-item status-' + esc(slug(st)) + '" data-status="' + esc(st) + '">' +
+        '<b class="day-summary-guest">' + esc(r.guest_name) + '</b>' +
+        '<span class="day-summary-date">' + esc(shortDate(r.checkin || date)) + '</span>' +
+        '<span class="day-summary-type">' + esc(type) + '</span>' +
+        '<small class="day-summary-meta"><span class="badge badge-' + esc(slug(st)) + '">' + esc(st) + '</span> ' + esc(r.accommodation || '') + '</small>' +
+      '</article>';
+    }).join('');
+  }
+  function render(date, html, summaryHtml) {
+    if (summaryBox) summaryBox.innerHTML = summaryHtml || renderSummary(date, []);
     if (usingModal) {
       title.textContent = pretty(date);
       body.innerHTML = html;
@@ -61,7 +89,7 @@
         '<small class="sub">' + esc(r.checkin) + esc(out) + (r.guest_phone ? ' &middot; ' + esc(r.guest_phone) : '') + '</small></div>' +
         '<a class="btn btn-sm" href="' + esc(base + r.id) + '">View Details</a></div>';
     });
-    render(date, html);
+    render(date, html, renderSummary(date, items));
   }
 
   function openModal() {
@@ -80,7 +108,20 @@
   }
 
   var cells = document.querySelectorAll('.cal-day[data-date]');
+  function applyStatus(c, items) {
+    var statuses = (items || []).map(function (r) { return String(r.status || '').toLowerCase(); });
+    function has(s) { return statuses.indexOf(s) !== -1; }
+    c.classList.toggle('s-cancelled', has('cancelled'));
+    c.classList.toggle('s-confirmed', has('confirmed') || has('booked'));
+    c.classList.toggle('s-booked', has('confirmed') || has('booked'));
+    c.classList.toggle('s-pending', has('pending'));
+    c.classList.toggle('s-checkedin', has('checked-in') || has('checkedin'));
+    c.classList.toggle('s-checkedout', has('checked-out') || has('checkedout'));
+    c.classList.toggle('s-declined', has('declined') || has('rejected'));
+    c.classList.toggle('s-rejected', has('declined') || has('rejected'));
+  }
   cells.forEach(function (c) {
+    applyStatus(c, data[c.getAttribute('data-date')]);
     c.addEventListener('click', function () {
       cells.forEach(function (x) { x.classList.remove('selected'); x.setAttribute('aria-pressed', 'false'); });
       c.classList.add('selected');

@@ -34,7 +34,7 @@
         
       </div>
       <div class="field"><label for="aam">Amenities (comma-separated)</label><textarea class="input" id="aam" name="amenities" rows="4" maxlength="1000">{{ edit.amenities if edit else '' }}</textarea>
-        {% set chip_labels = ['Barbeque Griller', 'Billiard Table', 'Clean Bathroom', 'Free Wi-Fi', 'Gazebo', 'Kubo', 'Parking', 'Swimming pool', 'Table Tennis', 'Tables & Chairs', 'Videoke', 'Water Dispenser - 1 Gallon', '2 CR - with shampoo', '2 family rooms - 18 to 20pax AC', 'conditioner & body wash', 'cookwares', 'Dining Area', 'Dirty Kitchen', 'Formal kitchen - induction stove', 'Free wi-fi', 'Karaoke', 'Kubo - no aircon', 'Living room', 'Microwave', 'Refrigerator', 'Rice cooker', 'Towel not included', 'Veranda - with table & chairs', 'table & chairs'] %}
+        {% set chip_labels = ['Barbeque Griller', 'Billiard Table', 'Clean Bathroom', 'Free Wi-Fi', 'Gazebo', 'Kubo', 'Parking', 'Swimming pool', 'Table Tennis', 'Tables & Chairs', 'Videoke', 'Water Dispenser - 1 Gallon', '2 CR - with shampoo', '2 family rooms AC', 'conditioner & body wash', 'cookwares', 'Dining Area', 'Dirty Kitchen', 'Formal kitchen - induction stove', 'Free wi-fi', 'Karaoke', 'Kubo - no aircon', 'Living room', 'Microwave', 'Refrigerator', 'Rice cooker', 'Towel not included', 'Veranda - with table & chairs', 'table & chairs'] %}
         <div class="amt-presets" data-suggest-target="aam" data-suggest-apply="toggle"
              data-suggest-values="{{ chip_labels|sort|join('|') }}" hidden>
           <span class="amt-presets-label">Suggestions:</span>

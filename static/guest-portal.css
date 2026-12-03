@@ -644,3 +644,1976 @@ html body.guest dialog.modal.contact-modal .icon-btn[data-close-dialog] {
 }
 html body.guest dialog.modal.track-modal .row.end,
 html body.guest dialog.modal.contact-modal .row.end { min-height: 0 !important; }
+
+/* --------------------------------------------------------------------------
+   Room detail order and amenity formatting.
+   Title -> description -> capacity/rate -> what it offers. Amenity text wraps
+   cleanly, keeps consistent spacing, and is never cramped by the check icon.
+   -------------------------------------------------------------------------- */
+html body.guest .rd-info { display: block !important; min-width: 0 !important; }
+html body.guest .rd-info h1 { margin: 6px 0 12px !important; line-height: 1.15 !important; }
+html body.guest .rd-info .rd-desc {
+  margin: 0 0 18px !important;
+  padding: 0 !important;
+  line-height: 1.65 !important;
+  white-space: pre-line !important;
+}
+html body.guest .rd-info .rd-capacity { margin: 0 0 20px !important; }
+html body.guest .rd-info .rd-offers > h3 {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  line-height: 1.25 !important;
+}
+html body.guest .rd-info .rd-facts {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+html body.guest .rd-info .rd-facts > div { min-width: 0 !important; }
+html body.guest .rd-info .rd-offers { margin: 0 !important; padding: 0 !important; }
+html body.guest .rd-info .rd-amen {
+  list-style: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  gap: 12px 18px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html body.guest .rd-info .rd-amen li {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 0 !important;
+  flex: 0 1 auto !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+}
+html body.guest .rd-info .rd-amen li[hidden] { display: none !important; }
+html body.guest .rd-info .rd-amen .rd-amen-text {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  hyphens: auto !important;
+  line-height: 1.45 !important;
+}
+html body.guest .rd-info .rd-amen .ic,
+html body.guest .rd-info .rd-amen svg {
+  flex: 0 0 auto !important;
+  margin: 3px 0 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+html body.guest .rd-info .rd-amen-toggle { margin-top: 4px !important; }
+@media (max-width: 700px) {
+  html body.guest .rd-info .rd-amen { flex-direction: row !important; flex-wrap: wrap !important; gap: 10px !important; }
+}
+
+/* Keep horizontal amenity chips level and avoid white/light boxes in dark mode. */
+html body.guest .rd-info .rd-amen {
+  align-items: stretch !important;
+  align-content: stretch !important;
+}
+html body.guest .rd-info .rd-amen li {
+  flex: 1 1 180px !important;
+  min-height: 42px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+html body.guest .rd-info .rd-amen .rd-amen-text {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-amen li,
+html[data-theme="dark"] body.guest .rd-info .rd-amen .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-amen-toggle {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-amen li,
+html[data-theme="dark"] body.guest .rd-info .rd-amen .rd-amen-text {
+  color: var(--text, #e7f0f6) !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-amen .ic,
+html[data-theme="dark"] body.guest .rd-info .rd-amen svg {
+  color: var(--primary, #8ccbef) !important;
+}
+
+/* Dark mode: no light/white panel anywhere inside What it offers. */
+html[data-theme="dark"] body.guest .rd-info .rd-offers,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen *,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  color: var(--text, #e7f0f6) !important;
+}
+
+/* Dark mode: make What it offers a dark panel, never a white one. */
+html[data-theme="dark"] body.guest .rd-info .rd-offers {
+  padding: 14px !important;
+  border: 1px solid rgba(142, 187, 216, .20) !important;
+  border-radius: 14px !important;
+  background: #0f2435 !important;
+  background-color: #0f2435 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen {
+  background: #0f2435 !important;
+  background-color: #0f2435 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen li {
+  background: #162c46 !important;
+  background-color: #162c46 !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-text,
+html[data-theme="dark"] body.guest .rd-info .rd-offers h3 {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #e7f0f6 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body.guest .rd-info .rd-offers .rd-amen-toggle {
+  background: #162c46 !important;
+  background-color: #162c46 !important;
+  background-image: none !important;
+  color: #8ccbef !important;
+  border-color: rgba(142, 187, 216, .22) !important;
+  box-shadow: none !important;
+}
+/* ==========================================================================
+   Frameless, zero-shift guest navigation. Kept from the luxury redesign;
+   the earlier hero and gallery are restored. Appended last so it wins over
+   the other guest overrides in both themes.
+   ========================================================================== */
+
+/* ---- Frameless, zero-shift guest navigation ------------------------------ */
+html body.guest .g-nav,
+html.home-fixed body.guest .g-nav,
+html.rooms-page-shell body.guest .g-nav,
+html.guest-page-shell body.guest .g-nav,
+html[data-theme="dark"] body.guest .g-nav,
+html[data-theme="dark"].home-fixed body.guest .g-nav,
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav,
+html[data-theme="dark"].guest-page-shell body.guest .g-nav,
+html.home-fixed[data-theme="dark"] body.guest .g-nav,
+html.rooms-page-shell[data-theme="dark"] body.guest .g-nav,
+html.guest-page-shell[data-theme="dark"] body.guest .g-nav,
+html:not([data-theme="dark"]) body.guest .g-nav,
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav,
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav,
+html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav {
+  position: fixed !important;
+  top: 24px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: calc(100vw - 220px) !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible !important;
+  z-index: 99 !important;
+}
+html body.guest .g-nav .g-links,
+html.home-fixed body.guest .g-nav .g-links,
+html.rooms-page-shell body.guest .g-nav .g-links,
+html.guest-page-shell body.guest .g-nav .g-links,
+html[data-theme="dark"] body.guest .g-nav .g-links,
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links,
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links,
+html[data-theme="dark"].guest-page-shell body.guest .g-nav .g-links,
+html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links,
+html.rooms-page-shell[data-theme="dark"] body.guest .g-nav .g-links,
+html.guest-page-shell[data-theme="dark"] body.guest .g-nav .g-links {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html body.guest .g-nav .g-links a:not(.btn),
+html.home-fixed body.guest .g-nav .g-links a:not(.btn),
+html.rooms-page-shell body.guest .g-nav .g-links a:not(.btn),
+html.guest-page-shell body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"] body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"].rooms-page-shell body.guest .g-nav .g-links a:not(.btn),
+html[data-theme="dark"].guest-page-shell body.guest .g-nav .g-links a:not(.btn),
+html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn),
+html.rooms-page-shell[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn),
+html.guest-page-shell[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, .20) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .10) !important;
+  background-color: rgba(255, 255, 255, .10) !important;
+  background-image: none !important;
+  color: #f8fafc !important;
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif !important;
+  font-size: .84rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  transition: background-color .18s ease, border-color .18s ease !important;
+}
+html:not([data-theme="dark"]) body.guest .g-nav .g-links a:not(.btn),
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav .g-links a:not(.btn),
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav .g-links a:not(.btn),
+html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav .g-links a:not(.btn) {
+  border-color: rgba(148, 163, 184, .60) !important;
+  background: rgba(248, 250, 252, .76) !important;
+  background-color: rgba(248, 250, 252, .76) !important;
+  color: #0f172a !important;
+}
+html body.guest .g-nav .g-links a.active,
+html body.guest .g-nav .g-links a:not(.btn):hover,
+html.home-fixed body.guest .g-nav .g-links a.active,
+html.home-fixed body.guest .g-nav .g-links a:not(.btn):hover,
+html.rooms-page-shell body.guest .g-nav .g-links a.active,
+html.rooms-page-shell body.guest .g-nav .g-links a:not(.btn):hover,
+html.guest-page-shell body.guest .g-nav .g-links a.active,
+html.guest-page-shell body.guest .g-nav .g-links a:not(.btn):hover,
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href].active,
+html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href]:not(.btn):hover,
+html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links a[href].active,
+html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn):hover {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, .32) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .20) !important;
+  background-color: rgba(255, 255, 255, .20) !important;
+  color: #f8fafc !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html:not([data-theme="dark"]) body.guest .g-nav .g-links a.active,
+html:not([data-theme="dark"]) body.guest .g-nav .g-links a:not(.btn):hover,
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav .g-links a.active,
+html:not([data-theme="dark"]).home-fixed body.guest .g-nav .g-links a:not(.btn):hover,
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav .g-links a.active,
+html:not([data-theme="dark"]).rooms-page-shell body.guest .g-nav .g-links a:not(.btn):hover,
+html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav .g-links a.active,
+html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav .g-links a:not(.btn):hover {
+  border-color: rgba(148, 163, 184, .78) !important;
+  background: rgba(255, 255, 255, .92) !important;
+  background-color: rgba(255, 255, 255, .92) !important;
+  color: #0f172a !important;
+}
+@media (max-width: 900px) {
+  html body.guest .g-nav,
+  html.home-fixed body.guest .g-nav,
+  html.rooms-page-shell body.guest .g-nav,
+  html.guest-page-shell body.guest .g-nav,
+  html[data-theme="dark"].home-fixed body.guest .g-nav,
+  html.home-fixed[data-theme="dark"] body.guest .g-nav {
+    top: 76px !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  html body.guest .g-nav .g-links a:not(.btn),
+  html.home-fixed body.guest .g-nav .g-links a:not(.btn),
+  html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href]:not(.btn),
+  html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn) {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 11px !important;
+    font-size: .78rem !important;
+  }
+}
+@media (max-width: 560px) {
+  html body.guest .g-nav .g-links,
+  html.home-fixed body.guest .g-nav .g-links { gap: 4px !important; }
+  html body.guest .g-nav .g-links a:not(.btn),
+  html.home-fixed body.guest .g-nav .g-links a:not(.btn),
+  html[data-theme="dark"].home-fixed body.guest .g-nav .g-links a[href]:not(.btn),
+  html.home-fixed[data-theme="dark"] body.guest .g-nav .g-links a[href]:not(.btn) {
+    padding: 0 9px !important;
+    font-size: .72rem !important;
+  }
+}
+
+
+/* ==========================================================================
+   Unified guest header: logo (left) + navigation (center) + theme toggle
+   (right) on one perfectly aligned 40px-tall horizontal axis, with generous
+   top spacing. Appended last so it overrides the earlier independently
+   positioned brand/nav/toggle rules across every guest page and theme.
+   ========================================================================== */
+html body.guest .g-header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 28px clamp(16px, 3vw, 40px) 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+
+/* Equal-weight side slots keep the menu dead-center whatever the logo width,
+   while passing clicks through the empty parts of the row. */
+html body.guest .g-header > .guest-brand {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  pointer-events: none !important;
+}
+html body.guest .g-header > .guest-brand .g-logo { pointer-events: auto !important; }
+html body.guest .g-header > .g-nav { flex: 0 0 auto !important; pointer-events: auto !important; }
+html body.guest .g-header > .g-header-actions {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  pointer-events: none !important;
+}
+html body.guest .g-header > .g-header-actions .g-theme { pointer-events: auto !important; }
+
+/* Flatten the three former fixed/floating elements into flex children */
+html body.guest .g-header .guest-brand,
+html body.guest .g-header .guest-brand.guest-brand,
+html body.guest .g-header .g-nav,
+html body.guest .g-header .g-nav.g-nav,
+html body.guest .g-header .g-theme,
+html body.guest .g-header .g-theme.g-theme {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  float: none !important;
+  transform: none !important;
+  margin: 0 !important;
+  z-index: auto !important;
+}
+
+/* Logo scaled to the exact 40px control height */
+html body.guest .g-header .guest-brand .g-logo,
+html body.guest .g-header .guest-brand.guest-brand .g-logo {
+  display: block !important;
+  height: 40px !important;
+  max-height: 40px !important;
+  width: auto !important;
+  object-fit: contain !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* Navigation rail */
+html body.guest .g-header .g-nav,
+html body.guest .g-header .g-nav.g-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.guest .g-header .g-nav .g-links,
+html body.guest .g-header .g-nav .g-links.g-links {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Every menu item is the same 40px-tall glass pill */
+html body.guest .g-header .g-nav .g-links a:not(.btn),
+html body.guest .g-header .g-nav .g-links.g-links a:not(.btn) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 18px !important;
+  border: 1px solid rgba(255, 255, 255, .20) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .10) !important;
+  background-color: rgba(255, 255, 255, .10) !important;
+  background-image: none !important;
+  color: #f8fafc !important;
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif !important;
+  font-size: .84rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  transition: background-color .18s ease, border-color .18s ease !important;
+}
+html:not([data-theme="dark"]) body.guest .g-header .g-nav .g-links a:not(.btn) {
+  border-color: rgba(148, 163, 184, .60) !important;
+  background: rgba(248, 250, 252, .78) !important;
+  background-color: rgba(248, 250, 252, .78) !important;
+  color: #0f172a !important;
+}
+html body.guest .g-header .g-nav .g-links a.active,
+html body.guest .g-header .g-nav .g-links a:not(.btn):hover {
+  border-color: rgba(255, 255, 255, .34) !important;
+  background: rgba(255, 255, 255, .20) !important;
+  background-color: rgba(255, 255, 255, .20) !important;
+  color: #ffffff !important;
+}
+html:not([data-theme="dark"]) body.guest .g-header .g-nav .g-links a.active,
+html:not([data-theme="dark"]) body.guest .g-header .g-nav .g-links a:not(.btn):hover {
+  border-color: rgba(148, 163, 184, .85) !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Theme toggle: same 40px control height, vertically centered */
+html body.guest .g-header .g-theme,
+html body.guest .g-header .g-theme.g-theme,
+html body.guest .g-header .g-header-actions .g-theme {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  transform: none !important;
+  z-index: auto !important;
+}
+
+/* ---- Responsive: keep everything aligned, wrap the rail only when tight -- */
+@media (max-width: 760px) {
+  html body.guest .g-header {
+    flex-wrap: wrap !important;
+    row-gap: 10px !important;
+    padding-top: 20px !important;
+  }
+  html body.guest .g-header > .guest-brand { order: 1 !important; flex: 1 1 auto !important; }
+  html body.guest .g-header > .g-header-actions { order: 2 !important; flex: 0 0 auto !important; }
+  html body.guest .g-header > .g-nav { order: 3 !important; flex: 1 0 100% !important; }
+  html body.guest .g-header .g-nav,
+  html body.guest .g-header .g-nav .g-links { height: auto !important; min-height: 40px !important; }
+  html body.guest .g-header .g-nav .g-links { flex-wrap: wrap !important; row-gap: 6px !important; }
+  html body.guest .g-header .g-nav .g-links a:not(.btn) {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 12px !important;
+    font-size: .78rem !important;
+  }
+  html:not(.home-fixed) body.guest { padding-top: 132px !important; }
+}
+@media (max-width: 480px) {
+  html body.guest .g-header { padding-top: 16px !important; }
+  html body.guest .g-header .guest-brand .g-logo { height: 36px !important; max-height: 36px !important; }
+  html body.guest .g-header .g-header-actions .g-theme,
+  html body.guest .g-header .g-theme {
+    width: 36px !important; height: 36px !important;
+    min-width: 36px !important; max-width: 36px !important;
+    min-height: 36px !important; max-height: 36px !important;
+  }
+  html body.guest .g-header .g-nav .g-links a:not(.btn) {
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: .72rem !important;
+  }
+}
+
+
+/* Desktop: force every menu pill to the same 40px height as logo and toggle,
+   beating the older high-specificity 38px rules. Scoped to >=761px so the
+   responsive 34/32px rules still win on small screens. */
+@media (min-width: 761px) {
+  html body.guest.guest .g-header.g-header .g-nav .g-links a[href]:not(.btn) {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+  }
+}
+
+
+/* Final light-theme nav surface: frosted white pills with slate ink.
+   Highest specificity + last in file so it wins over older dark-ish rules. */
+html:not([data-theme="dark"]) body.guest.guest .g-header.g-header .g-nav .g-links a[href]:not(.btn) {
+  background: rgba(248, 250, 252, .82) !important;
+  background-color: rgba(248, 250, 252, .82) !important;
+  border-color: rgba(148, 163, 184, .60) !important;
+  color: #0f172a !important;
+}
+html:not([data-theme="dark"]) body.guest.guest .g-header.g-header .g-nav .g-links a[href].active,
+html:not([data-theme="dark"]) body.guest.guest .g-header.g-header .g-nav .g-links a[href]:not(.btn):hover {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border-color: rgba(100, 116, 139, .80) !important;
+  color: #0f172a !important;
+}
+
+
+/* Consistent active/hover emphasis in dark mode across every page shell. */
+html[data-theme="dark"] body.guest.guest .g-header.g-header .g-nav .g-links a[href].active,
+html[data-theme="dark"] body.guest.guest .g-header.g-header .g-nav .g-links a[href]:not(.btn):hover {
+  background: rgba(255, 255, 255, .22) !important;
+  background-color: rgba(255, 255, 255, .22) !important;
+  border-color: rgba(255, 255, 255, .34) !important;
+  color: #ffffff !important;
+}
+
+
+/* ---- Final responsive header rules (must out-specify doubled-class base) -- */
+@media (max-width: 760px) {
+  html body.guest .g-header {
+    flex-wrap: wrap !important;
+    row-gap: 10px !important;
+    padding-top: 20px !important;
+  }
+  html body.guest .g-header > .guest-brand { order: 1 !important; flex: 1 1 auto !important; }
+  html body.guest .g-header > .g-header-actions { order: 2 !important; flex: 0 0 auto !important; }
+  html body.guest .g-header > .g-nav { order: 3 !important; flex: 1 0 100% !important; min-width: 0 !important; }
+  html body.guest .g-header .g-nav.g-nav,
+  html body.guest .g-header .g-nav .g-links.g-links {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 40px !important;
+    max-height: none !important;
+  }
+  html body.guest .g-header .g-nav .g-links.g-links {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body.guest .g-header .g-nav .g-links.g-links a[href]:not(.btn) {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 12px !important;
+    font-size: .78rem !important;
+  }
+  html:not(.home-fixed) body.guest { padding-top: 140px !important; }
+}
+@media (max-width: 480px) {
+  html body.guest .g-header { padding-top: 16px !important; }
+  html body.guest .g-header .guest-brand.guest-brand .g-logo {
+    height: 36px !important;
+    max-height: 36px !important;
+  }
+  html body.guest .g-header .g-header-actions .g-theme,
+  html body.guest .g-header .g-theme.g-theme {
+    width: 36px !important; height: 36px !important;
+    min-width: 36px !important; max-width: 36px !important;
+    min-height: 36px !important; max-height: 36px !important;
+  }
+  html body.guest .g-header .g-nav .g-links.g-links a[href]:not(.btn) {
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: .72rem !important;
+  }
+  html:not(.home-fixed) body.guest { padding-top: 160px !important; }
+}
+
+
+/* ==========================================================================
+   RESORT TOUR — split-screen hero transition + peeking photo carousel
+   Appended last so it wins over the older hero/gallery overrides.
+   ========================================================================== */
+html.home-fixed body.guest #hero .hero-inner {
+  position: relative !important;
+  display: block !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Default: the copy block sits dead centre over the cover photo. */
+html.home-fixed body.guest #hero .hero-inner > .hero-card {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: min(1000px, calc(100vw - 48px)) !important;
+  max-width: min(1000px, calc(100vw - 48px)) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  text-align: center !important;
+  transition:
+    left .7s cubic-bezier(.22, .61, .36, 1),
+    width .7s cubic-bezier(.22, .61, .36, 1),
+    max-width .7s cubic-bezier(.22, .61, .36, 1),
+    transform .7s cubic-bezier(.22, .61, .36, 1),
+    padding .7s cubic-bezier(.22, .61, .36, 1) !important;
+  will-change: left, width, transform;
+  z-index: 3;
+}
+html.home-fixed body.guest #hero .hero-welcome-title,
+html.home-fixed body.guest #hero .hero-welcome-desc {
+  transition:
+    font-size .7s cubic-bezier(.22, .61, .36, 1),
+    margin .7s cubic-bezier(.22, .61, .36, 1),
+    max-width .7s cubic-bezier(.22, .61, .36, 1) !important;
+}
+
+/* Hidden right-hand panel: zero width until the tour opens. */
+html.home-fixed body.guest #hero .resort-tour {
+  position: absolute !important;
+  top: 50% !important;
+  right: 3% !important;
+  width: 0 !important;
+  max-width: 0 !important;
+  height: min(66dvh, 600px) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translate(28px, -50%) scale(.985) !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  transition:
+    width .7s cubic-bezier(.22, .61, .36, 1),
+    max-width .7s cubic-bezier(.22, .61, .36, 1),
+    opacity .45s ease,
+    transform .7s cubic-bezier(.22, .61, .36, 1) !important;
+  will-change: width, opacity, transform;
+  z-index: 2;
+}
+html.home-fixed body.guest #hero.tour-open .resort-tour {
+  width: 54% !important;
+  max-width: 54% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translate(0, -50%) !important;
+  pointer-events: auto !important;
+}
+
+/* Open: copy left-aligned in roughly 40% of the viewport. */
+html.home-fixed body.guest #hero.tour-open .hero-inner > .hero-card {
+  left: 3% !important;
+  width: 40% !important;
+  max-width: 40% !important;
+  padding-right: 1.4vw !important;
+  transform: translate(0, -50%) !important;
+  text-align: left !important;
+}
+html.home-fixed body.guest #hero.tour-open .hero-welcome-title {
+  text-align: left !important;
+  margin: 0 0 14px !important;
+  font-size: clamp(1.85rem, 3.4vw, 3.4rem) !important;
+  line-height: 1.08 !important;
+}
+html.home-fixed body.guest #hero.tour-open .hero-welcome-desc {
+  text-align: left !important;
+  margin: 0 0 22px !important;
+  max-width: 42ch !important;
+  font-size: clamp(.9rem, 1.05vw, 1.02rem) !important;
+  line-height: 1.55 !important;
+}
+html.home-fixed body.guest #hero.tour-open .home-actions {
+  justify-content: flex-start !important;
+  margin: 0 !important;
+}
+
+/* CTA swap: the calendar pill collapses away and an editorial "View
+   Accommodation" link slides in beside the active Resort pill. No icons —
+   the two default CTAs are text only. */
+html.home-fixed body.guest #hero .home-actions .home-action-primary {
+  max-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  margin-right: 0;
+  transition: max-width .55s cubic-bezier(.22, .61, .36, 1),
+              opacity .3s ease,
+              padding .55s cubic-bezier(.22, .61, .36, 1),
+              margin .55s cubic-bezier(.22, .61, .36, 1),
+              border-width .3s ease,
+              transform .18s ease;
+}
+html.home-fixed body.guest #hero.tour-open .home-actions .home-action-primary {
+  max-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  /* Cancel the flex gap left behind by the collapsed pill so the Resort
+     pill lands exactly on the primary CTA's starting edge. */
+  margin-right: -18px !important;
+  border-width: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: scale(.94) !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  max-width: 0;
+  min-width: 0;
+  margin-left: -18px; /* cancels its own flex gap while collapsed */
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  text-decoration: none;
+  color: rgba(255, 255, 255, .94) !important;
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .045em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .35);
+  transform: translateX(-8px);
+  transition: max-width .6s cubic-bezier(.22, .61, .36, 1),
+              opacity .35s ease,
+              margin .6s cubic-bezier(.22, .61, .36, 1),
+              transform .6s cubic-bezier(.22, .61, .36, 1);
+}
+html.home-fixed body.guest #hero.tour-open .home-actions .tour-stays-link {
+  max-width: 300px !important;
+  margin-left: 0 !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 18px;
+  background: currentColor;
+  opacity: .38;
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-label {
+  position: relative;
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s cubic-bezier(.22, .61, .36, 1);
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-link:hover .tour-stays-label::after,
+html.home-fixed body.guest #hero .home-actions .tour-stays-link:focus-visible .tour-stays-label::after {
+  transform: scaleX(1);
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-arrow {
+  display: inline-block;
+  transition: transform .35s cubic-bezier(.22, .61, .36, 1);
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-link:hover .tour-stays-arrow,
+html.home-fixed body.guest #hero .home-actions .tour-stays-link:focus-visible .tour-stays-arrow {
+  transform: translateX(4px);
+}
+html.home-fixed body.guest #hero .home-actions .tour-stays-link:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .75);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+html.home-fixed body.guest #hero .hero-dots { transition: opacity .35s ease !important; }
+html.home-fixed body.guest #hero.tour-open .hero-dots { opacity: 0 !important; pointer-events: none !important; }
+
+/* The Resort button turns into an active frosted-glass pill. */
+html.home-fixed body.guest #hero .home-action.tour-toggle.is-active,
+html.home-fixed body.guest #hero .home-action[aria-expanded="true"] {
+  background: rgba(9, 35, 56, .78) !important;
+  background-image: linear-gradient(180deg, rgba(63, 129, 196, .55), rgba(9, 35, 56, .88)) !important;
+  border: 1px solid rgba(255, 255, 255, .58) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28),
+              0 0 0 3px rgba(255, 255, 255, .10),
+              0 18px 34px -22px rgba(0, 0, 0, .85) !important;
+}
+
+/* ---- Slideshow frame: one border, the raw photo, a minimal overlay ------- */
+html.home-fixed body.guest #hero .tour-stage {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0;
+  /* The single outer border lives here. Nothing else frames the photo. */
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+html:not([data-theme="dark"]) body.guest #hero .tour-stage {
+  border-color: rgba(255, 255, 255, .72);
+}
+html.home-fixed body.guest #hero .tour-track {
+  display: flex;
+  height: 100%;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+html.home-fixed body.guest #hero .tour-track::-webkit-scrollbar { display: none; }
+html.home-fixed body.guest #hero .tour-track.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+/* The raw image is the only thing inside the frame: no card wrapper, no
+   padding, border, radius, shadow or background between frame and photo. */
+html.home-fixed body.guest #hero .tour-slide {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  transform: scale(1.001);
+  transition: transform .8s cubic-bezier(.22, .61, .36, 1);
+  scroll-snap-align: start;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+html.home-fixed body.guest #hero .tour-slide:hover { transform: scale(1.03); }
+html.home-fixed body.guest #hero .tour-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: clamp(16px, 2vw, 28px) clamp(18px, 2.2vw, 34px) clamp(58px, 7vh, 74px);
+  color: #fff;
+  background: linear-gradient(to top, rgba(0, 0, 0, .86), rgba(0, 0, 0, .38) 48%, transparent);
+  pointer-events: none;
+}
+html.home-fixed body.guest #hero .tour-kicker {
+  display: inline-block;
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .72);
+}
+html.home-fixed body.guest #hero .tour-scrim h3 {
+  margin: 8px 0 6px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.5rem, 2.5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .50);
+}
+html.home-fixed body.guest #hero .tour-scrim p {
+  margin: 0;
+  max-width: 38ch;
+  font-size: clamp(.8rem, .95vw, .95rem);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .82);
+}
+
+/* ---- Slideshow controls: overlaid at the bottom of the frame ------------- */
+html.home-fixed body.guest #hero .tour-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px clamp(12px, 2vw, 20px) 14px;
+  pointer-events: auto;
+}
+html.home-fixed body.guest #hero .tour-arrow {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1px solid rgba(255, 255, 255, .24) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .12) !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+html.home-fixed body.guest #hero .tour-arrow:hover {
+  background: rgba(255, 255, 255, .24) !important;
+  box-shadow: none !important;
+  transform: translateY(-1px) !important;
+}
+html.home-fixed body.guest #hero .tour-arrow:active { transform: translateY(0) !important; }
+html.home-fixed body.guest #hero .tour-arrow .ic { width: 18px; height: 18px; }
+html.home-fixed body.guest #hero .tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto;
+}
+html.home-fixed body.guest #hero .tour-dot {
+  width: 7px !important;
+  height: 7px !important;
+  min-width: 7px !important;
+  min-height: 7px !important;
+  max-width: 7px !important;
+  max-height: 7px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .32) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: width .35s ease, background-color .35s ease;
+}
+html.home-fixed body.guest #hero .tour-dot.on {
+  width: 22px !important;
+  max-width: 22px !important;
+  background: #fff !important;
+}
+html.home-fixed body.guest #hero .tour-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  font-size: .70rem;
+  letter-spacing: .12em;
+  color: rgba(255, 255, 255, .72);
+  white-space: nowrap;
+}
+html.home-fixed body.guest #hero .tour-count b { font-weight: 700; color: #fff; }
+html.home-fixed body.guest #hero .tour-count i { font-style: normal; opacity: .5; }
+
+/* Controls sit on the dark scrim in both themes, so they stay light. */
+
+/* Medium desktop: keep the split but tighten the copy and pills. */
+@media (min-width: 760px) and (max-width: 1100px) {
+  html.home-fixed body.guest #hero.tour-open .hero-welcome-desc { font-size: .86rem !important; }
+  html.home-fixed body.guest #hero.tour-open .home-action {
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    font-size: .80rem !important;
+  }
+  html.home-fixed body.guest #hero.tour-open .home-action .ic-sm { width: 16px !important; height: 16px !important; }
+}
+
+/* Mobile / small tablets: stack the copy above the tour panel. */
+@media (max-width: 759px) {
+  html.home-fixed body.guest #hero .hero-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 14px !important;
+    padding: 96px 16px 24px !important;
+    overflow: hidden !important;
+  }
+  html.home-fixed body.guest #hero .hero-inner > .hero-card {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+    padding: 0 !important;
+    text-align: center !important;
+    transition: opacity .35s ease !important;
+  }
+  html.home-fixed body.guest #hero .resort-tour {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    transform: none !important;
+    visibility: hidden !important;
+    overflow: hidden !important;
+    transition: height .6s cubic-bezier(.22, .61, .36, 1), opacity .45s ease !important;
+  }
+  html.home-fixed body.guest #hero.tour-open .resort-tour {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: min(46vh, 420px) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+  }
+  html.home-fixed body.guest #hero.tour-open .hero-inner { justify-content: flex-start !important; }
+  html.home-fixed body.guest #hero.tour-open .hero-inner > .hero-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    transform: none !important;
+    text-align: center !important;
+  }
+  html.home-fixed body.guest #hero.tour-open .hero-welcome-title {
+    text-align: center !important;
+    margin: 0 0 8px !important;
+    font-size: clamp(1.5rem, 6vw, 2.1rem) !important;
+  }
+  html.home-fixed body.guest #hero.tour-open .hero-welcome-desc { display: none !important; }
+  html.home-fixed body.guest #hero.tour-open .home-actions { justify-content: center !important; }
+  html.home-fixed body.guest #hero .tour-stage { border-radius: 18px; }
+  html.home-fixed body.guest #hero .tour-scrim { padding: 14px 16px 52px; }
+  html.home-fixed body.guest #hero .tour-controls { padding: 8px 10px 10px; }
+  html.home-fixed body.guest #hero .tour-scrim h3 { margin: 4px 0; font-size: 1.2rem; }
+  html.home-fixed body.guest #hero .tour-scrim p {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: .76rem;
+  }
+  html.home-fixed body.guest #hero .tour-arrow {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    max-width: 32px !important;
+    max-height: 32px !important;
+  }
+}
+
+
+/* ==========================================================================
+   Calendar-only availability popup + separate date results pop-up.
+   Both reuse .modal.availability-modal for the same entrance animation,
+   backdrop blur and luxury Dark/Light styling. Nothing sits below the
+   calendar inside the availability dialog.
+   ========================================================================== */
+html body.guest dialog.availability-modal .dialog-header {
+  display: flex !important;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px !important;
+  padding: 0 0 8px !important;
+  border-bottom: 1px solid var(--neu-light, rgba(255, 255, 255, .35));
+}
+html body.guest dialog.availability-modal .dialog-header-copy { min-width: 0; }
+html body.guest dialog.availability-modal .dialog-header h3 { margin: 0 !important; }
+html body.guest dialog.availability-modal .dialog-header .modal-x {
+  flex: 0 0 auto;
+  width: 34px; height: 34px; min-width: 34px; min-height: 34px;
+  margin-top: 0;
+}
+html body.guest dialog.availability-modal .home-cal { margin: 0 !important; }
+html body.guest dialog.availability-modal .gcal .legend,
+html body.guest dialog.availability-modal .gcal .hint { display: none !important; }
+html body.guest dialog.availability-modal .day-results,
+html body.guest dialog.availability-modal .row.end.mt-2,
+html body.guest dialog.availability-modal .home-cal .card-head { display: none !important; }
+
+/* --- Date-results pop-up -------------------------------------------------- */
+html body.guest dialog.day-modal {
+  width: min(560px, calc(100vw - 24px)) !important;
+  padding: 14px 16px 16px !important;
+}
+html body.guest dialog.day-modal .day-header { margin-bottom: 12px !important; }
+html body.guest dialog.day-modal .day-header h3 { font-size: 1.02rem !important; line-height: 1.2; }
+html body.guest dialog.day-modal .day-header .eyebrow { display: block !important; }
+html body.guest dialog.day-modal .day-body { max-height: min(62dvh, 560px); overflow-y: auto; }
+html body.guest dialog.day-modal .day-cards {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+html body.guest dialog.day-modal .day-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  border: 0 !important;
+  background: var(--neu-base, #dceefa) !important;
+  color: var(--neu-ink, #16394f) !important;
+  box-shadow: var(--neu-small, 3px 3px 7px rgba(132,160,180,.30), -3px -3px 7px rgba(255,255,255,.50)) !important;
+}
+html body.guest dialog.day-modal .day-card-thumb {
+  width: 64px; height: 64px;
+  flex: 0 0 64px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; overflow: hidden;
+  background: var(--neu-base, #dceefa);
+  box-shadow: var(--neu-inset, inset 3px 3px 7px rgba(132,160,180,.32), inset -3px -3px 7px rgba(255,255,255,.55)) !important;
+  font-size: 24px;
+}
+html body.guest dialog.day-modal .day-card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body.guest dialog.day-modal .day-card-info { min-width: 0; }
+html body.guest dialog.day-modal .day-card-title { display: block; color: var(--neu-ink, #16394f) !important; font-size: .98rem; margin-bottom: 3px; }
+html body.guest dialog.day-modal .day-card-meta { display: block; color: var(--neu-muted, #6b879b) !important; font-size: .8rem; }
+html body.guest dialog.day-modal .day-card-action {
+  display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+  color: var(--neu-primary, #1877ad) !important;
+  font-size: .8rem; font-weight: 700; letter-spacing: .02em;
+  text-decoration: none;
+}
+html body.guest dialog.day-modal .day-card-action-arrow { transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+html body.guest dialog.day-modal .day-card-action:hover .day-card-action-arrow { transform: translateX(4px); }
+html body.guest dialog.day-modal .day-card-action-label { position: relative; }
+html body.guest dialog.day-modal .day-card-action-label::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .3s ease;
+}
+html body.guest dialog.day-modal .day-card-action:hover .day-card-action-label::after { transform: scaleX(1); }
+html body.guest dialog.day-modal .day-empty { padding: 18px 8px; color: var(--neu-muted, #6b879b) !important; text-align: center; }
+html body.guest dialog.day-modal .day-loading { padding: 18px 8px; color: var(--neu-muted, #6b879b); }
+@media (max-width: 520px) {
+  html body.guest dialog.day-modal .day-card { grid-template-columns: 52px minmax(0,1fr); gap: 10px; }
+  html body.guest dialog.day-modal .day-card-thumb { width: 52px; height: 52px; flex-basis: 52px; }
+  html body.guest dialog.day-modal .day-card-action { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+
+/* ==========================================================================
+   Glass-Neumorphic curved frames (rounded-3xl = 1.5rem), Dark + Light.
+   Calendar modal (#availabilityDialog) and slideshow frame (.tour-stage)
+   share a translucent frosted glass layer + dual soft extrusion shadows +
+   a subtle inner bevel. Inner cards never draw a second frame.
+   ========================================================================== */
+
+/* ---- Calendar modal ------------------------------------------------------ */
+html body.guest dialog#availabilityDialog,
+html.home-fixed body.guest dialog#availabilityDialog {
+  border-radius: 1.5rem !important;                    /* rounded-3xl */
+  border: 1px solid rgba(255, 255, 255, .80) !important; /* light hairline */
+  background: rgba(255, 255, 255, .75) !important;      /* bg-white/75 */
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important; /* backdrop-blur-xl */
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  box-shadow:
+    12px 12px 30px rgba(15, 23, 42, .12),
+    -8px -8px 24px rgba(255, 255, 255, .90),
+    inset 0 1px 2px rgba(255, 255, 255, .80) !important;
+  overflow: hidden !important;
+}
+html.home-fixed[data-theme="dark"] body.guest dialog#availabilityDialog {
+  border-color: rgba(255, 255, 255, .25) !important;
+  background: rgba(255, 255, 255, .10) !important;      /* bg-white/10 */
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, .50),
+    inset 0 1px 1px rgba(255, 255, 255, .25) !important;
+}
+html body.guest dialog#availabilityDialog .home-cal {
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 1.25rem !important;
+}
+
+/* ---- Slideshow frame ----------------------------------------------------- */
+html.home-fixed body.guest #hero .tour-stage {
+  border-radius: 1.5rem !important;                     /* rounded-3xl */
+  border: 1px solid rgba(255, 255, 255, .80) !important;
+  background: rgba(255, 255, 255, .75) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  box-shadow:
+    12px 12px 30px rgba(15, 23, 42, .12),
+    -8px -8px 24px rgba(255, 255, 255, .90),
+    inset 0 1px 2px rgba(255, 255, 255, .80) !important;
+  overflow: hidden !important;
+}
+html.home-fixed[data-theme="dark"] body.guest #hero .tour-stage {
+  border-color: rgba(255, 255, 255, .25) !important;
+  background: rgba(255, 255, 255, .10) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, .50),
+    inset 0 1px 1px rgba(255, 255, 255, .25) !important;
+}
+@media (max-width: 759px) {
+  html body.guest dialog#availabilityDialog,
+  html.home-fixed body.guest dialog#availabilityDialog { border-radius: 1.5rem !important; }
+}
+
+
+/* ==========================================================================
+   Calendar spacing + readability + one-line date titles.
+   ========================================================================== */
+
+/* Larger "Check availability" title */
+html body.guest dialog#availabilityDialog #availDialogTitle {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.01em !important;
+}
+
+/* Balanced breathing room; the grid no longer feels cramped. */
+html body.guest dialog#availabilityDialog { padding: 18px 22px 20px !important; }
+html body.guest dialog#availabilityDialog .dialog-header { padding-bottom: 12px !important; margin-bottom: 14px !important; }
+html body.guest dialog#availabilityDialog .home-cal { padding: 4px 6px 6px !important; }
+html body.guest dialog#availabilityDialog .gcal { display: block !important; }
+html body.guest dialog#availabilityDialog .gcal .row.mb-2 { margin-bottom: 14px !important; padding: 2px 2px 6px !important; }
+html body.guest dialog#availabilityDialog .gcal .cal-nav b { font-size: .9rem !important; }
+html body.guest dialog#availabilityDialog .gcal .cal-grid {
+  gap: 8px !important;
+  grid-auto-rows: minmax(42px, auto) !important;
+  max-height: none !important;
+}
+html body.guest dialog#availabilityDialog .gcal .cal-dow { padding: 6px 4px !important; font-size: .64rem !important; }
+html body.guest dialog#availabilityDialog .gcal .cal-day {
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 7px 4px !important;
+  border-radius: 11px !important;
+}
+html body.guest dialog#availabilityDialog .gcal .cal-day .d { padding-top: 3px !important; font-size: .86rem !important; }
+html body.guest dialog#availabilityDialog .gcal .cal-day small { font-size: .56rem !important; }
+
+/* Larger, single-line date title with small-but-visible parentheses. */
+html body.guest dialog.day-modal .day-header h3,
+html body.guest dialog#dayDialog .day-header h3 {
+  font-size: clamp(1.08rem, 2.2vw, 1.32rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+  white-space: nowrap !important;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html body.guest dialog.day-modal .day-header h3::-webkit-scrollbar { display: none; }
+/* "Available Accommodations ( ... )" - parens smaller but still readable. */
+html body.guest dialog.day-modal .day-header h3,
+html body.guest dialog#dayDialog .day-header h3 { letter-spacing: -.01em !important; }
+
+
+html body.guest dialog.day-modal .day-header h3 .day-paren,
+html body.guest dialog#dayDialog .day-header h3 .day-paren {
+  font-size: .72em !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: inherit !important;
+  opacity: 1 !important;
+  margin: 0 .03em;
+}
+
+
+/* ==========================================================================
+   Contact + Track your booking: clean titles, prominent field labels.
+   ========================================================================== */
+
+/* Contact: heading is just the resort name; keep contact icons. */
+html body.guest dialog.contact-modal #ctTitle { margin: 0; font-size: clamp(1.15rem, 2vw, 1.4rem); }
+
+/* Contact field titles: high contrast, slightly larger, semibold. */
+html body.guest dialog.contact-modal .contact-row small,
+html body.guest dialog.contact-modal .contact-list small {
+  display: block !important;
+  font-size: .9rem !important;            /* text-sm/base */
+  font-weight: 600 !important;            /* font-semibold */
+  line-height: 1.25 !important;
+  letter-spacing: .01em !important;
+  margin-bottom: 2px !important;
+  color: var(--neu-ink, #16394f) !important;
+}
+html.home-fixed[data-theme="dark"] body.guest dialog.contact-modal .contact-row small,
+html.home-fixed[data-theme="dark"] body.guest dialog.contact-modal .contact-list small,
+html[data-theme="dark"] body.guest dialog.contact-modal .contact-row small,
+html[data-theme="dark"] body.guest dialog.contact-modal .contact-list small {
+  color: var(--neu-ink, #e7f0f6) !important;
+}
+html body.guest dialog.contact-modal .contact-row { padding-top: 10px; padding-bottom: 10px; gap: 12px; }
+html body.guest dialog.contact-modal .contact-row .ic-badge { flex: 0 0 auto; }
+
+/* Track your booking: title + subtitle only in the header. */
+html body.guest dialog.track-modal { padding-top: 20px !important; }
+html body.guest dialog.track-modal .modal-x { display: none !important; }
+html body.guest dialog.track-modal #tkTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 !important;
+  font-size: clamp(1.2rem, 2vw, 1.45rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+}
+html body.guest dialog.track-modal .track-no-account,
+html body.guest .track-card .track-no-account,
+html body.guest .track-no-account {
+  display: block !important;
+  font-size: .82rem !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  margin: 0 !important;
+  color: var(--neu-muted, #6b879b) !important;
+  text-transform: none !important;
+}
+html.home-fixed[data-theme="dark"] body.guest .track-no-account,
+html[data-theme="dark"] body.guest .track-no-account { color: var(--neu-muted, #9bb7c9) !important; }
+
+/* track-card header (/track page): title-only, no icons. */
+html body.guest .track-card .head-ic { display: block !important; margin-bottom: 12px !important; }
+html body.guest .track-card .head-ic .ic-badge { display: none !important; }
+html body.guest .track-card .head-ic h3 { margin: 0 0 4px !important; }
+html body.guest .track-card .head-ic .track-no-account { margin: 0 !important; }
+
+
+/* Outrank the compact dialog grid rules with a fully-specified selector. */
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid {
+  gap: 8px !important;
+  grid-auto-rows: minmax(44px, auto) !important;
+  max-height: none !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 7px 4px !important;
+  border-radius: 11px !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-dow { padding: 6px 4px !important; }
+
+
+/* ==========================================================================
+   Explore button: rounded right-pointing arrow silhouette + luxury glass.
+   ========================================================================== */
+html.home-fixed body.guest #hero .home-actions .tour-toggle {
+  position: relative !important;
+  isolation: isolate;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: clamp(112px, 12vw, 150px) !important;   /* arrow body + tip */
+  min-width: clamp(112px, 12vw, 150px) !important;
+  height: 52px !important;                        /* matches Check Availability */
+  min-height: 52px !important;
+  padding: 0 28px 0 20px !important;              /* room for arrow tip */
+  border: 0 !important;                            /* no cartoon outline */
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: rgba(255, 255, 255, .96) !important;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif) !important;
+  font-weight: 700 !important;
+  letter-spacing: .01em !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .35) !important;
+  clip-path: url(#tourArrowClip) !important;       /* entire button is the arrow */
+  -webkit-clip-path: url(#tourArrowClip) !important;
+  overflow: visible !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important; /* backdrop-blur-md */
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)) !important;
+  transition: all .3s cubic-bezier(.22, .61, .36, 1) !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  transition: all .3s cubic-bezier(.22, .61, .36, 1);
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path[stroke] {
+  fill: rgba(255, 255, 255, .15) !important;       /* bg-white/15 dark */
+  stroke: rgba(255, 255, 255, .35) !important;    /* luminous hairline */
+  stroke-width: 2.5 !important;                    /* larger glass border */
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
+  transition: all .3s ease;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle > span {
+  position: relative;
+  z-index: 1;
+  margin-left: -6px;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Light mode */
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle,
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle {
+  color: #0f172a !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 10px 24px rgba(15, 23, 42, .18)) !important;
+}
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path[stroke],
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path[stroke] {
+  fill: rgba(255, 255, 255, .70) !important;       /* bg-white/70 light */
+  stroke: rgba(15, 23, 42, .20) !important;
+}
+/* Dark mode explicit */
+html.home-fixed[data-theme="dark"] body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path[stroke],
+html[data-theme="dark"] body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path[stroke] {
+  fill: rgba(255, 255, 255, .15) !important;
+  stroke: rgba(255, 255, 255, .35) !important;
+}
+/* Hover: border brightens + arrow nudges 4px right */
+html.home-fixed body.guest #hero .home-actions .tour-toggle:hover,
+html.home-fixed body.guest #hero .home-action.tour-toggle:hover {
+  transform: translateX(4px) !important;           /* hover:translate-x-1 */
+  background: transparent !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape path[stroke],
+html.home-fixed body.guest #hero .home-action.tour-toggle:hover .tour-arrow-shape path[stroke] {
+  fill: rgba(255, 255, 255, .25) !important;       /* bg-white/25 */
+  stroke: rgba(255, 255, 255, .60) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape path[stroke],
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape path[stroke] {
+  fill: rgba(255, 255, 255, .90) !important;
+  stroke: rgba(15, 23, 42, .32) !important;
+}
+/* Active tour state keeps the same arrow silhouette; no pill takeover. */
+html.home-fixed body.guest #hero .home-action.tour-toggle.is-active,
+html.home-fixed body.guest #hero .home-action.tour-toggle[aria-expanded="true"] {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-width: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, .96) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-action.tour-toggle.is-active,
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-action.tour-toggle[aria-expanded="true"] {
+  color: #0f172a !important;
+}
+
+/* Track your booking: one-line title + subtitle, no header/form icons. */
+html body.guest dialog.track-modal #tkTitle,
+html body.guest .track-card .head-ic h3 {
+  display: block !important;
+  flex-direction: row !important;
+  white-space: nowrap !important;
+  font-size: clamp(1.15rem, 2vw, 1.4rem) !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+html body.guest dialog.track-modal #tkTitle .track-no-account,
+html body.guest .track-card .track-no-account,
+html body.guest .track-no-account {
+  display: inline !important;
+  white-space: nowrap !important;
+  font-size: .78em !important;
+  font-weight: 500 !important;
+  margin-left: .35em !important;
+  margin-top: 0 !important;
+}
+html body.guest dialog.track-modal .search-box svg,
+html body.guest .track-card .search-box svg { display: none !important; }
+html body.guest dialog.track-modal .modal-x { display: none !important; }
+
+
+/* ==========================================================================
+   Single-svg rounded arrow "Explore" (no second layer), 48px, font-medium.
+   ========================================================================== */
+html.home-fixed body.guest #hero .home-actions .home-action-primary,
+html body.guest #hero .home-actions .home-action-primary {
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle {
+  /* one svg arrow: no clip-path button, no second background layer */
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)) !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 1rem 0 0 !important;                 /* pr-4 */
+  font-weight: 500 !important;                     /* font-medium */
+  letter-spacing: .01em !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  /* not a separate background layer; it IS the button */
+  background: none !important;
+  border: 0 !important;
+  filter: none !important;
+  transition: fill .3s ease, stroke .3s ease, opacity .3s ease;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape path {
+  transition: fill .3s ease, stroke .3s ease, opacity .3s ease;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path {
+  stroke-width: 2.5 !important;
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
+  vector-effect: non-scaling-stroke;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle > span {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding-right: .5rem;
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 500 !important;
+}
+/* Dark */
+html.home-fixed[data-theme="dark"] body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path,
+html[data-theme="dark"] body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path {
+  fill: rgba(255, 255, 255, .14) !important;
+  stroke: rgba(255, 255, 255, .35) !important;
+}
+/* Light */
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path,
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path {
+  stroke-linejoin: round !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path {
+  fill: rgba(255, 255, 255, .75) !important;
+  stroke: rgba(15, 23, 42, .20) !important;
+}
+/* Hover on the single svg path */
+html.home-fixed body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape > path {
+  fill: rgba(255, 255, 255, .25) !important;
+  stroke: rgba(255, 255, 255, .60) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape > path,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .tour-toggle:hover .tour-arrow-shape > path {
+  fill: rgba(255, 255, 255, .90) !important;
+  stroke: rgba(15, 23, 42, .32) !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle { transition: all .3s !important; }
+
+/* ---- Contact hover rules ------------------------------------------------- */
+html body.guest dialog.contact-modal .contact-row,
+html body.guest dialog.contact-modal .contact-row small,
+html body.guest dialog.contact-modal .contact-row b,
+html body.guest dialog.contact-modal .contact-row small::before,
+html body.guest dialog.contact-modal .contact-row small::after,
+html body.guest dialog.contact-modal .contact-row b::before { text-decoration: none !important; border-bottom: 0 !important; }
+html body.guest dialog.contact-modal .contact-row { text-decoration: none !important; }
+html body.guest dialog.contact-modal a.contact-row { text-decoration: none !important; }
+html body.guest dialog.contact-modal a.contact-row small { text-decoration: none !important; border-bottom: 0 !important; }
+html body.guest dialog.contact-modal a.contact-row:hover { text-decoration: none !important; }
+html body.guest dialog.contact-modal a.contact-row:hover small { text-decoration: none !important; border-bottom: 0 !important; }
+/* no underline on titles (Contact Number / Facebook / Email / Location) */
+html body.guest dialog.contact-modal .contact-row small { text-decoration: none !important; }
+html body.guest dialog.contact-modal .contact-row small::after { content: none !important; }
+/* underline only on the value: phone number, Facebook link, email */
+html body.guest dialog.contact-modal a.contact-row b { position: relative; }
+html body.guest dialog.contact-modal a.contact-row b::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+}
+html body.guest dialog.contact-modal a.contact-row:hover b::after { transform: scaleX(1); }
+html body.guest dialog.contact-modal a.contact-row:hover b { text-decoration: none !important; border-bottom: 0 !important; }
+/* Location is not a link */
+html body.guest dialog.contact-modal div.contact-row:hover b::after { content: none !important; transform: scaleX(0) !important; }
+
+/* ---- Track your booking: one-line title + X at right top ----------------- */
+html body.guest dialog.track-modal { position: relative !important; }
+html body.guest dialog.track-modal .modal-x,
+html body.guest dialog.track-modal .icon-btn.modal-x,
+html body.guest dialog.track-modal [data-close-dialog] {
+  display: inline-flex !important;
+  position: absolute !important;
+  top: 14px !important; right: 14px !important;
+  z-index: 5 !important;
+  align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+}
+html body.guest dialog.track-modal .modal-x svg { display: block !important; }
+html body.guest dialog.track-modal #tkTitle {
+  display: block !important;
+  white-space: nowrap !important;
+  max-width: calc(100% - 52px) !important;
+  overflow: visible !important;
+  padding-right: 44px !important;
+  color: var(--neu-ink, #16394f) !important;
+  margin: 0 !important;
+}
+html body.guest dialog.track-modal #tkTitle .track-no-account,
+html body.guest dialog.track-modal .track-no-account,
+html body.guest .track-no-account,
+html body.guest .track-card .track-no-account {
+  display: inline !important;
+  white-space: nowrap !important;
+  color: var(--neu-muted, #6b879b) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-size: .78em !important;
+  font-weight: 500 !important;
+  margin-left: .35em !important;
+}
+html.home-fixed[data-theme="dark"] body.guest dialog.track-modal #tkTitle,
+html[data-theme="dark"] body.guest dialog.track-modal #tkTitle { color: var(--neu-ink, #e7f0f6) !important; }
+html.home-fixed[data-theme="dark"] body.guest .track-no-account,
+html[data-theme="dark"] body.guest .track-no-account { color: var(--neu-muted, #9bb7c9) !important; opacity: 1 !important; }
+html.home-fixed body.guest dialog.track-modal .track-no-account,
+html.home-fixed body.guest dialog.track-modal #tkTitle .track-no-account { visibility: visible !important; opacity: 1 !important; }
+
+
+html.home-fixed body.guest #hero .home-actions .home-action-primary,
+html body.guest #hero .home-actions .home-action-primary,
+html.home-fixed body.guest #hero .home-actions .tour-toggle {
+  box-sizing: border-box !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle { min-width: 0 !important; }
+
+
+/* Crisp, copy-friendly booking references: LZR-00000 */
+.ref-code, .ref-big, #bookingRef, .ref-code b, .ref-big b,
+body.guest .ref-code, body.guest .ref-big, body.admin .ref-code {
+  font-family: ui-monospace, 'SFMono-Regular', 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: .02em !important;
+  text-transform: uppercase !important;
+  line-height: 1.2 !important;
+}
+.ref-code, body.admin .ref-code { font-size: .9rem !important; }
+.ref-big, #bookingRef { font-size: 1.6rem !important; letter-spacing: .04em !important; }
+body.guest .ref-code, body.guest .ref-big, body.admin .ref-code { color: inherit !important; }
+html[data-theme="dark"] .ref-code, html[data-theme="dark"] .ref-big, html[data-theme="dark"] #bookingRef,
+html.home-fixed[data-theme="dark"] .ref-code, html.home-fixed[data-theme="dark"] .ref-big { color: #e7f0f6 !important; }
+html:not([data-theme="dark"]) .ref-code, html:not([data-theme="dark"]) .ref-big, html:not([data-theme="dark"]) #bookingRef { color: #16394f !important; }
+
+
+/* ==========================================================================
+   Blue Glassmorphism "Check Availability" CTA (text-only, pill, 48px).
+   Theme-adaptive Dark/Light. Adjacent "Explore" arrow stays the same height.
+   ========================================================================== */
+html.home-fixed body.guest #hero .home-actions .home-action-primary,
+html body.guest #hero .home-actions .home-action-primary {
+  display: inline-flex !important;
+  align-items: center !important; justify-content: center !important;
+  text-align: center;
+  white-space: nowrap;
+  border-radius: 999px !important;             /* rounded-full */
+  height: 48px !important; min-height: 48px !important; max-height: 48px !important;
+  box-sizing: border-box !important;
+  border: 1px solid rgba(125, 211, 252, .40) !important; /* sky-300/40 */
+  color: #ffffff !important;                    /* text-white */
+  font-weight: 500 !important;                  /* font-medium */
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif) !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important; /* backdrop-blur-md */
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  transition: all .3s cubic-bezier(.22, .61, .36, 1) !important; /* transition-all duration-300 */
+  /* Light mode defaults (overridden for dark below) */
+  background: rgba(2, 132, 199, .75) !important;                 /* bg-sky-600/75 */
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, .60) !important;             /* border-white/60 */
+  box-shadow: 0 8px 20px rgba(2, 132, 199, .25), inset 0 1px 1px rgba(255, 255, 255, .45) !important;
+}
+/* Dark mode: deep luminous sapphire/azure frosted glass + icy-blue border + blue glow */
+html.home-fixed[data-theme="dark"] body.guest #hero .home-actions .home-action-primary,
+html[data-theme="dark"] body.guest #hero .home-actions .home-action-primary {
+  background: rgba(14, 165, 233, .25) !important;                /* bg-sky-500/25 */
+  background-image: none !important;
+  border-color: rgba(125, 211, 252, .40) !important;             /* border-sky-300/40 */
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, .28), inset 0 1px 1px rgba(255, 255, 255, .30) !important;
+}
+/* Light mode explicit: rich yet translucent ocean/azure + luminous inner edge */
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .home-action-primary,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .home-action-primary {
+  background: rgba(2, 132, 199, .75) !important;                 /* bg-sky-600/75 */
+  border-color: rgba(255, 255, 255, .60) !important;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, .25), inset 0 1px 1px rgba(255, 255, 255, .45) !important;
+}
+/* Hover: intensify tint + border luminance + subtle lift */
+html.home-fixed body.guest #hero .home-actions .home-action-primary:hover {
+  transform: translateY(-2px) !important;                        /* hover:-translate-y-0.5 */
+}
+html.home-fixed[data-theme="dark"] body.guest #hero .home-actions .home-action-primary:hover,
+html[data-theme="dark"] body.guest #hero .home-actions .home-action-primary:hover {
+  background: rgba(14, 165, 233, .35) !important;                /* hover:bg-sky-500/35 */
+  border-color: rgba(186, 230, 253, .60) !important;
+  box-shadow: 0 12px 28px rgba(14, 165, 233, .34), inset 0 1px 1px rgba(255, 255, 255, .38) !important;
+}
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .home-action-primary:hover,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .home-action-primary:hover {
+  background: rgba(2, 132, 199, .90) !important;                 /* hover:bg-sky-600/90 */
+  border-color: rgba(255, 255, 255, .75) !important;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, .32), inset 0 1px 1px rgba(255, 255, 255, .55) !important;
+}
+
+/* ==========================================================================
+   Interactive guest contact links (Owner + Staff + Guest views).
+   tel: / mailto: / Facebook(new tab). Hover underline; empty = plain.
+   ========================================================================== */
+a.contact-link {
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: color .2s ease;
+}
+a.contact-link:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+html[data-theme="dark"] a.contact-link:hover { color: #e7f0f6; }
+html:not([data-theme="dark"]) a.contact-link:hover { color: #16394f; }
+.contact-link.contact-tel, .contact-link.contact-email, .contact-link.contact-facebook { text-decoration: none; }
+.contact-link.contact-tel:hover, .contact-link.contact-email:hover, .contact-link.contact-facebook:hover { text-decoration: underline; text-underline-offset: 4px; }
+.contact-missing { text-decoration: none !important; cursor: default; }
+.detail-list b a.contact-link, .contact-list a.contact-link, .contact-row a.contact-link { text-decoration: none; }
+.detail-list b a.contact-link:hover, .contact-list a.contact-link:hover, .contact-row a.contact-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* `data-copy` fallback tooltip */
+a[data-copy] { position: relative; }
+a[data-copy][data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px;
+  background: rgba(15, 23, 42, .92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none;
+}
+.lz-copy-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px);
+  z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: rgba(15, 23, 42, .92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+}
+.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Final: dark-mode Check Availability outranks the light block. */
+html.home-fixed[data-theme="dark"] body.guest #hero .home-actions .home-action-primary,
+html[data-theme="dark"] body.guest #hero .home-actions .home-action-primary,
+html.home-fixed[data-theme="dark"] #hero .home-actions .home-action-primary,
+html[data-theme="dark"] #hero .home-actions .home-action-primary {
+  background-color: rgba(14, 165, 233, .25) !important;
+  background: rgba(14, 165, 233, .25) !important;
+  background-image: none !important;
+  border-color: rgba(125, 211, 252, .40) !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, .28), inset 0 1px 1px rgba(255, 255, 255, .30) !important;
+  color: #ffffff !important;
+}
+
+/* Light/dark explicit for guest + staff contact links. */
+html[data-theme="dark"] a.contact-link, html.home-fixed[data-theme="dark"] a.contact-link { color: inherit; }
+html[data-theme="dark"] a.contact-link:hover { color: #e7f0f6; text-decoration: underline; text-underline-offset: 4px; }
+html:not([data-theme="dark"]) a.contact-link:hover { color: #16394f; text-decoration: underline; text-underline-offset: 4px; }
+
+
+/* ==========================================================================
+   Explore arrow: text fits inside, larger border; active = curved pill
+   (same border style as Check Availability, no arrow silhouette).
+   ========================================================================== */
+html.home-fixed body.guest #hero .home-actions .tour-toggle {
+  min-width: 0 !important;
+  overflow: visible !important;
+  padding: 0 1rem 0 .5rem !important;     /* pr-4, tight tail */
+  font-size: .95rem !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+  filter: drop-shadow(0 10px 24px rgba(0,0,0,.45)) !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  transform: none !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle .tour-arrow-shape > path {
+  stroke-width: 3.5 !important;            /* larger arrow border */
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
+}
+html.home-fixed body.guest #hero .home-actions .tour-toggle > span {
+  position: relative !important;
+  z-index: 1 !important;
+  margin: 0 !important;
+  margin-left: 0 !important;
+  padding-right: .35rem !important;
+  max-width: calc(100% - 1.4rem);
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  line-height: 1 !important;
+}
+
+/* Active: sleek curved pill matching Check Availability, NOT an arrow. */
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active,
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"],
+html body.guest #hero .home-actions .home-action.tour-toggle.is-active,
+html body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"] {
+  border-radius: 999px !important;          /* rounded-full / curved */
+  border: 1px solid rgba(125, 211, 252, .40) !important;
+  background: rgba(14, 165, 233, .25) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, .28), inset 0 1px 1px rgba(255,255,255,.30) !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  width: auto !important; min-width: 0 !important;
+  height: 48px !important; min-height: 48px !important; max-height: 48px !important;
+  padding: 0 1.25rem !important;
+  filter: drop-shadow(0 8px 20px rgba(14,165,233,.28)) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+}
+/* Light active: match Check Availability light */
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .home-action.tour-toggle.is-active,
+html.home-fixed:not([data-theme="dark"]) body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"],
+html:not([data-theme="dark"]) body.guest #hero .home-actions .home-action.tour-toggle.is-active,
+html:not([data-theme="dark"]) body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"] {
+  background: rgba(2, 132, 199, .75) !important;
+  border-color: rgba(255, 255, 255, .60) !important;
+  box-shadow: 0 8px 20px rgba(2,132,199,.25), inset 0 1px 1px rgba(255,255,255,.45) !important;
+}
+/* Hide the arrow shape when active */
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active .tour-arrow-shape,
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"] .tour-arrow-shape,
+html body.guest #hero .home-actions .home-action.tour-toggle.is-active .tour-arrow-shape { display: none !important; }
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active > span { margin: 0 !important; padding-right: 0 !important; max-width: none !important; }

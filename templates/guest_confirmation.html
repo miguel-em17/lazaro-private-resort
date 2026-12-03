@@ -10,7 +10,7 @@
     {% if pending_conflict %}<p class="alert alert-warning mt-1"><span class="alert-body">Another request for the same dates is also awaiting review. The resort will confirm availability in order of review.</span></p>{% endif %}
     <hr>
     <div class="detail-list">
-      <div><small>Guest name</small><b>{{ r.guest_name }}</b></div><div><small>Contact</small><b>{{ r.phone }}</b></div><div><small>Email</small><b>{{ r.email }}</b></div>
+      <div><small>Guest name</small><b>{{ r.guest_name }}</b></div><div><small>Contact</small>{% if r.phone %}<b><a class="contact-link contact-tel" href="{{ r.phone|tel_href }}" data-copy="{{ r.phone }}" data-tip="Click to call · right-click to copy" title="Call {{ r.phone }}">{{ r.phone }}</a></b>{% else %}<b class="contact-missing">Not provided</b>{% endif %}</div><div><small>Email</small>{% if r.email %}<b><a class="contact-link contact-email" href="{{ r.email|mailto_href }}" data-copy="{{ r.email }}" data-tip="Open email · right-click to copy" title="Email {{ r.email }}">{{ r.email }}</a></b>{% else %}<b class="contact-missing">Not provided</b>{% endif %}</div><div><small>Facebook</small>{% if r.facebook %}<b><a class="contact-link contact-facebook" href="{{ r.facebook|facebook_url }}" target="_blank" rel="noopener noreferrer" data-copy="{{ r.facebook|facebook_url }}" title="{{ r.facebook }}">{{ r.facebook }}</a></b>{% else %}<b class="contact-missing">Not provided</b>{% endif %}</div>
       <div><small>Accommodation</small><b>{{ r.accommodation }}</b></div><div><small>Check-in</small><b>{{ r.checkin|pdate }}</b></div><div><small>Check-out</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use (same day)' }}</b></div>
       <div><small>Number of guests</small><b>{{ r.guests_count }}</b></div><div><small>Estimated total</small><b>{{ r.amount|peso }}</b></div><div><small>Balance</small><b>{{ balance|peso }}</b></div>
     </div>
@@ -18,7 +18,7 @@
     <hr>
     {% include '_pay_through.html' %}
     <h4>Resort contact</h4>
-    <div class="row wrap small">{% if site.phone %}<span>{{ icon('phone','ic-sm') }} {{ site.phone }}</span>{% endif %}{% if site.email %}<span>{{ icon('mail','ic-sm') }} {{ site.email }}</span>{% endif %}{% if site.address %}<span>{{ icon('pin','ic-sm') }} {{ site.address }}</span>{% endif %}{% if not (site.phone or site.email or site.address) %}<span class="muted">Contact details not yet posted.</span>{% endif %}</div>
+    <div class="row wrap small">{% if site.phone %}<span>{{ icon('phone','ic-sm') }} <a class="contact-link contact-tel" href="{{ site.phone|tel_href }}" data-copy="{{ site.phone }}" title="Call {{ site.phone }}">{{ site.phone }}</a></span>{% endif %}{% if site.email %}<span>{{ icon('mail','ic-sm') }} <a class="contact-link contact-email" href="{{ site.email|mailto_href }}" data-copy="{{ site.email }}" title="Email {{ site.email }}">{{ site.email }}</a></span>{% endif %}{% if site.facebook %}<span>{{ icon('arrow','ic-sm') }} <a class="contact-link contact-facebook" href="{{ site.facebook|facebook_url }}" target="_blank" rel="noopener noreferrer" title="{{ site.facebook }}">{{ site.facebook }}</a></span>{% endif %}{% if site.address %}<span>{{ icon('pin','ic-sm') }} {{ site.address }}</span>{% endif %}{% if not (site.phone or site.email or site.address) %}<span class="muted">Contact details not yet posted.</span>{% endif %}</div>
     <div class="row mt-2 no-print"><button class="btn" onclick="window.print()">Print</button><a class="btn btn-primary" href="{{ url_for('index') }}">Back to home</a></div>
   </div>
 </div>

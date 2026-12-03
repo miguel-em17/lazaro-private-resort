@@ -37,7 +37,7 @@ REAL_ACCOMMODATIONS = (
         'price_unit': 'per booking',
         'capacity': 20,
         'amenities': (
-            '2 family rooms - 18 to 20pax AC, Kubo - no aircon, '
+            '2 family rooms AC, Kubo - no aircon, '
             '2 CR - with shampoo, conditioner & body wash, Towel not included, '
             'Veranda - with table & chairs, Karaoke, Free wi-fi, Living room, '
             'Dining Area, Refrigerator, Microwave, Rice cooker, cookwares, '
@@ -54,7 +54,7 @@ REAL_ACCOMMODATIONS = (
         'price_unit': 'per booking',
         'capacity': 20,
         'amenities': (
-            '2 family rooms - 20pax AC, '
+            '2 family rooms AC, '
             '2 CR - with shampoo, conditioner & body wash, '
             'Towel not included, table & chairs, Karaoke, Free wi-fi, '
             'Living room, Dining Area, Refrigerator, Microwave, Rice cooker, cookwares, '
@@ -69,7 +69,7 @@ AMENITY_CHIPS = (
     'Parking', 'Swimming pool', 'Gazebo', 'Videoke', 'Karaoke',
     'Billiard Table', 'Table Tennis', 'Free Wi-Fi', 'Kubo',
     'Tables & Chairs', 'Barbeque Griller', 'Water Dispenser - 1 Gallon',
-    'Clean Bathroom', '2 family rooms - 20pax AC', 'Kubo - no aircon',
+    'Clean Bathroom', '2 family rooms AC', 'Kubo - no aircon',
     '2 CR - with shampoo, conditioner & body wash', 'Towel not included',
     'Veranda - with table & chairs', 'Living room', 'Dining Area',
     'Refrigerator', 'Microwave', 'Rice cooker', 'Cookwares',

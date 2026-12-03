@@ -27,22 +27,24 @@
     <section class="rd-info">
       <h1 class="mt-1 metal-blue">{{ a.name }}</h1>
       <p class="rd-desc">{{ a.description or 'Contact the resort for more details about this accommodation.' }}</p>
+      <div class="rd-capacity">
+        <div class="rd-facts">
+          <div>{{ icon('users') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
+          <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
+          {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
+        </div>
+      </div>
       {% if amenities %}
       <div class="rd-offers">
         <h3>What it offers</h3>
         <ul class="rd-amen">
-          {% for t in amenities %}<li{% if loop.index > 3 %} class="rd-amen-more" hidden{% endif %}>{{ icon('check','ic-sm') }}{{ t }}</li>{% endfor %}
+          {% for t in amenities %}<li{% if loop.index > 3 %} class="rd-amen-more" hidden{% endif %}>{{ icon('check','ic-sm') }}<span class="rd-amen-text">{{ t }}</span></li>{% endfor %}
         </ul>
         {% if amenities|length > 3 %}
         <button class="btn btn-ghost rd-amen-toggle" type="button" data-amen-toggle aria-expanded="false">Show all {{ amenities|length }} amenities</button>
         {% endif %}
       </div>
       {% endif %}
-      <div class="rd-facts">
-        <div>{{ icon('person') }}<span><small>Capacity</small><b>{{ capacity_label(a.capacity) }}</b></span></div>
-        <div>{{ icon('wallet') }}<span><small>Rate</small><b>{{ a.price|peso }} {{ a.price_unit }}</b></span></div>
-        {% if site.hours %}<div>{{ icon('clock') }}<span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
-      </div>
     </section>
   </div>
 

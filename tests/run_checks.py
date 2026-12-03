@@ -105,9 +105,9 @@ for url in ('/', '/rooms', f'/rooms/{VILLA}', '/book', '/track', '/login'):
 # ---- 1. valid guest booking
 r = post(guest, '/book', booking())
 check('1. Valid booking redirects to confirmation', r.status_code == 302 and '/booking/' in r.headers['Location'], r.status_code)
-ref = re.search(r'/booking/([A-Z2-9]{5})', r.headers.get('Location', '')).group(1)
-check('1. Booking reference is five random letters and numbers',
-      len(ref) == 5 and re.fullmatch(r'[A-Z2-9]{5}', ref) is not None, ref)
+ref = re.search(r'/booking/(LZR-\d{5,})', r.headers.get('Location', '')).group(1)
+check('1. Booking reference is LZR-00000',
+      re.fullmatch(r'LZR-\d{5,}', ref) is not None, ref)
 page = guest.get(r.headers['Location']).get_data(as_text=True)
 check('1. Confirmation shows reference, dates, status Pending', ref in page and 'Pending' in page and 'Juan Dela Cruz' in page)
 row = conn.execute('SELECT * FROM reservations WHERE reference=?', (ref,)).fetchone()
@@ -116,7 +116,7 @@ check('1. Notification created for Owner', conn.execute("SELECT COUNT(*) FROM no
 
 # ---- pricing per person / day-use
 r = post(guest, '/book', booking(accommodation_id=CABANA, booking_type='Day-use', checkout='', guests='6', checkin=D(5), email='maria@example.com', phone='09181112222'))
-ref2 = re.search(r'/booking/([A-Z2-9]{5})', r.headers.get('Location', '')).group(1)
+ref2 = re.search(r'/booking/(LZR-\d{5,})', r.headers.get('Location', '')).group(1)
 check('1b. Day-use per-person pricing 6 x 300 = 1,800', conn.execute('SELECT amount FROM reservations WHERE reference=?', (ref2,)).fetchone()[0] == 1800.0)
 
 # ---- 2. invalid dates keep entered data and show messages
@@ -165,7 +165,7 @@ check('6. Owner login works', r.status_code == 302)
 check('3. No date conflict before an overlapping request exists', 'Date conflict' not in owner.get('/reservations').get_data(as_text=True))
 r = post(guest, '/book', booking(name='Pedro Penduko', email='pedro@example.com', phone='09191112222', checkin=D(11), checkout=D(13)))
 check('4. Overlapping PENDING request accepted (staff review)', r.status_code == 302, r.status_code)
-ref3 = re.search(r'/booking/([A-Z2-9]{5})', r.headers['Location']).group(1)
+ref3 = re.search(r'/booking/(LZR-\d{5,})', r.headers['Location']).group(1)
 rid1 = row['id']; rid3 = conn.execute('SELECT id FROM reservations WHERE reference=?', (ref3,)).fetchone()[0]
 check('4. Staff list flags the date conflict', 'Date conflict' in owner.get('/reservations').get_data(as_text=True))
 r = post(owner, f'/reservation/{rid1}/confirm', {'next': '/dashboard'})

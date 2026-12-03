@@ -200,8 +200,22 @@ dialog_home = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)
 check('Guest hero is fixed home and availability dialog remains',
       'class="home-fixed"' in home and
       'data-check-availability' in stage and
-      'data-open-slider="resortSlider"' in stage and
-      'id="dayResults"' in dialog_home and 'id="availability"' in dialog_home)
+      'data-resort-tour' in stage and
+      'id="resortTour"' in stage and
+      'id="availability"' in dialog_home and
+      'id="dayResults"' not in dialog_home and
+      'id="dayDialog"' in home)
+
+check('Resort button reveals a single-frame full-bleed photo tour',
+      'class="resort-tour"' in stage and
+      'class="tour-track"' in stage and
+      'class="tour-slide"' in stage and
+      'data-tour-slide=' in stage and
+      'class="tour-scrim"' in stage and
+      'data-tour-title' in stage and
+      'class="tour-card"' not in stage and 'class="tour-viewport"' not in stage and
+      ('Infinity &amp; Private Pool' in stage or 'Infinity & Private Pool' in stage) and
+      'data-tour-dir="-1"' in stage and 'data-tour-dir="1"' in stage)
 
 check('Side calendar is gone; the calendar lives inside the popup',
       '<section class="card home-cal"' not in stage and 'class="gcal"' not in stage and
@@ -238,7 +252,7 @@ check('Home hero drops body logo, centers copy and offers Check Availability + R
       'class="hero-logo"' not in home and
       'guest-brand' in home and
       'class="hero-welcome-desc"' in home and
-      'Check Availability' in home and '<span>Resort</span>' in home and
+      'Check Availability' in home and '<span>Explore</span>' in home and
       'class="home-actions"' in home and
       'html.home-fixed body.guest #hero .hero-inner .hero-card,' in glass and
       'html.home-fixed[data-theme="dark"] body.guest #hero .hero-inner .hero-card {' in glass)
@@ -315,7 +329,7 @@ check('Guest home cover and CTA buttons use the blue soft surface',
 
 check('Home hero has the two bottom actions and no quick plan',
       'class="home-actions"' in stage and
-      'Check Availability' in stage and '<span>Resort</span>' in stage and
+      'Check Availability' in stage and '<span>Explore</span>' in stage and
       'class="qp-actions"' not in home and 'Find a stay' not in home and
       'Up to 20 guests per room' not in home and
       'Explore Rooms' not in home)
@@ -347,17 +361,15 @@ check('Calendar cells stay compact inside the popup',
       'min-height: 22px !important;' in glass and
       'html.home-fixed body.guest dialog.availability-modal .gcal .cal-day .d { padding-top: 2px !important;' in glass)
 
-check('Book Now stays on one line in the resort display font',
-      '<h2 id="availTitle">Book Now</h2>' in dialog_home and
-      'id="availability" aria-label="Book Now"' in dialog_home and
-      'html.home-fixed body.guest dialog.availability-modal .home-cal .card-head h2 {' in glass and
-      "font-family: var(--font-display, 'Playfair Display', Georgia, serif);" in glass and
-      'font-size: 1rem;' in glass and
-      'letter-spacing: .02em;' in glass and
-      'line-height: 1.05;' in glass and
-      'white-space: nowrap;' in glass and
-      'text-transform: uppercase;' in glass and
-      'color: var(--primary-deep, #165079);' in glass)
+check('Check Availability popup is calendar-only (one header + grid, nothing below)',
+      '<h2 id="availTitle">' not in dialog_home and
+      'class="card-head"' not in dialog_home and
+      'id="availability"' in dialog_home and
+      'data-api=' in dialog_home and
+      'id="dayResults"' not in dialog_home and
+      'aria-label="Close"' in dialog_home and
+      'class="day-results"' not in dialog_home and
+      'class="row end mt-2"' not in dialog_home)
 
 check('Adjacent-month dates stay selectable and bookable',
       "blocked = day.past or day.state=='booked'" in guest_tpl and
@@ -404,9 +416,10 @@ check('Availability opens a popup and fetches rooms',
       "window.history.replaceState(null, '', location.pathname + location.search)" in js)
 
 check('Check Availability only opens the calendar popup',
-      'Select a date above to see the available rooms, cottages and villas.' in js and
+      'Select a date above to see the available rooms, cottages and villas.' not in js and
       "var first = section.querySelector('button.cal-day.today') || cells[0];" not in js and
-      'pick(first)' not in js)
+      'pick(first)' not in js and
+      'id="dayResults"' not in home)
 
 check('Month and accommodation changes reopen the compact popup',
       "sessionStorage.setItem('lz-availability-open', '1')" in js and
@@ -422,11 +435,17 @@ check('No #availability links remain to trigger a scroll',
       '#availability' not in home and
       'scroll-behavior:auto!important' in (ROOT / 'templates' / 'guest_base.html').read_text(encoding='utf-8'))
 
-check('Popup lists available rooms first and books from them',
-      "ok ? 'Book this room' : 'View details'" in js and
-      'data-day-toggle' in js and
-      "open.length + ' available to request on this date.'" in js and
-      '.day-list.available-only' in css)
+check('Date popup lists only available rooms as view-only cards',
+      'openDayDialog();' in js and
+      'function render(' in js and
+      'View Accommodation' in js and
+      'View details' not in js and
+      'Book this room' not in js and
+      'data-day-toggle' not in js and
+      'isOpen' in js and
+      'day-list available-only' in js and
+      'id="dayDialog"' in home and
+      'data-day-title' in home)
 
 check('Availability results stay inside a non-scrolling neumorphic popup',
       'html.home-fixed body.guest dialog.availability-modal {' in glass and

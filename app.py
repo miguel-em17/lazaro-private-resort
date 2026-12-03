@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -157,10 +158,13 @@ PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Po
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
 MAX_GUESTS = 100          # safety ceiling for "no guest limit" requests
-RESET_CODE_MINUTES = 15   # an emailed password-reset code lives this long
+RESET_CODE_MINUTES = 5   # an emailed/SMS password-reset code lives this long
 RESET_CODE_ATTEMPTS = 5   # wrong guesses allowed before a new code is needed
+RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
+RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
+IDENTITY_BUILD = 'hybrid-reader-v21'
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
@@ -172,13 +176,13 @@ ID_TYPE_KEYWORDS = {
     "Driver's License": ("driver's license", 'drivers license', 'driver license',
                          'drivers licence', 'driving licence', 'land transportation office',
                          'lto'),
-    'Passport': ('passport',),
+    'Passport': ('passport', 'pasaporte'),
     'UMID': ('umid', 'unified multi-purpose id', 'unified multipurpose id', 'crn'),
 }
 ID_TYPE_SCHEMAS = {
     'Philippine National ID': {
         'expiry_required': False, 'address_required': True,
-        'id_number_pattern': r'(?:\d{4}-){3}\d{4}|[A-Z0-9]{6}',
+        'id_number_pattern': r'(?:\d{4}-){3}\d{4}|(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}',
         'id_number_label': '16-digit PhilSys Card Number or 6-character Digital ID',
         'keywords': ('republika ng pilipinas', 'republic of the philippines',
                      'pambansang pagkakakilanlan', 'philippine national id',
@@ -277,7 +281,7 @@ CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NO
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS resort_photos (id INTEGER PRIMARY KEY, filename TEXT NOT NULL, caption TEXT DEFAULT '', category TEXT NOT NULL DEFAULT 'Resort Photos', uploaded_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS accommodation_photos (id INTEGER PRIMARY KEY, accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), filename TEXT NOT NULL, created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS password_reset_codes (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS password_reset_codes (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, salt TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL DEFAULT 'email', expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, last_sent_at TEXT NOT NULL DEFAULT '');
 '''
 
 INDEXES = '''
@@ -326,6 +330,51 @@ def _add_column(conn, table, name, ddl):
         conn.execute(f'ALTER TABLE {table} ADD COLUMN {name} {ddl}')
 
 
+REFERENCE_PREFIX = 'LZR-'
+REFERENCE_RE = re.compile(r'^LZR-(\d{5,})$', re.I)
+
+
+def migrate_booking_references(conn):
+    """Convert every reservation reference to sequential LZR-00000 form and keep
+    denormalized copies (receipts, notices, audit text) in sync."""
+    rows = conn.execute('SELECT id, reference FROM reservations ORDER BY id').fetchall()
+    if not rows:
+        return
+    old_by_id = {r['id']: (r['reference'] or '') for r in rows}
+    for r in rows:
+        conn.execute('UPDATE reservations SET reference=? WHERE id=?', ('__LZR_MIGRATION_' + str(r['id']), r['id']))
+    remap = {}
+    for index, r in enumerate(rows, 1):
+        old = old_by_id[r['id']]
+        new = REFERENCE_PREFIX + str(index).zfill(5)
+        conn.execute('UPDATE reservations SET reference=? WHERE id=?', (new, r['id']))
+        remap[old] = new
+        remap[old.upper()] = new
+        remap[old.lower()] = new
+    for table, column in (('receipts', 'reference'),):
+        try:
+            for old, new in remap.items():
+                if old:
+                    conn.execute('UPDATE ' + table + ' SET ' + column + '=? WHERE ' + column + '=?', (new, old))
+        except sqlite3.OperationalError:
+            pass
+    for table, column in (('notifications', 'message'), ('notifications', 'title'),
+                          ('activity_logs', 'details'), ('activity_logs', 'action'),
+                          ('audit', 'details'), ('audit', 'action')):
+        try:
+            for old, new in remap.items():
+                if old:
+                    conn.execute('UPDATE ' + table + ' SET ' + column + '=REPLACE(' + column + ', ?, ?) WHERE ' + column + ' LIKE ?',
+                                 (old, new, '%' + old + '%'))
+        except sqlite3.OperationalError:
+            pass
+        except sqlite3.IntegrityError:
+            # Audit rows are append-only (a trigger rejects every UPDATE), so the
+            # old reference stays in their recorded text. Never let that stop the
+            # migration: the reservations themselves are already renumbered.
+            pass
+
+
 def init_db():
     """Create the database on first run and upgrade older files in place.
 
@@ -346,7 +395,11 @@ def init_db():
         conn.executescript(SCHEMA)
         # additive migrations for databases created by earlier versions
         _add_column(conn, 'users', 'phone', "TEXT DEFAULT ''")
+        _add_column(conn, 'users', 'backup_email', "TEXT DEFAULT ''")
         _add_column(conn, 'users', 'last_login', "TEXT DEFAULT ''")
+        _add_column(conn, 'password_reset_codes', 'salt', "TEXT DEFAULT ''")
+        _add_column(conn, 'password_reset_codes', 'channel', "TEXT DEFAULT 'email'")
+        _add_column(conn, 'password_reset_codes', 'last_sent_at', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'logo', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'payment_instructions', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'bank_name', "TEXT DEFAULT ''")
@@ -369,6 +422,8 @@ def init_db():
         conn.executescript(INDEXES)
         # Additive v4 structures: audit, receipts, refunds, inventory, idempotency.
         enhance.migrate(conn)
+        # Standardize every booking/reservation reference to LZR-00000.
+        migrate_booking_references(conn)
         if not conn.execute('SELECT id FROM users LIMIT 1').fetchone():
             conn.execute(
                 'INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,created_at) VALUES(?,?,?,?,1,1,1,1,1,?)',
@@ -432,7 +487,12 @@ def identity_clean(value, limit=180):
 
 def parse_identity_date(value):
     """Normalise common ID date formats, including month names, to YYYY-MM-DD."""
-    s = identity_clean(value, 30).replace('.', '-').replace('/', '-')
+    s = identity_clean(value, 40).replace('–', '-').replace('—', '-')
+    s = re.sub(r'\s*[-/.]\s*', '-', s)
+    s = re.sub(r'(?<=\d)\s+(?=\d)', '-', s) if re.fullmatch(r'\d{1,4}\s+\d{1,2}\s+\d{1,4}', s) else s
+    s = re.sub(r'(?<=[A-Za-z])[-.](?=\s*\d)', ' ', s)
+    s = re.sub(r'(?<=\d)-(?=[A-Za-z])', ' ', s)
+    s = re.sub(r'(?<=[A-Za-z])-(?=\d)', ' ', s)
     m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', s)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
@@ -440,6 +500,8 @@ def parse_identity_date(value):
         m = re.fullmatch(r'(\d{1,2})-(\d{1,2})-(\d{4})', s)
         if m:
             mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if mo > 12 and d <= 12:
+                mo, d = d, mo
         else:
             m = re.fullmatch(r'([A-Za-z]+)\s+(\d{1,2})(?:,)?\s*(\d{4})', s)
             if m and m.group(1).lower() in IDENTITY_MONTHS:
@@ -459,7 +521,7 @@ def detect_identity_type(text):
     """Classify a Philippine ID from its printed header, MRZ, or QR field names."""
     raw = str(text or '')
     s = re.sub(r'\s+', ' ', raw).upper()
-    if re.search(r"\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICENSE|DRIVERS LICENSE|LTO)\b", s):
+    if re.search(r"\b(?:LAND TRANSPORTATION OFFICE|DRIVER'?S LICEN[CS]E|DRIVER LICEN[CS]E|LTO)\b", s):
         return "Driver's License"
     if re.search(r'\b(?:UNIFIED MULTI[- ]?PURPOSE ID|UMID|CRN)\b', s):
         return 'UMID'
@@ -479,8 +541,6 @@ def detect_identity_type(text):
         re.match(r'^[A-Z0-9<]{40,}', mrz_lines[index + 1])
         for index, line in enumerate(mrz_lines))
     if has_td3_mrz or re.search(r'\b(?:PASAPORTE|PASSPORT)\b', s):
-        return 'Passport'
-    if 'REPUBLIKA NG PILIPINAS' in s:
         return 'Passport'
     try:
         payload = json.loads(raw)
@@ -515,58 +575,38 @@ def parse_mrz_date(raw, expiry=False):
 OCR_UI_NOISE = re.compile(
     r'^(?:[\[\]()={}<>|\\/_:;,.+\-\s]+|enlarge\s*qr|show\s*back(?:\s*id)?|'
     r'back\s*id|close(?:\s*x)?|view|scan|qr|fi|lp|hx)$', re.I)
-PHILSYS_16_RE = re.compile(r'\b(\d{4}(?:[-.\s]?\d{4}){3})\b')
-PHILSYS_LABEL_RE = re.compile(
-    r'\b(?:pcn|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|psn)\b', re.I)
 
 
-def normalise_philsys_number(value):
-    """Format a 16-digit PhilSys Card Number as XXXX-XXXX-XXXX-XXXX."""
-    digits = re.sub(r'\D', '', str(value or ''))
-    return '-'.join(digits[i:i + 4] for i in range(0, 16, 4)) if len(digits) == 16 else ''
-
-
-def labelled_philsys_number(text):
-    """Return the PCN printed beside/under a PCN label, never just any number."""
-    lines = [identity_clean(line, 240) for line in str(text or '').splitlines()]
-    for index, line in enumerate(lines):
-        if not PHILSYS_LABEL_RE.search(line):
-            continue
-        match = PHILSYS_16_RE.search(line)
-        if match:
-            return normalise_philsys_number(match.group(1))
-        for candidate in lines[index + 1:index + 4]:
-            match = PHILSYS_16_RE.search(candidate)
-            if match:
-                return normalise_philsys_number(match.group(1))
-    return ''
-
-
-def philsys_candidates(text):
-    """Unique visible 16-digit groups; ordering is preserved for inspection."""
-    candidates = []
-    for match in PHILSYS_16_RE.finditer(str(text or '')):
-        number = normalise_philsys_number(match.group(1))
-        if number and number not in candidates:
-            candidates.append(number)
-    return candidates
-
-
-def accept_id_hint(hint, id_type, text):
-    """Accept a layout-aware client candidate only when its text is visible."""
-    schema = ID_TYPE_SCHEMAS.get(id_type)
-    if not schema:
+def extract_national_number(text, qr_number=''):
+    """Extract a PCN or explicitly labeled digital code; reject ambiguous candidates."""
+    raw = str(text or '').upper().translate(str.maketrans({0x2013: '-', 0x2014: '-', 0x2212: '-', 0x2011: '-'}))
+    qr = re.sub(r'[\s.\-]', '', str(qr_number or '').upper())
+    def format_pcn(value):
+        return '-'.join(value[i:i+4] for i in range(0, 16, 4))
+    if re.fullmatch(r'[0-9]{16}', qr):
+        return format_pcn(qr)
+    # Permit wrapped groups and spacing within groups, but never join unrelated lines.
+    matches = re.findall(r'(?<![A-Z0-9])([0-9]{4}(?:[ \t.\-]*[0-9]{4}){3})(?![A-Z0-9])', raw)
+    matches += re.findall(r'(?m)^\s*([0-9]{4}[ \t.\-]+[0-9]{4}[ \t.\-]*\n[ \t]*[0-9]{4}[ \t.\-]+[0-9]{4})[ \t]*$', raw)
+    numbers = {re.sub(r'\D', '', value) for value in matches}
+    if len(numbers) == 1:
+        return format_pcn(numbers.pop())
+    if len(numbers) > 1:
         return ''
-    value = re.sub(r'[^A-Za-z0-9-]', '', identity_clean(hint, 40)).upper()
-    if not value:
-        return ''
-    if id_type == 'Philippine National ID':
-        value = normalise_philsys_number(value) or value
-    if not re.fullmatch(schema['id_number_pattern'], value):
-        return ''
-    key = re.sub(r'[^A-Z0-9]', '', value)
-    corpus = re.sub(r'[^A-Z0-9]', '', str(text or '').upper())
-    return value if key and key in corpus else ''
+    label = re.compile(r'\bDIG[I1L]TAL\s*[I1L]D\s*(?:NUMBER|NUM8ER|N0\.?|NO\.?|#)\s*[:./-]*[ \t]*')
+    def digital(value):
+        value = re.sub(r'[ \t-]', '', value.strip().upper())
+        return value if re.fullmatch(r'(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}', value) else ''
+    codes = set()
+    for match in label.finditer(raw):
+        tail = raw[match.end():].split('\n')
+        for line in tail[:2] if not tail[0].strip() else tail[:1]:
+            code = digital(line.strip(' :;,.|'))
+            if code:
+                codes.add(code)
+    if digital(qr):
+        codes.add(digital(qr))
+    return codes.pop() if len(codes) == 1 else ''
 
 
 def parse_identity_ocr(text, id_type='', qr_text=''):
@@ -578,6 +618,10 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     except (TypeError, ValueError):
         qr_payload = None
     if isinstance(qr_payload, dict):
+        for nested_key in ('subject', 'data', 'demographics'):
+            nested = qr_payload.get(nested_key)
+            if isinstance(nested, dict):
+                qr_payload = {**qr_payload, **nested}
         aliases = {
             'surname': ('surname', 'lastname', 'last_name', 'family_name'),
             'given_name': ('givenname', 'given_name', 'firstname', 'first_name', 'given_names'),
@@ -586,11 +630,12 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             'address': ('address', 'residentialaddress', 'residential_address'),
             'id_number': ('pcn', 'idnumber', 'id_number', 'digitalidnumber', 'digital_id_number'),
         }
-        payload_keys = {str(key).lower(): value for key, value in qr_payload.items()}
+        payload_keys = {re.sub(r'[^a-z0-9]', '', str(key).lower()): value for key, value in qr_payload.items()}
         for field, names in aliases.items():
             for alias in names:
-                if alias in payload_keys and isinstance(payload_keys[alias], (str, int)):
-                    qr_fields[field] = identity_clean(payload_keys[alias], 180)
+                key = re.sub(r'[^a-z0-9]', '', alias.lower())
+                if key in payload_keys and isinstance(payload_keys[key], (str, int)):
+                    qr_fields[field] = identity_clean(payload_keys[key], 180)
                     break
 
     lines = [identity_clean(line, 240) for line in raw_text.splitlines()]
@@ -608,7 +653,11 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             break
 
     def value_after_label(line, pattern):
-        value = pattern.sub(' ', line)
+        match = pattern.search(line)
+        value = line[match.end():] if match else line
+        for other in OCR_LABEL_PATTERNS.values():
+            if other is not pattern:
+                value = other.split(value, maxsplit=1)[0]
         value = re.sub(r'\b(?:full\s*name|name\s*of\s*holder|given\s*names?|mga\s*pangalan|'
                        r'first\s*name|gitnang\s*apelyido|middle\s*name|last\s*name|surname|apelyido|pangalan|'
                        r'date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
@@ -648,10 +697,9 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             r'date\s*of\s*birth|kapanganakan|id\s*(?:no\.?|number))\b',
             ' ', value, flags=re.I)
         value = re.sub(r'\s+', ' ', value).strip().upper()
-        value = re.sub(r'^[^A-ZÑ]+|[^A-ZÑ .,\-]+$', '', value)
         words = value.split()
-        return (value if 1 <= len(words) <= 6 and
-                re.fullmatch(r"[A-ZÑ][A-ZÑ .,'\-]*", value) else '')
+        return (value if 1 <= len(words) <= 12 and value and value[0].isalpha() and
+                all(c.isalpha() or c in " .,'’-" for c in value) else '')
 
     qr_id_type = detect_identity_type(qr_text)
     ocr_id_type = detect_identity_type(raw_text)
@@ -675,13 +723,15 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         component_patterns = (
             re.compile(r'\b(?:first\s*name|given\s*names?|mga\s*pangalan|pangalan)\b', re.I),
             re.compile(r'\b(?:middle\s*name|gitnang\s*apelyido)\b', re.I),
-            re.compile(r'\b(?:surname|last\s*name|apelyido)\b', re.I),
+            re.compile(r'\b(?:surname|last\s*name|(?<!gitnang )apelyido)\b', re.I),
         )
         parts = []
         for component in component_patterns:
             component_value = ''
             for line_index, line in enumerate(lines):
                 if not component.search(line):
+                    continue
+                if component is component_patterns[2] and component_patterns[1].search(line):
                     continue
                 component_value = valid_name(value_after_label(line, component))
                 if not component_value:
@@ -694,9 +744,8 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                             break
                 if component_value:
                     break
-            if component_value:
-                parts.append(component_value)
-        name = ' '.join(parts)
+            parts.append(component_value)
+        name = ' '.join(filter(None, parts)) if parts[0] and parts[2] else ''
     if not name and selected_id_type == "Driver's License":
         for line in lines:
             match = re.fullmatch(r'\s*([A-Z][A-Z .\'-]+),\s*([A-Z][A-Z .\'-]+)\s*', line, re.I)
@@ -713,20 +762,42 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             qr_fields.get('given_name'), qr_fields.get('middle_name'),
             qr_fields.get('surname')))))
 
+    def labeled_dob(value):
+        # Read a date only from the DOB label or its immediate value, not expiry.
+        if OCR_LABEL_PATTERNS['expiry'].search(value):
+            value = OCR_LABEL_PATTERNS['expiry'].split(value, maxsplit=1)[0]
+        pattern = (r'(?<!\w)(?:\d{4}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{1,2}|'
+                   r'\d{1,2}\s*[-/. ]\s*\d{1,2}\s*[-/. ]\s*\d{4}|'
+                   r'[A-Za-z]+\.?[ -]+\d{1,2}\s*,?\s*[- ]?\s*\d{4}|'
+                   r'\d{1,2}[ -]+[A-Za-z]+\.?[ ,.-]+\d{4})(?!\w)')
+        dates = {parse_identity_date(m.group()) for m in re.finditer(pattern, value)} - {''}
+        return next(iter(dates)) if len(dates) == 1 else ''
+
     dob_raw = ''
     if selected_id_type == 'Passport' and mrz:
         dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
     if not dob_raw:
-        dob_raw = following('dob', lambda value: bool(parse_identity_date(value)), 5)
-    if selected_id_type == 'Philippine National ID' and qr_fields.get('dob'):
-        dob_raw = qr_fields['dob']
-    elif not dob_raw:
-        dob_raw = qr_fields.get('dob', '')
-    if dob_raw:
-        dob_match = re.search(
-            r'\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|'
-            r'[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+,?\s+\d{4})\b', dob_raw)
-        dob_raw = dob_match.group(0) if dob_match else dob_raw
+        for i, line in enumerate(lines):
+            label = OCR_LABEL_PATTERNS['dob'].search(line)
+            if not label:
+                continue
+            tail = line[label.end():]
+            dob_raw = labeled_dob(tail)
+            if not dob_raw:
+                for candidate in lines[i+1:i+4]:
+                    if OCR_LABEL_PATTERNS['dob'].search(candidate):
+                        dob_raw = labeled_dob(OCR_LABEL_PATTERNS['dob'].split(candidate, maxsplit=1)[-1])
+                    elif OCR_NAME_COMPONENTS.search(candidate) or any(p.search(candidate) for k,p in OCR_LABEL_PATTERNS.items() if k != 'dob'):
+                        break
+                    else:
+                        dob_raw = labeled_dob(candidate)
+                    if dob_raw:
+                        break
+            if dob_raw:
+                break
+    qr_dob = labeled_dob(qr_fields.get('dob', ''))
+    if qr_dob and (selected_id_type == 'Philippine National ID' or not dob_raw):
+        dob_raw = qr_dob
     if not dob_raw and mrz:
         dob_raw = parse_mrz_date(mrz.group(2), expiry=False)
 
@@ -749,7 +820,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                     if name != 'address')):
             return ''
         if re.fullmatch(r'[A-Z0-9-]{5,}', value, re.I) and (
-                re.search(r'\d', value) or len(value) < 8):
+                re.search(r'\d', value) or len(value) < 3):
             return ''
         return value
 
@@ -768,7 +839,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             continue
         fragments = []
         inline = address_fragment(value_after_label(line, pattern))
-        if inline and looks_like_address(inline):
+        if inline:
             fragments.append(inline)
         interleaved = False
         for candidate in lines[index + 1:index + 9]:
@@ -778,11 +849,14 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                 if fragments:
                     break
                 continue
-            other_label = (OCR_NAME_COMPONENTS.search(candidate) or
+            other_label = (re.match(r'^(?:nationality|sex|gender|blood type|height|weight|restrictions|conditions)\s*[:.]', candidate, re.I) or OCR_NAME_COMPONENTS.search(candidate) or
                            any(other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
                                if name != 'address'))
             if other_label:
                 if fragments:
+                    break
+                # Only the digital number label may share the address row/column.
+                if not re.search(r'\bdigital\s*id\s*number\b', candidate, re.I):
                     break
                 interleaved = True
                 continue
@@ -802,55 +876,35 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     if selected_id_type == 'Passport' and mrz:
         id_number = mrz.group(1).replace('<', '')
     if not id_number and selected_id_type == "Driver's License":
-        license_match = re.search(r'\b([A-Z]\d{2}-\d{2}-\d{6})\b', raw_text, re.I)
+        license_match = re.search(r'\b([A-Z]\d{2})[ \t.\-–—]*([0-9]{2})[ \t.\-–—]*([0-9]{6})\b', raw_text, re.I)
         if license_match:
-            id_number = license_match.group(1)
+            id_number = '-'.join(license_match.groups())
     if not id_number and selected_id_type == 'UMID':
         crn_match = re.search(r'\b(\d{4})[-\s]?(\d{7})[-\s]?(\d)\b', raw_text)
         if crn_match:
             id_number = '-'.join(crn_match.groups())
     if not id_number and selected_id_type == 'Philippine National ID':
-        qr_number = qr_fields.get('id_number', '').upper()
-        qr_digits = re.sub(r'\D', '', qr_number)
-        if len(qr_digits) == 16:
-            id_number = normalise_philsys_number(qr_number)
-        if not id_number:
-            id_number = labelled_philsys_number(raw_text)
-        if not id_number:
-            candidates = philsys_candidates(raw_text)
-            # A single visible 16-digit group is safe; several are ambiguous
-            # unless the browser's face-relative hint identifies the PCN.
-            if len(candidates) == 1:
-                id_number = candidates[0]
-        if not id_number and len(qr_digits) == 6:
-            id_number = qr_number
-        if not id_number:
-            digital_number = following(
-                'id_number', lambda value: bool(re.fullmatch(
-                    r'[A-Z0-9]{6}', re.sub(r'[^A-Za-z0-9]', '', value).upper())), 4)
-            id_number = re.sub(r'[^A-Za-z0-9]', '', digital_number)
-        if not id_number and not philsys_candidates(raw_text):
-            # Explicit ID/PCN label with a non-standard but visible value.
-            id_number = following(
-                'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
+        id_number = extract_national_number(raw_text, qr_fields.get('id_number', ''))
     if not id_number and selected_id_type != 'Philippine National ID':
-        id_number = following(
-            'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
-    if not id_number and selected_id_type != 'Philippine National ID' and qr_fields.get('id_number'):
-        id_number = qr_fields['id_number']
-    if not id_number and mrz:
-        id_number = mrz.group(1).replace('<', '')
-    id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
+        schema_pattern = ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('id_number_pattern')
+        id_number = following('id_number', lambda value: bool(schema_pattern and re.fullmatch(
+            schema_pattern, value.upper())), 2)
+    if not id_number:
+        # Accept explicitly labeled numbers with unusual formatting; never guess from unrelated text.
+        id_number = following('id_number', lambda value: bool(
+            re.fullmatch(r'[A-Z0-9][A-Z0-9 .–—/\-]{3,39}', value.upper())
+            and any(c.isdigit() for c in value) and not parse_identity_date(value)), 2)
+    id_number = normalize_identity_number(id_number, selected_id_type)
     expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
     if not expiry_raw and mrz:
         expiry_raw = parse_mrz_date(mrz.group(4), expiry=True)
     if selected_id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', id_number)
-        if len(digits) == 16:
+        digits = re.sub(r'[-.\s]', '', id_number)
+        if re.fullmatch(r'\d{16}', digits):
             id_number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
     elif selected_id_type == 'UMID':
-        digits = re.sub(r'\D', '', id_number)
-        if len(digits) == 12:
+        digits = re.sub(r'[-.\s]', '', id_number)
+        if re.fullmatch(r'\d{12}', digits):
             id_number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
 
     return {
@@ -858,8 +912,40 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         'dob': parse_identity_date(dob_raw),
         'address': address[:180],
         'id_number': id_number[:40],
-        'expiry': parse_identity_date(expiry_raw),
+        'expiry': parse_identity_date(expiry_raw) if ID_TYPE_SCHEMAS.get(selected_id_type, {}).get('expiry_required') else '',
     }
+
+
+def hybrid_identity_fields(text, id_type, qr_text):
+    """Merge structured QR suggestions with printed OCR; conflicts require review."""
+    printed = parse_identity_ocr(text, id_type, '')
+    qr = {key: '' for key in printed}
+    try:
+        payload = json.loads(qr_text or '')
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        # Existing parser understands structured PhilSys-style demographic fields.
+        qr = parse_identity_ocr('', id_type, qr_text)
+    sources, conflicts = {}, []
+    for key in printed:
+        a, b = printed[key], qr[key]
+        if key == 'id_number':
+            if a and not valid_identity_number(a, id_type): a = ''
+            if b and not valid_identity_number(b, id_type): b = ''
+        def comparable(value):
+            return re.sub(r'[^\w]', '', value.casefold())
+        if a and b and comparable(a) != comparable(b):
+            conflicts.append(key)
+            printed[key] = ''
+            sources[key] = 'Conflict — enter printed value'
+        elif b:
+            printed[key] = b
+            sources[key] = 'QR + OCR' if a else 'QR (unverified)'
+        else:
+            printed[key] = a
+            sources[key] = 'OCR' if a else 'Needs input'
+    return printed, sources, conflicts
 
 
 def age_from_dob(dob):
@@ -900,9 +986,30 @@ def identity_ocr_problems(text, id_type, id_number='', qr_fields=None):
             continue
         if has_mrz and label in ('full_name', 'dob', 'id_number'):
             continue
+        if label == 'dob' and qr_fields.get('dob') and OCR_LABEL_PATTERNS['dob'].search(raw):
+            continue
         if not any(term in s for term in OCR_FIELD_LABELS[label]):
             problems.append('a readable ' + label.replace('_', ' '))
     return problems
+
+
+def normalize_identity_number(value, id_type):
+    """Preserve printed characters; normalise common separators, never guess digits."""
+    value = identity_clean(value, 40).upper().translate(str.maketrans({0x2013: '-', 0x2014: '-', 0x2212: '-', 0x2011: '-'}))
+    compact = re.sub(r'[\s.\-/]+', '', value)
+    if id_type == 'Philippine National ID' and re.fullmatch(r'[0-9]{16}', compact):
+        return '-'.join(compact[i:i+4] for i in range(0, 16, 4))
+    if id_type == 'UMID' and re.fullmatch(r'[0-9]{12}', compact):
+        return compact[:4] + '-' + compact[4:11] + '-' + compact[11:]
+    return value
+
+
+def valid_identity_number(value, id_type):
+    """Basic plausibility only; this is not an ID authenticity check."""
+    compact = re.sub(r'[\s.\-/]+', '', normalize_identity_number(value, id_type))
+    return bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9]{3,40}', compact)
+                and (any(c.isdigit() for c in compact) or
+                     (id_type == 'Philippine National ID' and len(compact) == 6)))
 
 
 def identity_field_problems(fields, demo=False):
@@ -910,7 +1017,7 @@ def identity_field_problems(fields, demo=False):
     problems = []
     name = identity_clean(fields.get('full_name'), 80).upper()
     if (len(name) < 4 or len(name.split()) < 2 or
-            not re.fullmatch(r"[A-ZÑ .,'\-]+", name)):
+            not all(c.isalpha() or c in " .,'’-" for c in name)):
         problems.append('a readable first and last name')
 
     raw_dob = identity_clean(fields.get('dob'), 30)
@@ -935,19 +1042,8 @@ def identity_field_problems(fields, demo=False):
     if schema.get('expiry_required') and not expiry:
         problems.append('an expiration date for ' + id_type)
 
-    number = identity_clean(fields.get('id_number'), 40).upper().replace(' ', '-')
-    id_pattern = schema.get('id_number_pattern')
-    if id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', number)
-        if len(digits) == 16:
-            number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    elif id_type == 'UMID':
-        digits = re.sub(r'\D', '', number)
-        if len(digits) == 12:
-            number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    valid_number = bool(id_pattern and re.fullmatch(id_pattern, number))
-    if not valid_number:
-        problems.append('a readable ID number')
+    if not valid_identity_number(fields.get('id_number'), id_type):
+        problems.append('ID number as printed on your document')
 
     if not demo:
         scan_text = (identity_clean(fields.get('full_name'), 80) + ' ' +
@@ -1063,7 +1159,7 @@ def identity_view_context(next_url, modal=False, auto_open=False, form_selector=
         'v': v, 'id_types': ID_TYPES,
         'poses': [{'key': key, 'label': label} for key, label in VERIFY_POSES],
         'max_attempts': VERIFY_MAX_ATTEMPTS, 'next_url': next_url, 'demo': bool(v['is_demo']),
-        'fields': verification_fields(v), 'idv_modal': bool(modal),
+        'identity_build': IDENTITY_BUILD, 'fields': verification_fields(v), 'idv_modal': bool(modal),
         'idv_auto_open': bool(auto_open), 'idv_form': form_selector,
     }
 
@@ -1127,8 +1223,10 @@ def current_user():
     u = None
     if session.get('user_id'):
         u = db().execute('SELECT * FROM users WHERE id=? AND active=1', (session['user_id'],)).fetchone()
-        if u is None:
+        if u is None or not secrets.compare_digest(str(session.get('fp') or ''), password_fingerprint(u)):
             session.pop('user_id', None)
+            session.pop('fp', None)
+            u = None
     g.current_user = u
     return u
 
@@ -1228,7 +1326,11 @@ def security_headers(resp):
     )
     if request.is_secure:
         resp.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
-    if request.endpoint not in ('static',):
+    if request.path == '/verify' or request.path.startswith('/verify/'):
+        resp.headers['X-Identity-Build'] = IDENTITY_BUILD
+    if request.path.startswith('/verify/reader/') or request.path == '/static/identity.js':
+        resp.headers['Cache-Control'] = 'no-store'
+    elif request.endpoint not in ('static',):
         resp.headers.setdefault('Cache-Control', 'no-store')
     return resp
 
@@ -1293,12 +1395,73 @@ def mask_phone(p):
     return p[:2] + '\u2022' * max(len(p) - 5, 0) + p[-3:] if len(p) > 5 else '\u2022\u2022\u2022'
 
 
+def tel_href(p):
+    """Normalize a phone value to a dialable tel: URI; empty -> ''."""
+    p = (p or '').strip()
+    if not p:
+        return ''
+    raw = p
+    digits = re.sub(r'[^\d+]', '', p)
+    if digits.startswith('+'):
+        num = digits
+    elif digits.startswith('09') and len(digits) == 11:
+        num = '+63' + digits[1:]
+    elif digits.startswith('63') and len(digits) >= 12:
+        num = '+' + digits
+    elif digits.startswith('9') and len(digits) == 10:
+        num = '+63' + digits
+    else:
+        num = digits
+    return 'tel:' + num if num else 'tel:' + re.sub(r'\s+', '', raw)
+
+
+def mailto_href(e):
+    """Normalize an email to mailto:; empty -> ''."""
+    e = (e or '').strip()
+    return 'mailto:' + e if e else ''
+
+
+def facebook_url(v):
+    """Resolve a Facebook profile URL, handle, or page name to a full URL."""
+    v = (v or '').strip()
+    if not v:
+        return ''
+    low = v.lower()
+    if low in ('not provided', 'not provided.', 'n/a', 'none', 'hidden', 'hidden (no guest-records access)', 'not set', '-', '—', 'not provided'):
+        return ''
+    if v.startswith('mailto:'):
+        return ''
+    if v.startswith('http://') or v.startswith('https://'):
+        return v
+    if v.startswith('//'):
+        return 'https:' + v
+    h = v.lstrip('@').strip()
+    if h.lower().startswith('www.'):
+        return 'https://' + h
+    if low.startswith('facebook.com') or low.startswith('m.facebook.com') or low.startswith('fb.com') or low.startswith('fb.me'):
+        return 'https://' + h
+    if h.startswith('/'):
+        return 'https://www.facebook.com' + h
+    if 'profile.php' in h:
+        return 'https://www.facebook.com/' + h.lstrip('/')
+    return 'https://www.facebook.com/' + h
+
+
 def show_phone(p):
     return p if can('guests') else mask_phone(p)
 
 
 def show_email(e):
     return e if can('guests') else 'Hidden (no guest-records access)'
+
+
+# Contact-link helpers available in every template (Owner + Staff + Guest).
+app.jinja_env.globals['tel_href'] = tel_href
+app.jinja_env.globals['mailto_href'] = mailto_href
+app.jinja_env.globals['facebook_url'] = facebook_url
+app.jinja_env.filters['tel_href'] = tel_href
+app.jinja_env.filters['mailto_href'] = mailto_href
+app.jinja_env.filters['facebook_url'] = facebook_url
 
 
 def static_v(filename):
@@ -1580,6 +1743,46 @@ def _send_resend(cfg, recipients, subject, body):
         return False
 
 
+def send_sms(to_number, body):
+    """Send an OTP SMS through configured Twilio or Semaphore; never reveal secrets."""
+    to_number = norm_e164(to_number)
+    if not to_number:
+        return False
+    provider = os.environ.get('SMS_PROVIDER', '').strip().lower()
+    try:
+        if provider == 'twilio':
+            sid = os.environ.get('TWILIO_ACCOUNT_SID', '').strip()
+            token = os.environ.get('TWILIO_AUTH_TOKEN', '').strip()
+            from_num = os.environ.get('TWILIO_FROM', os.environ.get('SMS_FROM', '')).strip()
+            if not (sid and token and from_num):
+                return False
+            data = urlencode({'To': to_number, 'From': from_num, 'Body': body}).encode('utf-8')
+            req = urllib.request.Request('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages.json', data=data)
+            credentials = __import__('base64').b64encode((sid + ':' + token).encode('utf-8')).decode('ascii')
+            req.add_header('Authorization', 'Basic ' + credentials)
+            req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return 200 <= resp.status < 300
+        if provider == 'semaphore':
+            api_key = os.environ.get('SEMAPHORE_API_KEY', '').strip()
+            if not api_key:
+                return False
+            payload = json.dumps({
+                'api_key': api_key,
+                'number': to_number,
+                'message': body,
+                'sendername': os.environ.get('SEMAPHORE_SENDER', os.environ.get('SMS_FROM', '')).strip() or None,
+            }).encode('utf-8')
+            req = urllib.request.Request('https://api.semaphore.co/api/v4/messages', data=payload)
+            req.add_header('Content-Type', 'application/json')
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return 200 <= resp.status < 300
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError):
+        app.logger.warning('SMS OTP delivery failed')
+        return False
+    return False
+
+
 def send_email(to_addrs, subject, body):
     """Send a plain-text email over SMTP or the Resend HTTPS API. Never raises.
 
@@ -1809,6 +2012,16 @@ def norm_phone(v):
     return d
 
 
+def norm_e164(v):
+    """Normalize supported Philippine mobile numbers to E.164; empty if invalid."""
+    d = norm_phone(v)
+    if d.startswith('0') and len(d) == 11:
+        d = '63' + d[1:]
+    if re.fullmatch(r'639\d{9}', d or ''):
+        return '+' + d
+    return ''
+
+
 def parse_guests(raw, default=None):
     """Parse a guest count without letting huge/invalid values reach pricing or SQLite."""
     try:
@@ -1918,13 +2131,41 @@ def validate_booking(form):
     return e, d, acc
 
 
+# Booking/reservation references are always LZR- + 5 random digits, zero-padded to
+# five places (LZR-00000 .. LZR-99999). No other format is
+# generated anywhere.
+def normalize_reference(ref):
+    """Return the canonical LZR-00000 form for a user-supplied reference.
+
+    Accepts loose casing, optional prefix, or a bare number so old links and
+    hand-typed lookups still resolve. Non-LZR strings are returned unchanged
+    (they will simply not match a stored reference).
+    """
+    s = (ref or '').strip().upper()
+    if s.startswith(REFERENCE_PREFIX):
+        digits = s[len(REFERENCE_PREFIX):].lstrip('-')
+    elif s.startswith('LZR'):
+        digits = s[3:].lstrip('-')
+    else:
+        digits = s
+    if digits.isdigit():
+        return REFERENCE_PREFIX + digits.zfill(5)
+    return s
+
+
+def reference_number(ref):
+    m = REFERENCE_RE.match((ref or '').strip().upper())
+    return int(m.group(1)) if m else 0
+
+
 def new_reference(conn):
-    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    for _ in range(50):
-        ref = ''.join(secrets.choice(alphabet) for _ in range(5))
-        if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
+    """Random unique reference: LZR- + exactly 5 random digits (LZR-00000..LZR-99999)."""
+    used = {((row[0] or '').strip().upper()) for row in conn.execute('SELECT reference FROM reservations').fetchall()}
+    for _ in range(200):
+        ref = REFERENCE_PREFIX + str(secrets.randbelow(100000)).zfill(5)
+        if ref not in used and not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
             return ref
-    raise RuntimeError('Could not generate a unique booking reference')
+    raise RuntimeError('Could not generate a unique LZR-00000 booking reference')
 
 
 # --------------------------------------------------------------------------
@@ -1944,7 +2185,16 @@ def month_bounds(value):
 def build_calendar(month_value=None, acc_id=None, staff=False):
     first, last = month_bounds(month_value)
     grid_start = first - timedelta(days=first.weekday())
-    grid_end = last + timedelta(days=6 - last.weekday())
+    # Always six week rows, even for months that only span four or five, so the
+    # calendar keeps the same size and the same day-cell height every month.
+    grid_end = grid_start + timedelta(days=41)
+    if grid_end < last:
+        grid_end = last + timedelta(days=6 - last.weekday())
+    # On the staff calendar, show at most three days of the next month after the
+    # month ends; the rest of the trailing row stays blank so every month keeps
+    # the same height. Guests keep the full trailing week so those days stay
+    # bookable from the current month's view.
+    trailing_limit = last + timedelta(days=3) if staff else grid_end
     # Owner/staff need every booking on the calendar, including rejected and
     # cancelled requests. Guests keep the availability-safe live statuses only.
     statuses = tuple(STATUSES) if staff else LIVE
@@ -1976,6 +2226,12 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
         week = []
         for _ in range(7):
             key = cursor.isoformat()
+            if cursor > trailing_limit:
+                week.append({'date': key, 'day': cursor.day, 'in_month': False, 'past': cursor < today_d,
+                             'today': cursor == today_d, 'state': 'free', 'items': [], 'count': 0,
+                             'empty': True})
+                cursor += timedelta(days=1)
+                continue
             items = per_day.get(key, [])
             booked = {i['accommodation_id'] for i in items if i['status'] in BLOCKING + ('Checked-out',)} if staff else \
                 {i['accommodation_id'] for i in items if i['status'] in BLOCKING}
@@ -1993,7 +2249,8 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
             else:
                 state = 'free'
             week.append({'date': key, 'day': cursor.day, 'in_month': cursor.month == first.month, 'past': cursor < today_d,
-                         'today': cursor == today_d, 'state': state, 'items': items if staff else [], 'count': len(items)})
+                         'today': cursor == today_d, 'state': state, 'items': items if staff else [], 'count': len(items),
+                         'empty': False})
             cursor += timedelta(days=1)
         weeks.append(week)
     return {'month_label': first.strftime('%B %Y'), 'month_value': first.strftime('%Y-%m'),
@@ -2029,6 +2286,53 @@ def healthz():
     return jsonify(ok=True)
 
 
+TOUR_STOPS = [
+    ('Infinity & Private Pool', 'Slide into still, sun-warmed water framed by palms and quiet garden air.'),
+    ('Billiards & Lounge Area', 'Rack a frame, sink into soft seats, and let the afternoon drift.'),
+    ('Al Fresco Dining Pavilion', 'Long lunches and golden-hour dinners beneath an open sky.'),
+    ('Family Suites', 'Roomy, restful spaces made for slow mornings together.'),
+    ('Garden Courtyard', 'Shaded paths, tropical greens, and room to breathe.'),
+    ('Lantern-Lit Evenings', 'Warm light, calm water, and the whole resort to yourselves.'),
+    ('The Great Room', 'A relaxed gathering space for stories that run late.'),
+    ('Whole-Resort Living', 'Your own private address for a few unhurried days.'),
+]
+
+
+def resort_tour_items(conn, photos, banners):
+    """Curated Resort Tour cards, paired with the photos the Owner has uploaded.
+
+    Captions win over the curated titles so owner-managed photos stay in charge;
+    when there are no resort photos yet, the Whole Resort album fills the tour.
+    """
+    files, seen = [], set()
+
+    def add(filename, caption=''):
+        filename = (filename or '').strip()
+        if filename and filename not in seen:
+            seen.add(filename)
+            files.append((filename, (caption or '').strip()))
+
+    for row in photos or []:
+        add(row['filename'], row['caption'])
+    for row in banners or []:
+        add(row['filename'], row['caption'])
+    if not files:
+        whole = conn.execute(
+            "SELECT image FROM accommodations WHERE kind='Whole Resort' AND image<>'' ORDER BY active DESC, id LIMIT 1").fetchone()
+        if whole:
+            add(whole['image'])
+        for row in conn.execute('SELECT filename FROM accommodation_photos ORDER BY id'):
+            add(row['filename'])
+    if not files:
+        add('resort-hero.jpg')
+
+    items = []
+    for i, (filename, caption) in enumerate(files[:8]):
+        title, desc = TOUR_STOPS[i % len(TOUR_STOPS)]
+        items.append({'image': filename, 'title': caption or title, 'desc': desc})
+    return items
+
+
 @app.route('/')
 def index():
     conn = db()
@@ -2041,6 +2345,7 @@ def index():
                            packages=[a for a in accs if a['kind'] == 'Package'], photos=photos,
                            amenities=split_amenities(accs), all_accs=accs, acc_filter=acc_id,
                            kinds=GUEST_STAY_TYPES, whole_id=whole_id,
+                           tour_items=resort_tour_items(conn, photos, banners),
                            calendar_data=build_calendar(request.args.get('month'), acc_id))
 
 
@@ -2194,6 +2499,13 @@ def verify_identity():
     return render_template('identity_verify.html', **ctx)
 
 
+@app.route('/verify/reader/<build>.js')
+def verify_reader(build):
+    if build != IDENTITY_BUILD:
+        abort(404)
+    return send_from_directory(app.static_folder, 'identity.js', mimetype='application/javascript', max_age=0)
+
+
 @app.route('/verify/scan', methods=['POST'])
 def verify_scan():
     v = current_verification()
@@ -2208,47 +2520,42 @@ def verify_scan():
     if data is None:
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
 
-    ocr_text = str(data.get('ocr_text') or '')[:4000].replace('\x00', '')
+    reader_build = data.get('reader_build')
+    if reader_build and reader_build != IDENTITY_BUILD:
+        return verify_json_error('The ID reader is outdated. Reload the page before scanning.', 409, stage='upload')
+
+    ocr_text = str(data.get('ocr_text') or '')[:8000].replace('\x00', '')
     qr_text = str(data.get('qr_text') or '')[:4000].replace('\x00', '')
     submitted_type = identity_clean(data.get('id_type'), 40)
-    qr_id_type = detect_identity_type(qr_text)
+    qr_id_type = ''  # A QR payload must not override the printed document type.
     ocr_id_type = detect_identity_type(ocr_text)
     id_type = (qr_id_type if qr_id_type == 'Philippine National ID' else
                ocr_id_type or qr_id_type or submitted_type)
-    fields = parse_identity_ocr(ocr_text, id_type, qr_text)
+    if id_type not in ID_TYPES:
+        return verify_json_error('Choose the correct supported ID type.', 422, stage='upload')
+    fields, sources, conflicts = hybrid_identity_fields(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
-    hint = accept_id_hint(data.get('id_number_hint'), id_type, ocr_text + '\n' + qr_text)
-    if hint:
-        fields['id_number'] = hint
-    if id_type == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if id_type == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    checked_fields = dict(fields, ocr_text=ocr_text)
+    fields['id_number'] = normalize_identity_number(fields.get('id_number'), id_type)
     descriptor = parse_descriptor(data.get('id_descriptor'))
-    labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
-              'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
-    missing = [label for key, label in labels.items() if not fields.get(key) and key != 'id_descriptor']
-    # Address is optional only for Passport; all other types require it. Expiration handled per-type schema.
-    if fields['id_type'] == 'Passport':
-        missing = [m for m in missing if m != labels.get('address')]
-    if descriptor is None:
-        missing.append(labels['id_descriptor'])
-    if fields['id_type'] not in ID_TYPES:
-        missing.insert(0, 'a supported ID type')
-
-    problems = identity_field_problems(checked_fields, demo=bool(v['is_demo']))
-    if fields['id_type'] in ID_TYPES:
-        problems += identity_ocr_problems(
-            ocr_text, fields['id_type'], fields.get('id_number'), fields)
+    # OCR is only a convenience for pre-filling the form. Never reject an ID
+    # for missing/uncertain OCR fields, unreadable labels, or an OCR timeout.
+    # Retain the existing portrait/face matching and specimen checks.
     reasons = []
-    for reason in missing + problems:
-        if reason not in reasons:
-            reasons.append(reason)
+    if not v['is_demo'] and not ocr_id_type and not any(fields.get(k) for k in ('full_name', 'dob', 'id_number')):
+        reasons.append('no recognizable ID information was found')
+    if descriptor is None:
+        reasons.append('the portrait on the ID could not be detected')
+    if not v['is_demo'] and (re.search(r'\bSPECIMEN\b', ocr_text, re.I) or
+            re.search(r'\bSAMPLE\b', fields['full_name'], re.I)):
+        reasons.append('sample and specimen IDs are not accepted')
+
+    # Leave clearly invalid suggestions blank so a customer can enter the
+    # actual printed value. Do not erase a valid formatted number.
+    if not valid_identity_number(fields['id_number'], id_type):
+        fields['id_number'] = ''
+    if fields['dob'] and (fields['dob'] > today().isoformat() or age_from_dob(fields['dob']) > 120):
+        fields['dob'] = ''
+    manual_review = bool(conflicts or identity_field_problems(fields, demo=bool(v['is_demo'])) or not fields['address'])
 
     attempts = int(v['scan_attempts'] or 0) + 1
     if reasons:
@@ -2258,9 +2565,8 @@ def verify_scan():
             id_type=fields['id_type'],
             failure_reason='Unacceptable ID: ' + ', '.join(reasons))
         return verify_json_error(
-            'The uploaded image was not accepted as a valid ID. Please use a supported '
-            'ID and make sure every required field is readable.',
-            422, stage='upload', missing=reasons, problems=problems,
+            'ID portrait check: ' + '; '.join(reasons) + '. The text fields do not require a rescan.',
+            422, stage='upload', missing=reasons, problems=reasons,
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
     # Only extracted fields and descriptors are kept; the OCR text is checked
@@ -2268,8 +2574,8 @@ def verify_scan():
     update_identity_record(v['id'], stage='scan', status='Scanned', scan_attempts=attempts,
                            failure_reason='', **fields, age=age_from_dob(fields['dob']),
                            id_descriptor=json.dumps(descriptor))
-    return jsonify(ok=True, stage='scan', fields=fields,
-                   message='ID scanned. Required details were readable.')
+    return jsonify(ok=True, stage='scan', fields=fields, manual_review=manual_review, sources=sources, conflicts=conflicts,
+                   message='Review ID details and complete any missing fields.' if manual_review else 'ID scanned. Review the extracted information.')
 
 
 @app.route('/verify/update-fields', methods=['POST'])
@@ -2290,23 +2596,17 @@ def verify_update_fields():
         'expiry': parse_identity_date(data.get('expiry')),
         'id_type': v['id_type'],
     }
-    if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if fields['id_type'] == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    fields['id_number'] = normalize_identity_number(fields['id_number'], fields['id_type'])
     missing = [label for key, label in (
         ('full_name', 'Full Name'), ('dob', 'Date of Birth'),
         ('address', 'Current address'), ('id_number', 'ID Number'))
         if not fields[key]]
     problems = identity_field_problems(fields, demo=bool(v['is_demo']))
     if missing or problems:
-        issues = list(dict.fromkeys(missing + problems))
+        issues = list(dict.fromkeys(missing + [problem for problem in problems if not (
+            'ID Number' in missing and problem == 'ID number as printed on your document')]))
         return verify_json_error(
-            'Please correct the highlighted ID details before continuing.',
+            'Enter or correct these details in the form: ' + ', '.join(issues) + '. No rescan is needed.',
             422, stage='scan', missing=issues)
     update_identity_record(
         v['id'], full_name=fields['full_name'], dob=fields['dob'],
@@ -2329,6 +2629,11 @@ def verify_register():
     data = verification_payload(v)
     if data is None:
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
+
+    # Do not allow incomplete scan details to advance by calling this route directly.
+    saved_fields = {key: v[key] for key in ('full_name', 'dob', 'address', 'id_number', 'expiry', 'id_type')}
+    if not saved_fields['address'] or identity_field_problems(saved_fields, demo=bool(v['is_demo'])):
+        return verify_json_error('Complete and correct your ID details first.', 422, stage='scan')
 
     descriptor = parse_descriptor(data.get('selfie_descriptor'))
     try:
@@ -2403,18 +2708,12 @@ def verify_finalize():
         'expiry': parse_identity_date(data.get('expiry') or v['expiry']),
         'id_type': v['id_type'],
     }
-    if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 16:
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if fields['id_type'] == 'UMID':
-        digits = re.sub(r'\D', '', fields['id_number'])
-        if len(digits) == 12:
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    fields['id_number'] = normalize_identity_number(fields['id_number'], fields['id_type'])
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
     required_fields.append(('address', 'Current address'))
     missing = [label for key, label in required_fields if not fields[key]]
-    missing += identity_field_problems(fields, demo=bool(v['is_demo']))
+    missing += [problem for problem in identity_field_problems(fields, demo=bool(v['is_demo']))
+                if not ('ID Number' in missing and problem == 'ID number as printed on your document')]
     if missing:
         return verify_json_error('Please correct the personal information before final verification: '
                                  + ', '.join(missing), 422, stage='personal', missing=missing)
@@ -2577,6 +2876,7 @@ def book():
 
 
 def booking_view(ref):
+    ref = normalize_reference(ref)
     return db().execute(
         """SELECT r.*,g.name guest_name,g.email,g.phone,g.facebook,a.name accommodation,a.kind,a.price,a.price_unit,a.capacity
         FROM reservations r JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id WHERE r.reference=?""", (ref,)).fetchone()
@@ -2584,7 +2884,8 @@ def booking_view(ref):
 
 @app.route('/booking/<ref>')
 def booking_confirmation(ref):
-    if ref not in session.get('guest_refs', []):
+    ref = normalize_reference(ref)
+    if ref not in session.get('guest_refs', []) and (ref.lower() not in [x.lower() for x in session.get('guest_refs', [])]):
         flash('For your privacy, please enter your booking reference and contact details to view a booking.', 'info')
         return redirect(url_for('track', ref=ref))
     r = booking_view(ref)
@@ -2599,7 +2900,7 @@ def booking_confirmation(ref):
 
 @app.route('/track', methods=['GET', 'POST'])
 def track():
-    ref = (request.values.get('ref') or '').strip().upper()
+    ref = normalize_reference(request.values.get('ref') or '')
     if request.method == 'POST':
         contact = request.form.get('contact', '').strip()
         key = 'track:' + (request.remote_addr or '')
@@ -2637,6 +2938,7 @@ def login():
             session.clear()
             session.permanent = request.form.get('remember_me') == '1'
             session['user_id'] = u['id']
+            session['fp'] = password_fingerprint(u)
             g.pop('current_user', None)
             db().execute('UPDATE users SET last_login=? WHERE id=?', (now(), u['id']))
             log('Login')
@@ -2666,22 +2968,26 @@ def reset_audit(action, user, details=''):
         (user['id'] if user else None, action, 'user', user['id'] if user else 0, details, now()))
 
 
-def reset_code_hash(user_id, code):
-    return hashlib.sha256(f'{user_id}:{code}:{app.secret_key}'.encode('utf-8')).hexdigest()
+def reset_code_hash(user_id, code, salt=''):
+    return hashlib.sha256(f'{user_id}:{code}:{salt}:{app.secret_key}'.encode('utf-8')).hexdigest()
 
 
 def reset_expiry(minutes):
     return (datetime.now(APP_TZ) + timedelta(minutes=minutes)).strftime('%Y-%m-%d %H:%M:%S')
 
 
-def issue_reset_code(conn, user):
-    """Create a fresh six digit code for the account, replacing any older one."""
+def issue_reset_code(conn, user, channel='email'):
+    """Create a fresh six digit hashed OTP; return (stored row id, plaintext once)."""
     code = f'{secrets.randbelow(10 ** 6):06d}'
+    salt = secrets.token_hex(16)
+    sent = now()
     conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (user['id'],))
-    conn.execute(
-        'INSERT INTO password_reset_codes(user_id,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,0,?)',
-        (user['id'], reset_code_hash(user['id'], code), reset_expiry(RESET_CODE_MINUTES), now()))
-    return code
+    cur = conn.execute(
+        'INSERT INTO password_reset_codes(user_id,code_hash,salt,channel,expires_at,attempts,created_at,last_sent_at) '
+        'VALUES(?,?,?,?,?,0,?,?)',
+        (user['id'], reset_code_hash(user['id'], code, salt), salt, channel,
+         reset_expiry(RESET_CODE_MINUTES), sent, sent))
+    return cur.lastrowid, code
 
 
 def reset_delivery_address(user):
@@ -2700,18 +3006,21 @@ def reset_delivery_address(user):
 
 
 def find_reset_user(conn, contact):
-    """Find an active account by email address or by phone number."""
+    """Find active account by primary email, backup email, or E.164 phone."""
     contact = (contact or '').strip()
     if not contact:
         return None
-    u = conn.execute('SELECT * FROM users WHERE email=? AND active=1', (contact,)).fetchone()
+    u = conn.execute('SELECT * FROM users WHERE lower(email)=lower(?) AND active=1', (contact,)).fetchone()
     if u:
         return u
-    digits = re.sub(r'\D', '', contact)
-    if not digits:
+    u = conn.execute("SELECT * FROM users WHERE lower(COALESCE(backup_email,''))=lower(?) AND active=1", (contact,)).fetchone()
+    if u:
+        return u
+    e164 = norm_e164(contact)
+    if not e164:
         return None
     for row in conn.execute("SELECT * FROM users WHERE active=1 AND COALESCE(phone,'')<>''").fetchall():
-        if re.sub(r'\D', '', row['phone'] or '') == digits:
+        if norm_e164(row['phone'] or '') == e164:
             return row
     return None
 
@@ -2728,7 +3037,7 @@ def code_reset_user(conn, contact, code):
         return None, 'expired'
     if (row['attempts'] or 0) >= RESET_CODE_ATTEMPTS:
         return None, 'locked'
-    if not secrets.compare_digest(row['code_hash'], reset_code_hash(u['id'], code)):
+    if not secrets.compare_digest(row['code_hash'], reset_code_hash(u['id'], code, row['salt'] or '')):
         conn.execute('UPDATE password_reset_codes SET attempts=attempts+1 WHERE id=?', (row['id'],))
         return None, 'invalid'
     return u, ''
@@ -2768,14 +3077,29 @@ def reset_password_strength_error(password):
     return ''
 
 
+def mask_contact(value, kind):
+    value = (value or '').strip()
+    if kind == 'phone':
+        e = norm_e164(value) or value
+        digits = re.sub(r'[-.\s]', '', e)
+        return (digits[:3] + '•• ••• ••' + digits[-2:]) if len(digits) >= 5 else 'Registered phone'
+    if '@' in value:
+        local, _, domain = value.partition('@')
+        return (local[:1] + '•••@' + domain) if local else '•••@' + domain
+    return 'Registered contact'
+
+
 def render_reset(step, email, status=200, via='email', timer_started=None, phone_confirmed=None):
     if timer_started is None:
         timer_started = bool(session.get('reset_code_sent'))
     if phone_confirmed is None:
         phone_confirmed = bool(session.get('reset_phone_confirmed'))
+    kind = 'phone' if via == 'phone' else 'email'
     return render_template('reset_password.html', step=step, email=email or '',
                            minutes=RESET_CODE_MINUTES, via=via,
-                           timer_started=timer_started, phone_confirmed=phone_confirmed), status
+                           timer_started=timer_started, phone_confirmed=phone_confirmed,
+                           resend_seconds=RESET_RESEND_SECONDS,
+                           masked_contact=mask_contact(email, kind)), status
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
@@ -2783,50 +3107,49 @@ def forgot_password():
     if current_user():
         return redirect(url_for('dashboard'))
     nxt = safe_next('')
+    neutral = 'If an account matches, we sent a 6-digit code. Use the recovery link you requested.'
     if request.method == 'POST':
-        key = 'forgot:' + (request.remote_addr or '')
-        if rate_limited(key, 5, 600):
-            flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
-            return render_template('forgot_password.html', next=nxt,
-                                   minutes=RESET_CODE_MINUTES), 429
-        email = request.form.get('email', '').strip().lower()
+        contact = (request.form.get('contact') or request.form.get('email') or '').strip()
         via = request.form.get('via', 'email').strip().lower() or 'email'
+        if via == 'backup_email': via = 'backup'
+        if via not in ('email', 'phone', 'backup'): via = 'email'
+        ip_key = 'forgot:' + (request.remote_addr or '')
+        if rate_limited(ip_key, 5, 600):
+            flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
+            return render_template('forgot_password.html', next=nxt, minutes=RESET_CODE_MINUTES), 429
         conn = db()
-        u = find_reset_user(conn, email)
-        if u:
-            code = issue_reset_code(conn, u)
-            account_to, fallback_for = reset_delivery_address(u)
-            # Send the code to the exact email address submitted when it is
-            # deliverable; local-only staff addresses retain the resort inbox
-            # fallback and phone-only accounts retain the account-email path.
-            to = deliverable_email(email) or account_to
-            site = resort_row()
-            site_name = (site['name'] if site else '') or 'Lazaro Private Resort'
-            reset_audit('Password reset requested', u,
-                        'Reset code sent to ' + (to if to else 'no deliverable inbox'))
-            if to:
-                lines = ['Hello %s,' % u['name'], '',
-                         'Your %s password reset code is: %s' % (site_name, code), '',
-                         'Enter it on the reset page within %s minutes.' % RESET_CODE_MINUTES,
-                         'If you did not request this, you can ignore this email.']
-                if fallback_for:
-                    lines += ['', '(This code is for the account %s, which has no external mailbox, '
-                                  'so it was sent to the resort inbox.)' % fallback_for]
-                lines += ['', '- %s' % site_name]
-                if not send_email(to, 'Your password reset code', '\n'.join(lines)):
-                    app.logger.warning('Password reset code email could not be delivered for user %s', u['id'])
-            else:
-                app.logger.warning('Password reset requested for an account with no deliverable email')
-            session['reset_email'] = u['email']
-            session['reset_code_sent'] = True
-            session['reset_via'] = via
+        u = find_reset_user(conn, contact)
+        acct_key = 'reset-cooldown:' + str(u['id'] if u else contact).lower()
+        is_sms = via == 'phone' or bool(u and u['phone'] and norm_e164(contact) and norm_e164(u['phone']) == norm_e164(contact))
+        sms_acct_key = 'sms-otp:acct:' + str(u['id'] if u else contact).lower()
+        sms_ip_key = 'sms-otp:ip:' + (request.remote_addr or '')
+        blocked = rate_limited(acct_key, 1, RESET_RESEND_SECONDS)
+        if is_sms:
+            blocked = blocked or rate_limited(sms_acct_key, RESET_SMS_HOURLY_LIMIT, 3600) or rate_limited(sms_ip_key, RESET_SMS_HOURLY_LIMIT, 3600)
+        if not blocked and u:
+            channel = 'sms' if is_sms else 'email'
+            row_id, code = issue_reset_code(conn, u, channel)
+            if is_sms:
+                rate_hit(sms_acct_key); rate_hit(sms_ip_key)
+            rate_hit(acct_key); rate_hit(ip_key)
+            site = resort_row(); site_name = (site['name'] if site else '') or 'Lazaro Private Resort'
+            message = 'Your %s password reset code is %s. It expires in %s minutes. For security verification only.' % (site_name, code, RESET_CODE_MINUTES) + ' Account: ' + u['email']
+            delivered = False
             if via == 'phone':
-                session['reset_phone'] = email
-                session['reset_phone_confirmed'] = True
-        rate_hit(key)
+                dest = norm_e164(u['phone'] or '')
+                if dest:
+                    delivered = send_sms(dest, message)
+                    session['reset_contact'] = u['phone']; session['reset_channel'] = 'sms'; session['reset_phone'] = dest
+            else:
+                to = deliverable_email(u['backup_email'] if 'backup_email' in u.keys() else '') if via == 'backup' else (deliverable_email(u['email']) or reset_delivery_address(u)[0])
+                if to:
+                    delivered = send_email(to, 'Your password reset code', message + ' If you did not request this, ignore this message.')
+                session['reset_channel'] = 'email'; session['reset_contact'] = contact
+            reset_audit('Password reset requested', u, 'Recovery channel ' + via + ('; delivered' if delivered else '; not delivered'))
+            session['reset_email'] = u['email']; session['reset_code_sent'] = True; session['reset_via'] = via
+        flash(neutral, 'success')
         return redirect(url_for('reset_password', via=via))
-    return render_template('forgot_password.html', next=nxt,
-                           minutes=RESET_CODE_MINUTES)
+    return render_template('forgot_password.html', next=nxt, minutes=RESET_CODE_MINUTES)
 
 
 @app.route('/reset-password', methods=['GET', 'POST'])
@@ -2836,7 +3159,8 @@ def reset_password():
     conn = db()
     verified = reset_session_user()
     via = (request.form.get('via') or request.args.get('via') or 'email').strip().lower()
-    if via not in ('email', 'phone'):
+    if via == 'backup_email': via = 'backup'
+    if via not in ('email', 'phone', 'backup'):
         via = 'email'
     email = (request.form.get('email') or '').strip()
     if not email and via != 'phone':
@@ -2867,11 +3191,10 @@ def reset_password():
                     rate_hit(key)
                     return redirect(url_for('forgot_password'))
                 conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (verified['id'],))
+                _ATTEMPTS.pop('reset-cooldown:' + str(verified['id']).lower(), None)
                 reset_audit('Password reset via email code', verified)
                 enhance.log_login('Password reset via email code', verified)
-                session.pop('pwd_reset', None)
-                session.pop('reset_email', None)
-                session.pop('reset_code_sent', None)
+                session.clear()
                 rate_hit(key)
                 flash('Password reset successfully. Please log in with your new password.', 'success')
                 return redirect(url_for('login', next=safe_next('')))
@@ -3055,6 +3378,9 @@ def reservation_action(rid, action):
         if action in ('decline', 'cancel'):
             sets += ',decline_reason=?'
             args.append(reason)
+        if new_status == 'Cancelled':
+            sets += ',payment_status=?'
+            args.append('Unpaid')
         c.execute(f'UPDATE reservations SET {sets} WHERE id=?', [*args, rid])
         if new_status in ('Confirmed', 'Checked-out'):
             purge_identity_for_guest(c, r['guest_id'])
@@ -3890,7 +4216,10 @@ def settings():
             elif new != conf:
                 flash('The new password and confirmation do not match.', 'danger')
             else:
-                db().execute('UPDATE users SET password_hash=? WHERE id=?', (generate_password_hash(new), u['id']))
+                new_hash = generate_password_hash(new)
+                db().execute('UPDATE users SET password_hash=? WHERE id=?', (new_hash, u['id']))
+                session['fp'] = password_fingerprint({'password_hash': new_hash})
+                g.pop('current_user', None)
                 log('Changed own password', 'user', u['id'])
                 flash('Password updated.', 'success')
         elif action == 'backup' and u['role'] == 'Owner':

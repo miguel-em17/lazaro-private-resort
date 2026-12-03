@@ -6,89 +6,69 @@
   <header class="hero hud" id="hero">
     {% set slides = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) %}
     <div class="hero-slides" aria-hidden="true">{% for f in (slides or ['']) %}{% set bg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<div class="hero-slide{% if loop.first %} on{% endif %}" style="background-image:url('{{ bg }}')"></div>{% endfor %}</div>
-    <div class="hero-inner"><div class="hero-card anim">
-      <h1 class="hero-welcome-title"><span class="welcome-to">Welcome to</span><span class="welcome-name">{{ site.name }}</span></h1>
-      <p class="hero-welcome-desc">Want to visit our resort? Experience exclusive private stays, family rooms, and full-resort bookings for relaxing getaways with the people who matter most.</p>
-      <div class="home-actions" aria-label="Homepage actions">
-        <button type="button" class="home-action home-action-primary" data-check-availability>{{ icon('calendar','ic-sm') }}<span>Check Availability</span></button>
-        <button type="button" class="home-action" data-open-slider="resortSlider">{{ icon('image','ic-sm') }}<span>Resort</span></button>
+    <div class="hero-inner">
+      <div class="hero-card anim">
+        <h1 class="hero-welcome-title"><span class="welcome-to">Welcome to</span><span class="welcome-name">{{ site.name }}</span></h1>
+        <p class="hero-welcome-desc">Want to visit our resort? Experience exclusive private stays, family rooms, and full-resort bookings for relaxing getaways with the people who matter most.</p>
+        <div class="home-actions" aria-label="Homepage actions">
+          <button type="button" class="home-action home-action-primary" data-check-availability><span>Check Availability</span></button>
+          <button type="button" class="home-action tour-toggle" data-resort-tour aria-expanded="false" aria-controls="resortTour">
+            <svg class="tour-arrow-shape" aria-hidden="true" focusable="false" viewBox="0 0 210 64" preserveAspectRatio="none">
+              <path d="M16 14 H134 V7 C134 3.5 138 1.5 141 3.5 L202 29.5 C204.5 30.8 204.5 33.2 202 34.5 L141 60.5 C138 62.5 134 60.5 134 57 V50 H16 C9.4 50 4 44.6 4 38 V26 C4 19.4 9.4 14 16 14 Z" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <span>Explore</span>
+          </button>
+          <a class="tour-stays-link" href="{{ url_for('guest_accommodations') }}" data-tour-stays-link aria-hidden="true" tabindex="-1">
+            <span class="tour-stays-divider" aria-hidden="true"></span>
+            <span class="tour-stays-label">View Accommodation</span>
+            <span class="tour-stays-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
       </div>
-    </div></div>
+      <section class="resort-tour" id="resortTour" aria-label="Resort tour" aria-hidden="true">
+        <div class="tour-stage">
+          <div class="tour-track" id="tourTrack">
+            {% for item in tour_items %}{% set timg = static_v('resort-hero.jpg') if item.image == 'resort-hero.jpg' else static_v('uploads/' + item.image) %}
+            <img class="tour-slide" src="{{ timg }}" alt="{{ item.title }}" loading="lazy" draggable="false" data-tour-slide="{{ loop.index0 }}" data-kicker="{{ '%02d'|format(loop.index) }} &middot; Resort Tour" data-title="{{ item.title }}" data-desc="{{ item.desc }}">{% endfor %}
+          </div>
+          <div class="tour-scrim" data-tour-overlay>
+            <span class="tour-kicker" data-tour-kicker>{% if tour_items %}01 &middot; Resort Tour{% endif %}</span>
+            <h3 data-tour-title>{% if tour_items %}{{ tour_items[0]['title'] }}{% endif %}</h3>
+            <p data-tour-desc>{% if tour_items %}{{ tour_items[0]['desc'] }}{% endif %}</p>
+          </div>
+          <div class="tour-controls">
+            <button class="tour-arrow" type="button" data-tour-dir="-1" aria-label="Previous tour stop">{{ icon('chevl') }}</button>
+            <div class="tour-dots" role="tablist" aria-label="Resort tour stops">
+              {% for item in tour_items %}<button type="button" class="tour-dot{% if loop.first %} on{% endif %}" data-tour-go="{{ loop.index0 }}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-label="{{ item.title }}"></button>{% endfor %}
+            </div>
+            <span class="tour-count" aria-hidden="true"><b data-tour-count>01</b><i>/</i><span>{{ '%02d'|format(tour_items|length) }}</span></span>
+            <button class="tour-arrow" type="button" data-tour-dir="1" aria-label="Next tour stop">{{ icon('chevr') }}</button>
+          </div>
+        </div>
+      </section>
+    </div>
     {% if slides|length > 1 %}<div class="hero-dots" role="tablist" aria-label="Resort pictures">{% for f in slides %}<button type="button" class="hero-dot{% if loop.first %} on{% endif %}" role="tab" aria-label="Picture {{ loop.index }}" data-slide="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
   </header>
-
-  <section class="resort-slider" id="resortSlider" aria-label="Resort photos">
-    <div class="resort-slider-track" id="resortSliderTrack">
-      {% for f in (slides or ['']) %}{% set simg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<img src="{{ simg }}" alt="{{ site.name }} picture {{ loop.index }}" loading="lazy">{% endfor %}
-    </div>
-    {% if slides|length > 1 %}
-    <button class="slider-nav prev" type="button" data-slider-dir="-1" aria-label="Previous picture">&#8249;</button>
-    <button class="slider-nav next" type="button" data-slider-dir="1" aria-label="Next picture">&#8250;</button>
-    {% endif %}
-  </section>
 </main>
 
 <dialog class="modal availability-modal" id="availabilityDialog" aria-labelledby="availDialogTitle">
-  <div class="dialog-intro"><p class="eyebrow">Pick a date</p><h3 id="availDialogTitle">Check availability</h3></div>
-  <section class="card home-cal" id="availability" aria-label="Book Now" aria-labelledby="availTitle">
-    <div class="card-head">
-      <div><p class="eyebrow">Plan ahead</p><h2 id="availTitle">Book Now</h2></div>
-    </div>
+  <div class="dialog-intro dialog-header">
+    <div class="dialog-header-copy"><p class="eyebrow">Pick a date</p><h3 id="availDialogTitle">Check availability</h3></div>
+    <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
+  </div>
+  <section class="card home-cal" id="availability" aria-label="Book Now"
+           data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}">
     {{ gcal(calendar_data, url_for('index', month=calendar_data.prev_month, acc=acc_filter), url_for('index', month=calendar_data.next_month, acc=acc_filter), acc_filter) }}
   </section>
-  <div class="day-results" id="dayResults" data-api="{{ url_for('api_day') }}" data-acc="{{ acc_filter or '' }}" aria-live="polite"><p class="muted small">Pick a date to see every accommodation and its availability.</p></div>
-  <div class="row end mt-2"><button class="icon-btn" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button></div>
 </dialog>
 
-<dialog class="modal resort-photos" id="resortGallery" aria-labelledby="resortGalleryTitle">
-  <div class="gallery-head">
-    <h3 id="resortGalleryTitle">{{ site.name }} &middot; Resort photos</h3>
-    <button class="icon-btn" type="button" data-close-gallery aria-label="Close">{{ icon('x') }}</button>
+<dialog class="modal availability-modal day-modal" id="dayDialog" aria-labelledby="dayDialogTitle">
+  <div class="dialog-intro dialog-header day-header">
+    <div class="dialog-header-copy"><p class="eyebrow">Available accommodations</p><h3 id="dayDialogTitle" data-day-title>Available Accommodations</h3></div>
+    <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
   </div>
-  {% set gallery = ([site.cover_image] if site.cover_image else []) + (banners|map(attribute='filename')|list) + (photos|map(attribute='filename')|list) %}
-  <div class="gallery-track">
-    {% for f in (gallery or ['']) %}{% set simg = static_v('uploads/' + f) if f else static_v('resort-hero.jpg') %}<img src="{{ simg }}" alt="{{ site.name }} photo {{ loop.index }}" loading="lazy">{% endfor %}
-  </div>
-  {% if (gallery or [])|length > 1 %}
-  <button class="slider-nav prev" type="button" data-gallery-dir="-1" aria-label="Previous picture">&#8249;</button>
-  <button class="slider-nav next" type="button" data-gallery-dir="1" aria-label="Next picture">&#8250;</button>
-  {% endif %}
+  <div class="day-body" data-day-body aria-live="polite"></div>
 </dialog>
 
 {% endblock %}
-{% block scripts %}<script src="{{ static_v('guest.js') }}"></script>
-<script>
-(function(){'use strict';
-  var track=document.getElementById('resortSliderTrack'); if(!track) return;
-  document.querySelectorAll('[data-slider-dir]').forEach(function(b){
-    b.addEventListener('click',function(){
-      var dir=parseInt(b.getAttribute('data-slider-dir'),10)||1;
-      var w=track.clientWidth; var max=track.scrollWidth-track.clientWidth;
-      var next=track.scrollLeft+dir*w;
-      if(next<0) next=max; if(next>max) next=0;
-      track.scrollLeft = next;
-    });
-  });
-})();
-</script>
-<script>
-(function(){
-  'use strict';
-  var dlg = document.getElementById('resortGallery');
-  var open = document.querySelector('[data-open-slider]');
-  if (!dlg || !open) return;
-  open.addEventListener('click', function(){ if (dlg.showModal) dlg.showModal(); });
-  dlg.addEventListener('click', function(e){
-    var t = e.target;
-    if (t === dlg || (t.closest && t.closest('[data-close-gallery]'))) { dlg.close(); return; }
-    var dir = t.closest ? t.closest('[data-gallery-dir]') : null;
-    if (!dir) return;
-    var track = dlg.querySelector('.gallery-track');
-    var step = track.clientWidth, max = track.scrollWidth - track.clientWidth;
-    var next = track.scrollLeft + (parseInt(dir.getAttribute('data-gallery-dir'), 10) || 1) * step;
-    if (next < 0) next = max;
-    if (next > max) next = 0;
-    track.scrollLeft = next;
-  });
-})();
-</script>{% endblock %}
+{% block scripts %}<script src="{{ static_v('guest.js') }}"></script><script src="{{ static_v('resort-tour.js') }}"></script>{% endblock %}

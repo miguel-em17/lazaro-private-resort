@@ -27,7 +27,7 @@
   <div class="receipt-meta">
     <div><small class="muted">Guest</small><div><b>{{ r.guest_name }}</b></div></div>
     <div><small class="muted">Booking reference</small><div><b>{{ r.reference }}</b></div></div>
-    <div><small class="muted">Contact</small><div>{{ r.guest_phone or '—' }}<br>{{ r.guest_email or '—' }}</div></div>
+    <div><small class="muted">Contact</small><div>{% if r.guest_phone %}<a class="contact-link contact-tel" href="{{ r.guest_phone|tel_href }}" data-copy="{{ r.guest_phone }}" title="Call {{ r.guest_phone }}">{{ r.guest_phone }}</a>{% else %}<span class="contact-missing">Not provided</span>{% endif %}<br>{% if r.guest_email %}<a class="contact-link contact-email" href="{{ r.guest_email|mailto_href }}" data-copy="{{ r.guest_email }}" title="Email {{ r.guest_email }}">{{ r.guest_email }}</a>{% else %}<span class="contact-missing">Not provided</span>{% endif %}</div></div>
     <div><small class="muted">Accommodation</small><div>{{ r.accommodation }}</div></div>
     <div><small class="muted">Check-in</small><div>{{ r.checkin|pdate }}</div></div>
     <div><small class="muted">Check-out</small><div>{{ r.checkout|pdate }}</div></div>
