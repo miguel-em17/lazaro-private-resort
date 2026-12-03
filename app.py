@@ -515,6 +515,58 @@ def parse_mrz_date(raw, expiry=False):
 OCR_UI_NOISE = re.compile(
     r'^(?:[\[\]()={}<>|\\/_:;,.+\-\s]+|enlarge\s*qr|show\s*back(?:\s*id)?|'
     r'back\s*id|close(?:\s*x)?|view|scan|qr|fi|lp|hx)$', re.I)
+PHILSYS_16_RE = re.compile(r'\b(\d{4}(?:[-.\s]?\d{4}){3})\b')
+PHILSYS_LABEL_RE = re.compile(
+    r'\b(?:pcn|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|psn)\b', re.I)
+
+
+def normalise_philsys_number(value):
+    """Format a 16-digit PhilSys Card Number as XXXX-XXXX-XXXX-XXXX."""
+    digits = re.sub(r'\D', '', str(value or ''))
+    return '-'.join(digits[i:i + 4] for i in range(0, 16, 4)) if len(digits) == 16 else ''
+
+
+def labelled_philsys_number(text):
+    """Return the PCN printed beside/under a PCN label, never just any number."""
+    lines = [identity_clean(line, 240) for line in str(text or '').splitlines()]
+    for index, line in enumerate(lines):
+        if not PHILSYS_LABEL_RE.search(line):
+            continue
+        match = PHILSYS_16_RE.search(line)
+        if match:
+            return normalise_philsys_number(match.group(1))
+        for candidate in lines[index + 1:index + 4]:
+            match = PHILSYS_16_RE.search(candidate)
+            if match:
+                return normalise_philsys_number(match.group(1))
+    return ''
+
+
+def philsys_candidates(text):
+    """Unique visible 16-digit groups; ordering is preserved for inspection."""
+    candidates = []
+    for match in PHILSYS_16_RE.finditer(str(text or '')):
+        number = normalise_philsys_number(match.group(1))
+        if number and number not in candidates:
+            candidates.append(number)
+    return candidates
+
+
+def accept_id_hint(hint, id_type, text):
+    """Accept a layout-aware client candidate only when its text is visible."""
+    schema = ID_TYPE_SCHEMAS.get(id_type)
+    if not schema:
+        return ''
+    value = re.sub(r'[^A-Za-z0-9-]', '', identity_clean(hint, 40)).upper()
+    if not value:
+        return ''
+    if id_type == 'Philippine National ID':
+        value = normalise_philsys_number(value) or value
+    if not re.fullmatch(schema['id_number_pattern'], value):
+        return ''
+    key = re.sub(r'[^A-Z0-9]', '', value)
+    corpus = re.sub(r'[^A-Z0-9]', '', str(text or '').upper())
+    return value if key and key in corpus else ''
 
 
 def parse_identity_ocr(text, id_type='', qr_text=''):
@@ -760,19 +812,31 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     if not id_number and selected_id_type == 'Philippine National ID':
         qr_number = qr_fields.get('id_number', '').upper()
         qr_digits = re.sub(r'\D', '', qr_number)
-        pcn_match = re.search(r'\b((?:\d{4}[-.\s]?){3}\d{4})\b', raw_text)
         if len(qr_digits) == 16:
-            id_number = '-'.join(qr_digits[i:i + 4] for i in range(0, 16, 4))
-        elif pcn_match:
-            id_number = '-'.join(re.findall(r'\d{4}', pcn_match.group(1)))
-        else:
+            id_number = normalise_philsys_number(qr_number)
+        if not id_number:
+            id_number = labelled_philsys_number(raw_text)
+        if not id_number:
+            candidates = philsys_candidates(raw_text)
+            # A single visible 16-digit group is safe; several are ambiguous
+            # unless the browser's face-relative hint identifies the PCN.
+            if len(candidates) == 1:
+                id_number = candidates[0]
+        if not id_number and len(qr_digits) == 6:
+            id_number = qr_number
+        if not id_number:
             digital_number = following(
-                'id_number', lambda value: bool(re.fullmatch(r'[A-Z0-9]{6}', value.upper())), 4)
-            id_number = digital_number or qr_number
-    if not id_number:
+                'id_number', lambda value: bool(re.fullmatch(
+                    r'[A-Z0-9]{6}', re.sub(r'[^A-Za-z0-9]', '', value).upper())), 4)
+            id_number = re.sub(r'[^A-Za-z0-9]', '', digital_number)
+        if not id_number and not philsys_candidates(raw_text):
+            # Explicit ID/PCN label with a non-standard but visible value.
+            id_number = following(
+                'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
+    if not id_number and selected_id_type != 'Philippine National ID':
         id_number = following(
             'id_number', lambda value: len(re.sub(r'[^A-Za-z0-9]', '', value)) >= 5, 4)
-    if not id_number and qr_fields.get('id_number'):
+    if not id_number and selected_id_type != 'Philippine National ID' and qr_fields.get('id_number'):
         id_number = qr_fields['id_number']
     if not id_number and mrz:
         id_number = mrz.group(1).replace('<', '')
@@ -2153,6 +2217,9 @@ def verify_scan():
                ocr_id_type or qr_id_type or submitted_type)
     fields = parse_identity_ocr(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
+    hint = accept_id_hint(data.get('id_number_hint'), id_type, ocr_text + '\n' + qr_text)
+    if hint:
+        fields['id_number'] = hint
     if id_type == 'Philippine National ID':
         digits = re.sub(r'\D', '', fields['id_number'])
         if len(digits) == 16:

@@ -255,6 +255,43 @@
       (v.indexOf(',') !== -1 && v.trim().split(/\s+/).length >= 2);
   }
 
+  var NATIONAL_NUMBER_RE = /\b(\d{4}(?:[-.\s]?\d{4}){3})\b/g;
+
+  function normalNationalNumber(value) {
+    var digits = String(value || '').replace(/\D/g, '');
+    return digits.length === 16 ? digits.match(/.{4}/g).join('-') : '';
+  }
+
+  function labelledNationalNumber(text) {
+    var lines = String(text || '').split(/\n+/);
+    var label = /\b(?:pcn|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|psn)\b/i;
+    for (var i = 0; i < lines.length; i++) {
+      if (!label.test(lines[i])) continue;
+      var match = lines[i].match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
+      if (match) return normalNationalNumber(match[1]);
+      for (var j = i + 1; j < lines.length && j <= i + 3; j++) {
+        match = lines[j].match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
+        if (match) return normalNationalNumber(match[1]);
+      }
+    }
+    return '';
+  }
+
+  function nationalNumbers(text) {
+    var found = [], seen = {}, match;
+    NATIONAL_NUMBER_RE.lastIndex = 0;
+    while ((match = NATIONAL_NUMBER_RE.exec(String(text || '')))) {
+      var number = normalNationalNumber(match[1]);
+      if (number && !seen[number]) { seen[number] = true; found.push(number); }
+    }
+    return found;
+  }
+
+  function soleNationalNumber(text) {
+    var found = nationalNumbers(text);
+    return found.length === 1 ? found[0] : '';
+  }
+
   function parseID(text, idType) {
     var lines = String(text || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
     // Ignore rotated/vertical side-UI noise + digital screenshot chrome; never corrupts line order or triggers invalid ID.
@@ -308,18 +345,21 @@
     var address = multiLineValue(lines, /^(?:tirahan|address)\b/i,
       function (v) { return v.length >= 8 && /[A-Za-z]/.test(v); });
     var idNumber = detectedType === 'Passport' && mrzNumber ? mrzNumber : followingValue(lines,
-      /^(?:digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number))\b/i,
+      /^(?:digital\s*id\s*number|id\s*(?:no\.?|number)|license\s*(?:no\.?|number)|passport\s*(?:no\.?|number)|umid\s*(?:no\.?|number)|pcn|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|psn)\b/i,
       looksLikeId, 6);
     if (!idNumber) {
       var found = String(text || '').toUpperCase().match(/\b([A-Z0-9]{4}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3}[-\s]?[A-Z0-9]{3,4})\b/);
       idNumber = found ? found[1] : '';
     }
-    // Philippine National ID: prefer the 16-digit PhilSys number above the face; NOT 6-char DIGITAL ID NUMBER.
+    // Philippine National ID: prefer the labelled 16-digit PhilSys Card Number.
+    // An unlabelled 16-digit number is accepted only when it is the sole one.
     var isNationalId = detectedType
       ? detectedType === 'Philippine National ID'
       : /\b(?:philippine national id|philsys|pambansang pagkakakilanlan)\b/i.test(text);
-    var national16 = isNationalId && String(text || '').match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
-    if (national16) idNumber = national16[1].replace(/[\s.]/g, '');
+    if (isNationalId) {
+      var nationalNumber = labelledNationalNumber(text) || soleNationalNumber(text);
+      if (nationalNumber) idNumber = nationalNumber;
+    }
     var expiryRaw = followingValue(lines, /^(?:expiry|expiration|valid\s*until|expires|hanggang)\b/i,
       function (v) { return !!normalizeDate(v); }, 6);
     return {
@@ -401,8 +441,149 @@
     ctx.drawImage(source, -source.width / 2, -source.height / 2);
     return canvas;
   }
-  function trimWhite(canvas) { try { var ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height, data=ctx.getImageData(0,0,w,h).data, minX=w,minY=h,maxX=0,maxY=0; for(var y=0;y<h;y++){for(var x=0;x<w;x++){var i=(y*w+x)*4; if(data[i]<235||data[i+1]<235||data[i+2]<235){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }}} if(maxX<=minX||maxY<=minY) return canvas; var pad=4, cx=Math.max(0,minX-pad), cy=Math.max(0,minY-pad), cw=Math.min(w-cx,(maxX-minX)+2*pad), ch=Math.min(h-cy,(maxY-minY)+2*pad); var out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(canvas,cx,cy,cw,ch,0,0,cw,ch); return out; } catch(e){ return canvas; } }
+  function trimWhite(canvas) {
+    try {
+      var ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+      var data = ctx.getImageData(0, 0, w, h).data, minX = w, minY = h, maxX = 0, maxY = 0;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4;
+          if (data[i] < 235 || data[i + 1] < 235 || data[i + 2] < 235) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) return canvas;
+      var pad = 4, cx = Math.max(0, minX - pad), cy = Math.max(0, minY - pad);
+      var cw = Math.min(w - cx, (maxX - minX) + 2 * pad);
+      var ch = Math.min(h - cy, (maxY - minY) + 2 * pad);
+      var out = document.createElement('canvas');
+      out.width = cw; out.height = ch;
+      out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+      out.__crop = { x: cx, y: cy };
+      return out;
+    } catch (e) { return canvas; }
+  }
+
+  function rectFromBox(box) {
+    if (!box) return null;
+    if (typeof box.x0 === 'number') {
+      return { x: box.x0, y: box.y0, width: box.x1 - box.x0, height: box.y1 - box.y0 };
+    }
+    return {
+      x: Number(box.x) || 0, y: Number(box.y) || 0,
+      width: Number(box.width) || 0, height: Number(box.height) || 0
+    };
+  }
+
+  function unrotateRect(rect, degrees, sourceWidth, sourceHeight, rotatedWidth, rotatedHeight) {
+    var angle = ((degrees % 360) + 360) % 360;
+    var radians = angle * Math.PI / 180;
+    var cos = Math.cos(radians), sin = Math.sin(radians);
+    var corners = [
+      [rect.x, rect.y], [rect.x + rect.width, rect.y],
+      [rect.x, rect.y + rect.height], [rect.x + rect.width, rect.y + rect.height]
+    ];
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    corners.forEach(function (point) {
+      var dx = point[0] - rotatedWidth / 2, dy = point[1] - rotatedHeight / 2;
+      var x = cos * dx + sin * dy + sourceWidth / 2;
+      var y = -sin * dx + cos * dy + sourceHeight / 2;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    });
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function mapOcrRect(rect, ocr, sourceWidth, sourceHeight) {
+    var transform = ocr.transform || { scale: 1, offsetX: 0, offsetY: 0 };
+    var scale = transform.scale || 1;
+    var rotated = {
+      x: (rect.x + (transform.offsetX || 0)) / scale,
+      y: (rect.y + (transform.offsetY || 0)) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale
+    };
+    return unrotateRect(rotated, ocr.angle || 0, sourceWidth, sourceHeight,
+      ocr.rotatedWidth || sourceWidth, ocr.rotatedHeight || sourceHeight);
+  }
+
+  function mapFaceRect(box, face, sourceWidth, sourceHeight) {
+    var rect = rectFromBox(box);
+    if (!rect) return null;
+    return unrotateRect(rect, face.angle || 0, sourceWidth, sourceHeight,
+      face.width || sourceWidth, face.height || sourceHeight);
+  }
+
+  function horizontalOverlap(left, right) {
+    return Math.max(0, Math.min(left.x + left.width, right.x + right.width) -
+      Math.max(left.x, right.x));
+  }
+
+  function selectPhilSysNumber(ocr, face, sourceWidth, sourceHeight) {
+    var candidates = [], seen = {};
+    (ocr.lines || []).forEach(function (line) {
+      var match = String(line.text || '').match(/\b(\d{4}(?:[-.\s]?\d{4}){3})\b/);
+      if (!match) return;
+      var number = normalNationalNumber(match[1]);
+      var rect = rectFromBox(line.bbox);
+      if (!number || !rect || seen[number]) return;
+      seen[number] = true;
+      candidates.push({
+        number: number, text: String(line.text || ''),
+        confidence: Number(line.confidence) || 0,
+        rect: mapOcrRect(rect, ocr, sourceWidth, sourceHeight)
+      });
+    });
+    if (!candidates.length) return '';
+
+    var labelled = candidates.filter(function (candidate) {
+      return /\b(?:pcn|phil\s*sys\s*(?:card\s*)?(?:no\.?|number|#)|psn)\b/i.test(candidate.text);
+    });
+    if (labelled.length) return labelled[0].number;
+
+    if (face && face.box) {
+      var faceRect = mapFaceRect(face.box, face, sourceWidth, sourceHeight);
+      if (faceRect) {
+        var above = candidates.filter(function (candidate) {
+          return candidate.rect.y + candidate.rect.height <=
+            faceRect.y + faceRect.height * 0.25;
+        });
+        if (above.length) {
+          above.sort(function (left, right) {
+            var overlap = horizontalOverlap(right.rect, faceRect) -
+              horizontalOverlap(left.rect, faceRect);
+            if (overlap) return overlap;
+            var leftGap = Math.abs(faceRect.y - (left.rect.y + left.rect.height));
+            var rightGap = Math.abs(faceRect.y - (right.rect.y + right.rect.height));
+            if (leftGap !== rightGap) return leftGap - rightGap;
+            return right.confidence - left.confidence;
+          });
+          return above[0].number;
+        }
+        candidates.sort(function (left, right) {
+          var leftDistance = Math.abs((left.rect.y + left.rect.height / 2) -
+            (faceRect.y + faceRect.height / 2)) +
+            Math.abs((left.rect.x + left.rect.width / 2) -
+            (faceRect.x + faceRect.width / 2));
+          var rightDistance = Math.abs((right.rect.y + right.rect.height / 2) -
+            (faceRect.y + faceRect.height / 2)) +
+            Math.abs((right.rect.x + right.rect.width / 2) -
+            (faceRect.x + faceRect.width / 2));
+          return leftDistance - rightDistance;
+        });
+        return candidates[0].number;
+      }
+    }
+    candidates.sort(function (left, right) { return left.rect.y - right.rect.y; });
+    return candidates[0].number;
+  }
   function ocrCanvas(img, enhance) {
+    var sourceWidth = img.width || img.naturalWidth;
+    var sourceHeight = img.height || img.naturalHeight;
     var canvas = resizedCanvas(img, MAX_DIM);
     if (enhance) {
       var scale = Math.min(3, 3000 / Math.max(canvas.width, canvas.height));
@@ -486,7 +667,14 @@
       }
       ctx.putImageData(frame, 0, 0);
     } catch (e) {}
-    return trimWhite(canvas);
+    var totalScale = canvas.width / Math.max(1, sourceWidth);
+    var trimmed = trimWhite(canvas);
+    trimmed.__ocrTransform = {
+      scale: totalScale,
+      offsetX: trimmed.__crop ? trimmed.__crop.x : 0,
+      offsetY: trimmed.__crop ? trimmed.__crop.y : 0
+    };
+    return trimmed;
   }
 
   // Cache a single Tesseract worker + loaded language data; never recreate per scan.
@@ -516,65 +704,109 @@
     return ocrWorkerPromise;
   }
 
+  function idFormatValid(value, type) {
+    var number = String(value || '').toUpperCase().replace(/\s+/g, '');
+    if (type === 'Philippine National ID') {
+      return /^(?:\d{4}-){3}\d{4}$/.test(number) || /^[A-Z0-9]{6}$/.test(number);
+    }
+    if (type === 'UMID') return /^\d{4}-\d{7}-\d$/.test(number);
+    if (type === "Driver's License") return /^[A-Z]\d{2}-\d{2}-\d{6}$/.test(number);
+    if (type === 'Passport') return /^[A-Z0-9]{9}$/.test(number);
+    return !!number;
+  }
+
   function ocrImage(img) {
     if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
     updateScanProgress(0.08);
     return getOcrWorker().then(function (worker) {
       $('#scanStatus').textContent = 'Reading the ID text…';
-      var angles = [0, 90, 270, 180, 2, -2], modes = ['6', '11'];
-      var outputs = [], errors = [];
+      var outputs = [], errors = [], passCount = 0, maxPasses = 6;
+      var portrait = img.height > img.width * 1.08;
+      var angles = ($('#idType').value === 'Passport' || !portrait)
+        ? [0, 90, 270, 180] : [90, 270, 0, 180];
+      var modes = ['6', '11'];
+
+      function resultType(data) {
+        return detectIDType(data.text || '') || $('#idType').value;
+      }
       function quality(data) {
-        var parsed = parseID(data.text || '', $('#idType').value);
-        var count = ['full_name', 'dob', 'address', 'id_number'].filter(function (key) {
-          return !!parsed[key];
-        }).length;
-        var nameParts = (parsed.full_name || '').split(/\s+/).filter(Boolean).length;
-        return count * 1000 + Math.min(nameParts, 6) * 100 + (Number(data.confidence) || 0);
+        var type = resultType(data);
+        var parsed = parseID(data.text || '', type);
+        var score = 0;
+        if (parsed.full_name) score += 30;
+        if (parsed.dob) score += 25;
+        if (parsed.address) score += 20;
+        if (parsed.id_number && idFormatValid(parsed.id_number, type)) score += 45;
+        else if (parsed.id_number) score += 5;
+        score += Math.min(100, Number(data.confidence) || 0) / 10;
+        return score;
       }
       function bestOutput() {
         return outputs.slice().sort(function (a, b) { return quality(b) - quality(a); })[0];
       }
       function hasAllFields(data) {
         if (!data) return false;
-        var parsed = parseID(data.text || '', $('#idType').value);
-        var type = detectIDType(data.text || '') || $('#idType').value;
-        var required = ['full_name', 'dob', 'id_number'];
-        if (type !== 'Passport') required.push('address');
-        return required.every(function (key) {
-          return !!parsed[key];
+        var type = resultType(data);
+        var parsed = parseID(data.text || '', type);
+        if (!parsed.full_name || !parsed.dob || !parsed.id_number ||
+            !idFormatValid(parsed.id_number, type)) return false;
+        return type === 'Passport' || !!parsed.address;
+      }
+      function runPass(canvas, angle, enhance, mode, rotatedWidth, rotatedHeight) {
+        if (passCount >= maxPasses) return Promise.resolve(null);
+        passCount++;
+        return worker.setParameters({ tessedit_pageseg_mode: mode }).then(function () {
+          return worker.recognize(canvas);
+        }).then(function (result) {
+          var data = result.data || {};
+          data.__angle = angle;
+          data.__rotatedWidth = rotatedWidth;
+          data.__rotatedHeight = rotatedHeight;
+          data.__transform = canvas.__ocrTransform || null;
+          outputs.push(data);
+          return data;
+        }).catch(function (error) {
+          errors.push(error);
+          console.warn('An OCR pass failed; continuing with other image treatments.', error);
+          return null;
         });
       }
       function readOrientation(index) {
-        if (index >= angles.length) return Promise.resolve(bestOutput());
-        var source = rotateCanvas(img, angles[index]);
-        var canvases = [ocrCanvas(source, false), ocrCanvas(source, true)];
-        var tasks = [];
-        canvases.forEach(function (canvas) {
-          modes.forEach(function (mode) {
-            tasks.push(function () {
-              return worker.setParameters({ tessedit_pageseg_mode: mode }).then(function () {
-                return worker.recognize(canvas);
-              }).then(function (result) {
-                  outputs.push(result.data || {});
-              }).catch(function (error) {
-                errors.push(error);
-                console.warn('An OCR pass failed; continuing with other image treatments.', error);
-              });
-            });
-          });
-        });
-        return tasks.reduce(function (chain, task) {
-          return chain.then(task);
-        }, Promise.resolve()).then(function () {
-          var best = bestOutput();
-          return hasAllFields(best) ? best : readOrientation(index + 1);
+        if (index >= angles.length || passCount >= maxPasses) {
+          return Promise.resolve(bestOutput());
+        }
+        var angle = angles[index];
+        var source = rotateCanvas(img, angle);
+        var normal = ocrCanvas(source, false);
+        var enhanced = null;
+        function attempt(canvas, enhance, mode) {
+          return runPass(canvas, angle, enhance, mode, source.width, source.height)
+            .then(function (data) { return data && hasAllFields(data) ? data : null; });
+        }
+        return attempt(normal, false, modes[0]).then(function (done) {
+          if (done) return done;
+          enhanced = ocrCanvas(source, true);
+          return attempt(enhanced, true, modes[0]);
+        }).then(function (done) {
+          if (done) return done;
+          return attempt(normal, false, modes[1]);
+        }).then(function (done) {
+          if (done) return done;
+          return attempt(enhanced, true, modes[1]);
+        }).then(function (done) {
+          return done || readOrientation(index + 1);
         });
       }
       return readOrientation(0).then(function (best) {
         if (!best) throw errors[0] || new Error('The OCR engine returned no results.');
         return {
           text: best.text || '',
-          confidence: typeof best.confidence === 'number' ? best.confidence : 0
+          confidence: typeof best.confidence === 'number' ? best.confidence : 0,
+          lines: best.lines || [],
+          angle: best.__angle || 0,
+          rotatedWidth: best.__rotatedWidth || img.width,
+          rotatedHeight: best.__rotatedHeight || img.height,
+          transform: best.__transform || null
         };
       });
     });
@@ -608,7 +840,14 @@
       return Promise.resolve().then(function () {
         return faceFromMedia(candidate);
       }).then(function (result) {
-        return result ? Array.from(result.descriptor) : findFace(index + 1);
+        if (!result) return findFace(index + 1);
+        return {
+          descriptor: Array.from(result.descriptor),
+          box: result.box,
+          angle: angles[index],
+          width: candidate.width,
+          height: candidate.height
+        };
       }).catch(function () {
         return findFace(index + 1);
       });
@@ -796,8 +1035,14 @@
                 throw new Error('No readable ID text was detected and no PhilSys QR data was decoded. Use a clear, close photo of the full ID.');
               }
               var detectedType = detectIDType(text) || detectIDType(qrText) || $('#idType').value;
+              var faceInfo = parts[2] || null;
+              var fields = parseID(text, detectedType);
+              if (detectedType === 'Philippine National ID') {
+                var geometryNumber = selectPhilSysNumber(ocr, faceInfo, canvas.width, canvas.height);
+                if (geometryNumber) fields.id_number = geometryNumber;
+              }
               return {
-                fields: parseID(text, detectedType), descriptor: parts[2],
+                fields: fields, descriptor: faceInfo && faceInfo.descriptor, face: faceInfo,
                 ocr_text: text, qr_text: qrText, detected_type: detectedType
               };
             });
@@ -813,7 +1058,8 @@
         id_type: result.detected_type || $('#idType').value,
         id_descriptor: state.idDescriptor || null,
         ocr_text: state.ocr_text,
-        qr_text: result.qr_text || ''
+        qr_text: result.qr_text || '',
+        id_number_hint: result.fields.id_number || ''
       }).then(function (data) {
         state.fields = data.fields || {};
         if (state.fields.id_type) $('#idType').value = state.fields.id_type;

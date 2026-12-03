@@ -135,6 +135,11 @@ check('OCR failures are surfaced and rejected worker promises can retry',
       'd.problems || []' in identity_js and
       'function detectIDType(text)' in identity_js and
       'function readQRCode(image)' in identity_js)
+check('ID scanner uses adaptive orientation and face-relative PCN selection',
+      'var portrait = img.height > img.width * 1.08;' in identity_js and
+      'function selectPhilSysNumber(ocr, face, sourceWidth, sourceHeight)' in identity_js and
+      'function mapOcrRect(rect, ocr, sourceWidth, sourceHeight)' in identity_js and
+      'id_number_hint' in identity_js)
 check('QR reader is in scan scope and returns null for unsupported/no-code browsers',
       'function readQRCode(image)' in identity_js and
       identity_js.index('function checkIdImage(obj)') <
@@ -326,6 +331,57 @@ check('OCR parser discards a common OCR typo in the address label',
 pcn_fields = lz.parse_identity_ocr('PHILSYS CARD NUMBER: 4521-8730-1946-2075')
 check('OCR parser recognizes PhilSys Card Number labels',
       pcn_fields['id_number'] == '4521-8730-1946-2075', pcn_fields)
+ambiguous_national = '\n'.join([
+    'PHILIPPINE NATIONAL ID',
+    '4521-8730-1946-2075',
+    '9876-5432-1098-7654',
+    'PCN: 9876-5432-1098-7654',
+    'APELYIDO / LAST NAME', 'RIVERA',
+    'MGA PANGALAN / GIVEN NAMES', 'ALEXANDRA MARIE',
+    'GITNANG APELYIDO / MIDDLE NAME', 'SANTOS',
+    'PETSA NG KAPANGANAKAN / DATE OF BIRTH', 'June 14, 1992',
+    'TIRAHAN / ADDRESS', '12 PINE STREET, BATANGAS CITY, PHILIPPINES',
+])
+ambiguous_fields = lz.parse_identity_ocr(ambiguous_national)
+check('PhilSys parser prefers the labelled PCN over another 16-digit number',
+      ambiguous_fields['id_number'] == '9876-5432-1098-7654', ambiguous_fields)
+unlabelled_ambiguous = '\n'.join([
+    'PHILIPPINE NATIONAL ID',
+    '4521-8730-1946-2075',
+    '9876-5432-1098-7654',
+    'APELYIDO / LAST NAME', 'RIVERA',
+    'MGA PANGALAN / GIVEN NAMES', 'ALEXANDRA MARIE',
+    'GITNANG APELYIDO / MIDDLE NAME', 'SANTOS',
+    'PETSA NG KAPANGANAKAN / DATE OF BIRTH', 'June 14, 1992',
+    'TIRAHAN / ADDRESS', '12 PINE STREET, BATANGAS CITY, PHILIPPINES',
+])
+check('PhilSys parser does not guess between two unlabelled 16-digit numbers',
+      lz.parse_identity_ocr(unlabelled_ambiguous)['id_number'] == '',
+      lz.parse_identity_ocr(unlabelled_ambiguous))
+hint_client = client()
+hint_client.get('/verify')
+hint_scan = post_json(hint_client, '/verify/scan', {
+    'id_type': 'Philippine National ID',
+    'ocr_text': unlabelled_ambiguous,
+    'id_number_hint': '9876-5432-1098-7654',
+    'id_descriptor': ID_DESC,
+})
+check('Face-relative PCN hint resolves ambiguous visible numbers',
+      hint_scan.status_code == 200 and
+      hint_scan.get_json().get('fields', {}).get('id_number') == '9876-5432-1098-7654',
+      hint_scan.get_json())
+hidden_hint_client = client()
+hidden_hint_client.get('/verify')
+hidden_hint_scan = post_json(hidden_hint_client, '/verify/scan', {
+    'id_type': 'Philippine National ID',
+    'ocr_text': unlabelled_ambiguous,
+    'id_number_hint': '1111-2222-3333-4444',
+    'id_descriptor': ID_DESC,
+})
+check('PCN hint is rejected when the digits are not visible in the OCR text',
+      hidden_hint_scan.status_code == 422 and
+      'a readable id number' in hidden_hint_scan.get_json().get('missing', []),
+      hidden_hint_scan.get_json())
 driver_fields = lz.parse_identity_ocr('\n'.join([
     "DRIVER'S LICENSE",
     '4521-8730-1946-2075',
