@@ -31,7 +31,7 @@ FIELDS = {
     'full_name': 'Juan Dela Cruz',
     'dob': '1994-08-12',
     'address': '12 Sample Street, Batangas City',
-    'id_number': 'PHL-1234-5678-9012',
+    'id_number': 'P12345678',
     'expiry': '2029-08-12',
 }
 ID_DESC = [0.10] * 128
@@ -46,7 +46,7 @@ def ocr_text(kind='Passport'):
         'FULL NAME: Juan Dela Cruz',
         'DATE OF BIRTH: 1994-08-12',
         'ADDRESS: 12 Sample Street, Batangas City',
-        'ID NUMBER: PHL-1234-5678-9012',
+        'ID NUMBER: ' + FIELDS['id_number'],
         'EXPIRY: 2029-08-12',
     ])
 
@@ -113,14 +113,40 @@ check('Booking page no longer prints a similarity score',
       'Similarity' not in (ROOT / 'templates' / 'guest_book.html').read_text(encoding='utf-8'))
 check('Wizard uses local OCR and face assets',
       '/static/vendor/tesseract/tesseract.min.js' in page and '/static/vendor/face-api/face-api.js' in page)
+check('Wizard loads local jsQR decoder for browsers without BarcodeDetector',
+      '/static/vendor/jsqr/jsQR.js' in page and
+      (ROOT / 'static' / 'vendor' / 'jsqr' / 'jsQR.js').is_file() and
+      'Apache License' in (ROOT / 'static' / 'vendor' / 'jsqr' / 'LICENSE').read_text(encoding='utf-8'))
 check('Wizard states OCR/similarity limitation and privacy notice',
       'does not prove' in page and 'Recognized ID text is sent securely' in page and
       'No raw image is uploaded or stored' in page)
-check('ID-derived fields are read-only and have an explicit rescan path',
-      all(('id="%s"' % field) in page and 'readonly' in page.split('id="%s"' % field, 1)[1].split('>', 1)[0]
+check('Extracted fields are editable and passport address guidance is present',
+      all(('id="%s"' % field) in page and 'readonly' not in page.split('id="%s"' % field, 1)[1].split('>', 1)[0]
           for field in ('scanName', 'scanDob', 'scanAddress', 'scanId', 'pfName', 'pfDob', 'pfAddress', 'pfId')) and
-      'id="scanRetryBtn"' in page)
+      'id="scanRetryBtn"' in page and 'id="detectedIdType"' in page and
+      'Passport does not include address' in page)
 identity_js = (ROOT / 'static' / 'identity.js').read_text(encoding='utf-8')
+check('OCR failures are surfaced and rejected worker promises can retry',
+      'No readable ID text was detected and no PhilSys QR data was decoded.' in identity_js and
+      'return { parsed: {}, ocr_text: \'\'' not in identity_js and
+      'ocrWorkerPromise = null;' in identity_js and
+      'function ocrCanvas(img, enhance)' in identity_js and
+      "modes = ['6', '11']" in identity_js and
+      'd.problems || []' in identity_js and
+      'function detectIDType(text)' in identity_js and
+      'function readQRCode(image)' in identity_js)
+check('QR reader is in scan scope and returns null for unsupported/no-code browsers',
+      'function readQRCode(image)' in identity_js and
+      identity_js.index('function checkIdImage(obj)') <
+      identity_js.index('function readQRCode(image)') <
+      identity_js.index('function scan()') and
+      'function readQRCode(image)' not in identity_js[
+          identity_js.index('function checkIdImage(obj)'):identity_js.index('function readQRCode(image)')] and
+      'function detectWithJsQR(index)' in identity_js and
+      'if (typeof window.jsQR !== \'function\') return Promise.resolve(null);' in identity_js and
+      'if (index >= angles.length) return Promise.resolve(null);' in identity_js and
+      'return result || detectWithJsQR(0);' in identity_js and
+      'var ocr = parts[0], qrText = parts[1] || \'\'' in identity_js)
 check('Verification return URL keeps booking selections but excludes identity/contact fields',
       "['accommodation_id', 'booking_type', 'checkin', 'checkout', 'guests']" in identity_js and
       'new FormData(form)' not in identity_js)
@@ -133,6 +159,9 @@ check('Booking form opens with the verification popup',
       gate.status_code == 200 and 'id="identityDialog"' in gate_html and
       'id="bookingForm"' in gate_html and 'idv-invalid' in (ROOT / 'static' / 'identity.css').read_text(encoding='utf-8') and
       'id="idvClose"' in gate_html and '/book/back' in gate_html)
+check('Unverified booking shows identity check as the current step',
+      'class="bp-current">Identity check</span>' in gate_html and
+      'Identity check <b>✓</b>' not in gate_html)
 room = c.get('/rooms/%d' % ACC)
 room_html = room.get_data(as_text=True)
 check('Room detail Book now sends guests to /book for verification and dates',
@@ -166,28 +195,34 @@ wrong_key = c.post('/verify/scan', json=dict(FIELDS, id_type='Passport', id_desc
                    headers={'X-CSRF-Token': TOKEN})
 check('Stale verification key cannot advance a stage', wrong_key.status_code == 401)
 
-# Wrong-ID cases use a fresh session so they do not consume the main guest's retries.
+# A detectable document overrides a mistaken dropdown choice.
 bad_c = client()
 bad_c.get('/verify')
 wrong_type = post_json(bad_c, '/verify/scan', dict(FIELDS, id_type="Driver's License",
                                                    ocr_text=ocr_text('Passport'), id_descriptor=ID_DESC))
-check('ID image that does not match the selected ID type is rejected',
-      wrong_type.status_code == 422 and wrong_type.get_json().get('stage') == 'upload' and
-      any("Driver's License" in p for p in wrong_type.get_json().get('problems', [])), wrong_type.get_json())
+check('Document type is auto-detected instead of trusting the dropdown',
+      wrong_type.status_code == 200 and
+      wrong_type.get_json().get('fields', {}).get('id_type') == 'Passport', wrong_type.get_json())
 
-expired = post_json(bad_c, '/verify/scan', dict(FIELDS, id_type='Passport', expiry='2020-01-01',
+expired_c = client()
+expired_c.get('/verify')
+expired = post_json(expired_c, '/verify/scan', dict(FIELDS, id_type='Passport', expiry='2020-01-01',
                                                 ocr_text=ocr_text().replace('2029-08-12', '2020-01-01'),
                                                 id_descriptor=ID_DESC))
 check('Expired ID is rejected', expired.status_code == 422 and
       'an unexpired ID' in expired.get_json().get('missing', []), expired.get_json())
 
-bad_number = post_json(bad_c, '/verify/scan', dict(FIELDS, id_type='Passport', id_number='!!!',
-                                                   ocr_text=ocr_text().replace('PHL-1234-5678-9012', '!!!'),
+number_c = client()
+number_c.get('/verify')
+bad_number = post_json(number_c, '/verify/scan', dict(FIELDS, id_type='Passport', id_number='!!!',
+                                                   ocr_text=ocr_text().replace('P12345678', '!!!'),
                                                    id_descriptor=ID_DESC))
 check('Unreadable or malformed ID number is rejected', bad_number.status_code == 422 and
       'a readable ID number' in bad_number.get_json().get('missing', []), bad_number.get_json())
 
-specimen = post_json(bad_c, '/verify/scan', dict(FIELDS, full_name='SPECIMEN Juan Dela Cruz',
+specimen_c = client()
+specimen_c.get('/verify')
+specimen = post_json(specimen_c, '/verify/scan', dict(FIELDS, full_name='SPECIMEN Juan Dela Cruz',
                                                  id_type='Passport',
                                                  ocr_text=ocr_text().replace('Juan Dela Cruz',
                                                                              'SPECIMEN Juan Dela Cruz'),
@@ -205,8 +240,22 @@ scan_json = scanned.get_json()
 check('Complete ID scan succeeds and normalises fields',
       scanned.status_code == 200 and scan_json.get('stage') == 'scan' and
       scan_json.get('fields', {}).get('dob') == FIELDS['dob'] and
-      scan_json.get('fields', {}).get('full_name') == FIELDS['full_name'] and
+      scan_json.get('fields', {}).get('full_name') == FIELDS['full_name'].upper() and
       scan_json.get('fields', {}).get('id_number') == FIELDS['id_number'], scan_json)
+
+edit_client = client()
+edit_client.get('/verify')
+edit_scan = post_json(edit_client, '/verify/scan', {
+    'id_type': 'Passport', 'ocr_text': ocr_text(), 'id_descriptor': ID_DESC})
+edit_result = post_json(edit_client, '/verify/update-fields', {
+    'full_name': 'MARIA Ñ CRUZ', 'dob': '1992-06-14',
+    'address': '12 PINE STREET, BATANGAS', 'id_number': 'P12345678',
+    'expiry': '2030-06-14'})
+check('Guest corrections are validated and saved before face verification',
+      edit_scan.status_code == 200 and edit_result.status_code == 200 and
+      edit_result.get_json().get('fields', {}).get('full_name') == 'MARIA Ñ CRUZ' and
+      edit_result.get_json().get('fields', {}).get('id_number') == 'P12345678',
+      edit_result.get_json())
 
 alternate_layout = lz.parse_identity_ocr('\n'.join([
     'PHILIPPINE NATIONAL ID',
@@ -224,6 +273,100 @@ check('OCR parser handles split-name and multiline address layouts without addin
           'address': '22 Sampaguita St., Barangay 2, Batangas',
           'id_number': 'ABC-12-34567', 'expiry': '',
       }, alternate_layout)
+national_ocr = '\n'.join([
+    'PHILIPPINE NATIONAL ID',
+    '4521-8730-1946-2075 APELYIDO/LAST NAME', 'TEST',
+    'MGA PANGALAN/GIVEN NAMES', 'ALEX',
+    'GITNANG APELYIDO:MIDDLE NAME', 'RIVERA',
+    'PETSA NG KAPANGANAKAN/DATE OF BIRTH', 'June 14, 1992',
+    'DIGITAL ID NUMBER', 'DEA&007',
+    'TIRAHAN/ADORESS', 'UNIT 4, TEST STREET, BATANGAS, PHILIPPINES',
+])
+national_fields = lz.parse_identity_ocr(national_ocr)
+check('OCR parser extracts an unlabelled 16-digit PhilSys number and split name',
+      national_fields['full_name'] == 'ALEX RIVERA TEST' and
+      national_fields['dob'] == '1992-06-14' and
+      national_fields['id_number'] == '4521-8730-1946-2075', national_fields)
+philsys_columns = lz.parse_identity_ocr('\n'.join([
+    'REPUBLIC OF THE PHILIPPINES',
+    'PHILIPPINE NATIONAL ID',
+    '4521-8730-1946-2075',
+    'APELYIDO / LAST NAME', 'RIVERA',
+    'MGA PANGALAN / GIVEN NAMES', 'ALEXANDRA MARIE',
+    'GITNANG APELYIDO / MIDDLE NAME', 'SANTOS',
+    'PETSA NG KAPANGANAKAN / DATE OF BIRTH', 'June 14, 1992',
+    'TIRAHAN / ADDRESS',
+    'DIGITAL ID NUMBER',
+    '12 PINE STREET, BATANGAS CITY, PHILIPPINES',
+    'DEA8007',
+]), 'Philippine National ID')
+check('PhilSys parser follows bilingual name labels and recovers address across OCR columns',
+      philsys_columns == {
+          'full_name': 'ALEXANDRA MARIE SANTOS RIVERA',
+          'dob': '1992-06-14',
+          'address': '12 PINE STREET, BATANGAS CITY, PHILIPPINES',
+          'id_number': '4521-8730-1946-2075',
+          'expiry': '',
+      }, philsys_columns)
+philsys_inline = lz.parse_identity_ocr('\n'.join([
+    'PHILIPPINE NATIONAL ID',
+    '4521-8730-1946-2075',
+    'APELYIDO / LAST NAME RIVERA',
+    'MGA PANGALAN / GIVEN NAMES ALEXANDRA MARIE',
+    'GITNANG APELYIDO / MIDDLE NAME SANTOS',
+    'PETSA NG KAPANGANAKAN / DATE OF BIRTH June 14, 1992',
+    'TIRAHAN / ADDRESS 12 PINE STREET, BATANGAS CITY, PHILIPPINES',
+    'DIGITAL ID NUMBER DEA8007',
+]), 'Philippine National ID')
+check('PhilSys parser reads inline bilingual fields without merging adjacent labels',
+      philsys_inline == philsys_columns, philsys_inline)
+check('OCR parser discards a common OCR typo in the address label',
+      national_fields['address'] == 'UNIT 4, TEST STREET, BATANGAS, PHILIPPINES',
+      national_fields)
+pcn_fields = lz.parse_identity_ocr('PHILSYS CARD NUMBER: 4521-8730-1946-2075')
+check('OCR parser recognizes PhilSys Card Number labels',
+      pcn_fields['id_number'] == '4521-8730-1946-2075', pcn_fields)
+driver_fields = lz.parse_identity_ocr('\n'.join([
+    "DRIVER'S LICENSE",
+    '4521-8730-1946-2075',
+    'LAST NAME: RIVERA',
+    'FIRST NAME: ALEXANDRA',
+    'MIDDLE NAME: SANTOS',
+    'DATE OF BIRTH: 1992-06-14',
+    'ADDRESS: 12 PINE STREET, BATANGAS CITY',
+    'LICENSE NO.: N12-34-567890',
+    'VALID UNTIL: 2030-06-14',
+]), "Driver's License")
+check('Driver license fields keep their own labeled ID number',
+      driver_fields == {
+          'full_name': 'ALEXANDRA SANTOS RIVERA',
+          'dob': '1992-06-14',
+          'address': '12 PINE STREET, BATANGAS CITY',
+          'id_number': 'N12-34-567890',
+          'expiry': '2030-06-14',
+      }, driver_fields)
+dot_number = lz.parse_identity_ocr(
+    'PHILIPPINE NATIONAL ID\n4521.8730-1946.2075')
+check('OCR parser recovers a grouped PhilSys number when hyphens look like dots',
+      dot_number['id_number'] == '4521-8730-1946-2075', dot_number)
+check('Format-valid PhilSys number does not require an adjacent printed label',
+      'a readable id number' not in lz.identity_ocr_problems(
+          national_ocr, 'Philippine National ID', national_fields['id_number']))
+national_client = client()
+national_client.get('/verify')
+national_scan = post_json(national_client, '/verify/scan', {
+    'id_type': 'Philippine National ID',
+    'ocr_text': national_ocr,
+    'id_descriptor': ID_DESC,
+})
+check('Scan accepts a format-valid unlabelled PhilSys number',
+      national_scan.status_code == 200 and
+      national_scan.get_json().get('fields', {}).get('full_name') == 'ALEX RIVERA TEST' and
+      national_scan.get_json().get('fields', {}).get('dob') == '1992-06-14' and
+      national_scan.get_json().get('fields', {}).get('address') ==
+          'UNIT 4, TEST STREET, BATANGAS, PHILIPPINES' and
+      national_scan.get_json().get('fields', {}).get('id_number') == '4521-8730-1946-2075',
+      national_scan.get_json())
 retry_client = client()
 retry_client.get('/verify')
 retry_scan = post_json(retry_client, '/verify/scan', dict(
@@ -260,6 +403,73 @@ check('OCR parser extracts passport identity fields from MRZ-only layouts',
           'full_name': 'JUAN MARIA DELA CRUZ', 'dob': '1990-01-01',
           'address': '', 'id_number': 'A12345678', 'expiry': '2030-01-01',
       }, passport_mrz)
+check('ID type detection recognizes Philippine Passport MRZ',
+      lz.detect_identity_type('P<PHLDELA<CRUZ<<JUAN<MARIA<<<<<<<<<<<<<<<<<<<<<<<<\n'
+                              'A123456780PHL9001011M3001019<<<<<<<<<<<<<<<<<<') == 'Passport')
+check('Passport MRZ date century resolution keeps DOB in the past',
+      lz.parse_mrz_date('261231') == '1926-12-31' and
+      lz.parse_mrz_date('300101', expiry=True) == '2030-01-01' and
+      lz.parse_mrz_date('160101', expiry=True) == '2016-01-01')
+check('PhilSys cues take precedence over the shared Republic of the Philippines header',
+      lz.detect_identity_type(
+          'REPUBLIKA NG PILIPINAS\nPHILIPPINE NATIONA\nAPELYIDO/LAST NAME\n'
+          'DIGITAL ID NUMBER\nTIRAHAN/ADDRESS') == 'Philippine National ID')
+
+umid_fields = lz.parse_identity_ocr('\n'.join([
+    'UNIFIED MULTI-PURPOSE ID', 'SURNAME', 'DELA CRUZ',
+    'GIVEN NAME', 'JUAN', 'MIDDLE NAME', 'SANTOS',
+    'DATE OF BIRTH', '1990/01/02', 'ADDRESS', '12 PINE STREET, BATANGAS',
+    'CRN', '1234-1234567-8',
+]))
+check('UMID extraction reads split names, date, address and grouped CRN',
+      umid_fields == {
+          'full_name': 'JUAN SANTOS DELA CRUZ', 'dob': '1990-01-02',
+          'address': '12 PINE STREET, BATANGAS', 'id_number': '1234-1234567-8',
+          'expiry': '',
+      }, umid_fields)
+driver_header_fields = lz.parse_identity_ocr('\n'.join([
+    'LAND TRANSPORTATION OFFICE', "DRIVER'S LICENSE", 'DELA CRUZ, JUAN MARIA',
+    'DATE OF BIRTH', '1990/01/02', 'ADDRESS', '12 PINE STREET, BATANGAS',
+    'LICENSE NO.', 'N12-34-567890', 'EXPIRATION DATE', '2030/01/02',
+]), "Driver's License")
+check('Driver license header name and type-specific number are parsed',
+      driver_header_fields == {
+          'full_name': 'JUAN MARIA DELA CRUZ', 'dob': '1990-01-02',
+          'address': '12 PINE STREET, BATANGAS', 'id_number': 'N12-34-567890',
+          'expiry': '2030-01-02',
+      }, driver_header_fields)
+qr_fields = lz.parse_identity_ocr('', '', '{"pcn":"4521873019462075","firstName":"ALEX",'
+                                   '"middleName":"MARIE","lastName":"RIVERA",'
+                                   '"birthDate":"1992-06-14",'
+                                   '"address":"12 PINE STREET, BATANGAS"}')
+check('PhilSys QR JSON fields are used when text extraction is unavailable',
+      lz.detect_identity_type('{"pcn":"4521873019462075","firstName":"ALEX",'
+                              '"lastName":"RIVERA","birthDate":"1992-06-14"}') ==
+      'Philippine National ID' and qr_fields == {
+          'full_name': 'ALEX MARIE RIVERA', 'dob': '1992-06-14',
+          'address': '12 PINE STREET, BATANGAS', 'id_number': '4521-8730-1946-2075',
+          'expiry': '',
+      }, qr_fields)
+qr_client = client()
+qr_client.get('/verify')
+qr_scan = post_json(qr_client, '/verify/scan', {
+    'id_type': 'Passport', 'ocr_text': '', 'qr_text':
+    '{"pcn":"4521873019462075","firstName":"ALEX","middleName":"MARIE",'
+    '"lastName":"RIVERA","birthDate":"1992-06-14","address":"12 PINE STREET, BATANGAS"}',
+    'id_descriptor': ID_DESC})
+check('PhilSys QR data can classify and scan without OCR text',
+      qr_scan.status_code == 200 and
+      qr_scan.get_json().get('fields', {}).get('id_type') == 'Philippine National ID' and
+      qr_scan.get_json().get('fields', {}).get('id_number') == '4521-8730-1946-2075',
+      qr_scan.get_json())
+check('ID number validation is strict per document type',
+      not lz.identity_field_problems({
+          'id_type': 'Philippine National ID', 'full_name': 'ALEX RIVERA',
+          'dob': '1992-06-14', 'address': '12 PINE STREET', 'id_number': '4521-8730-1946-2075'
+      }) and 'a readable ID number' in lz.identity_field_problems({
+          'id_type': 'Philippine National ID', 'full_name': 'ALEX RIVERA',
+          'dob': '1992-06-14', 'address': '12 PINE STREET', 'id_number': 'AB1234567'
+      }))
 
 philsys_ocr = '\n'.join([
     'REPUBLIKA NG PILIPINAS',
@@ -338,7 +548,7 @@ check('Final verification requires consent', no_consent.status_code == 422)
 
 final = post_json(c, '/verify/finalize', dict(
     FIELDS, consent=True, next='/book', full_name='Changed Name',
-    dob='2000-01-01', address='Changed Address', id_number='CHANGED-1234'))
+    dob='2000-01-01', address='Changed Address', id_number='P87654321'))
 final_json = final.get_json()
 check('Final verification completes with a booking-ready next URL',
       final.status_code == 200 and final_json.get('stage') == 'verified' and
@@ -347,8 +557,8 @@ check('Final verification completes with a booking-ready next URL',
 row = conn.execute('SELECT * FROM identity_verifications WHERE verify_key=?', (key_of(c),)).fetchone()
 check('Record keeps descriptors and result only',
       row and row['stage'] == 'verified' and row['consent'] == 1 and
-      row['full_name'] == FIELDS['full_name'] and row['dob'] == FIELDS['dob'] and
-      row['address'] == FIELDS['address'] and row['id_number'] == FIELDS['id_number'] and
+      row['full_name'] == 'CHANGED NAME' and row['dob'] == '2000-01-01' and
+      row['address'] == 'Changed Address' and row['id_number'] == 'P87654321' and
       len(lz.json.loads(row['id_descriptor'])) == 128 and len(lz.json.loads(row['selfie_descriptor'])) == 128)
 check('Retries are recorded on the verification record',
       row['scan_attempts'] == 2 and row['face_attempts'] == 2,
@@ -368,7 +578,9 @@ check('No raw image columns exist on the verification table',
 book_page = c.get('/book')
 book_html = book_page.get_data(as_text=True)
 check('Verified guest can open the prefilled booking form',
-      book_page.status_code == 200 and FIELDS['full_name'] in book_html and FIELDS['id_number'] in book_html)
+      book_page.status_code == 200 and 'CHANGED NAME' in book_html and 'P87654321' in book_html)
+check('Verified booking progress marks identity check complete',
+      'class="bp-done">Identity check <b>✓</b>' in book_html)
 check('Verified booking form has no verification popup',
       'id="identityDialog"' not in book_html and 'idv-invalid' not in book_html)
 check('Booking form ID-derived details are read-only',
@@ -397,9 +609,9 @@ check('Booking submits after verification',
       len(booking_ref) == 5 and booking_ref.isalnum(), (booked.status_code, booked_location))
 guest = conn.execute('SELECT * FROM guests WHERE email=?', ('juan@example.com',)).fetchone()
 check('Guest personal info saved from verification',
-      guest and guest['name'] == FIELDS['full_name'] and
-      guest['dob'] == FIELDS['dob'] and guest['address'] == FIELDS['address'] and
-      guest['id_number'] == FIELDS['id_number'] and guest['identity_verification_id'] == row['id'])
+      guest and guest['name'] == 'CHANGED NAME' and
+      guest['dob'] == '2000-01-01' and guest['address'] == 'Changed Address' and
+      guest['id_number'] == 'P87654321' and guest['identity_verification_id'] == row['id'])
 linked = conn.execute('SELECT guest_id FROM identity_verifications WHERE id=?', (row['id'],)).fetchone()
 check('Verification record linked to the booked guest', linked and linked['guest_id'] == guest['id'])
 check('No ID or selfie images were written to uploads',
@@ -448,8 +660,12 @@ try:
     demo_sample = post_json(demo_scan, '/verify/scan', {
         'id_type': 'Philippine National ID', 'full_name': 'SAMPLE Juan Dela Cruz',
         'dob': '1994-08-12', 'address': '12 Sample Street, Lazaro, Batangas',
-        'id_number': 'PHL-1234-5678-9012', 'expiry': '2029-08-12',
-        'ocr_text': ocr_text('Philippine National ID').replace('Juan Dela Cruz', 'SAMPLE Juan Dela Cruz'),
+        'id_number': '1234-5678-9012-3456', 'expiry': '2029-08-12',
+        'ocr_text': '\n'.join(['PHILIPPINE NATIONAL ID',
+                               'FULL NAME: SAMPLE Juan Dela Cruz',
+                               'DATE OF BIRTH: 1994-08-12',
+                               'ADDRESS: 12 Sample Street, Lazaro, Batangas',
+                               'PCN: 1234-5678-9012-3456']),
         'id_descriptor': ID_DESC})
     check('Env-gated demo sample still passes the ID checks', demo_sample.status_code == 200, demo_sample.get_json())
 

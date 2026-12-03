@@ -15,6 +15,18 @@ dialog.idv-modal {
 .idv-card[hidden] { display: none !important; }
 .idv-card h3 { margin: 4px 0 8px; }
 .idv-actions { margin-top: 16px; }
+.idv-detected {
+  display: inline-flex; margin: 4px 0 8px; padding: 6px 11px;
+  border: 1px solid rgba(24, 143, 199, .34); border-radius: 999px;
+  background: rgba(24, 143, 199, .1); color: var(--primary, #1477ad);
+  font-size: 12px; font-weight: 700;
+}
+.idv-passport-address input {
+  border-color: #d29a32 !important;
+  box-shadow: 0 0 0 2px rgba(210, 154, 50, .14);
+}
+.idv-passport-address-hint { color: #a56d10; }
+html[data-theme="dark"] .idv-passport-address-hint { color: #f0c36d; }
 
 .idv-notice {
   margin-top: 18px; padding: 14px 16px; border-radius: 14px;
