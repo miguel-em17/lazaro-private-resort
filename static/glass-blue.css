@@ -5943,3 +5943,18 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day sm
     display: none !important;
   }
 }
+
+/* The availability dialog's close button sits in a bottom row by default.
+   Lift it to the title row so the X is on the right of "Check availability"
+   and the calendar can use the freed vertical space. */
+html.home-fixed body.guest dialog#availabilityDialog > .row.end.mt-2 {
+  position: absolute !important;
+  top: 2px !important;
+  right: 18px !important;
+  margin: 0 !important;
+  z-index: 6 !important;
+  justify-content: flex-end !important;
+}
+html.home-fixed body.guest dialog#availabilityDialog .dialog-intro {
+  padding-right: 56px !important;
+}
