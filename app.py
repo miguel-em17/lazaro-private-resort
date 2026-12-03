@@ -164,7 +164,7 @@ RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
 RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
-IDENTITY_BUILD = 'quick-review-v10'
+IDENTITY_BUILD = 'extract-review-v11'
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
@@ -618,6 +618,10 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     except (TypeError, ValueError):
         qr_payload = None
     if isinstance(qr_payload, dict):
+        for nested_key in ('subject', 'data', 'demographics'):
+            nested = qr_payload.get(nested_key)
+            if isinstance(nested, dict):
+                qr_payload = {**qr_payload, **nested}
         aliases = {
             'surname': ('surname', 'lastname', 'last_name', 'family_name'),
             'given_name': ('givenname', 'given_name', 'firstname', 'first_name', 'given_names'),
@@ -626,11 +630,12 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             'address': ('address', 'residentialaddress', 'residential_address'),
             'id_number': ('pcn', 'idnumber', 'id_number', 'digitalidnumber', 'digital_id_number'),
         }
-        payload_keys = {str(key).lower(): value for key, value in qr_payload.items()}
+        payload_keys = {re.sub(r'[^a-z0-9]', '', str(key).lower()): value for key, value in qr_payload.items()}
         for field, names in aliases.items():
             for alias in names:
-                if alias in payload_keys and isinstance(payload_keys[alias], (str, int)):
-                    qr_fields[field] = identity_clean(payload_keys[alias], 180)
+                key = re.sub(r'[^a-z0-9]', '', alias.lower())
+                if key in payload_keys and isinstance(payload_keys[key], (str, int)):
+                    qr_fields[field] = identity_clean(payload_keys[key], 180)
                     break
 
     lines = [identity_clean(line, 240) for line in raw_text.splitlines()]
@@ -648,7 +653,11 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             break
 
     def value_after_label(line, pattern):
-        value = pattern.sub(' ', line)
+        match = pattern.search(line)
+        value = line[match.end():] if match else line
+        for other in OCR_LABEL_PATTERNS.values():
+            if other is not pattern:
+                value = other.split(value, maxsplit=1)[0]
         value = re.sub(r'\b(?:full\s*name|name\s*of\s*holder|given\s*names?|mga\s*pangalan|'
                        r'first\s*name|gitnang\s*apelyido|middle\s*name|last\s*name|surname|apelyido|pangalan|'
                        r'date\s*of\s*birth|birth\s*date|birthdate|d\.?\s*o\.?\s*b\.?|'
@@ -689,8 +698,8 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             ' ', value, flags=re.I)
         value = re.sub(r'\s+', ' ', value).strip().upper()
         words = value.split()
-        return (value if 1 <= len(words) <= 6 and
-                re.fullmatch(r"[A-ZÑ][A-ZÑ .,'\-]*", value) else '')
+        return (value if 1 <= len(words) <= 12 and value and value[0].isalpha() and
+                all(c.isalpha() or c in " .,'’-" for c in value) else '')
 
     qr_id_type = detect_identity_type(qr_text)
     ocr_id_type = detect_identity_type(raw_text)
@@ -885,7 +894,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
         id_number = following('id_number', lambda value: bool(
             re.fullmatch(r'[A-Z0-9][A-Z0-9 .–—/\-]{3,39}', value.upper())
             and any(c.isdigit() for c in value) and not parse_identity_date(value)), 2)
-    id_number = re.sub(r'[^A-Za-z0-9-]', '', id_number).upper()
+    id_number = normalize_identity_number(id_number, selected_id_type)
     expiry_raw = following('expiry', lambda value: bool(parse_identity_date(value)), 4)
     if not expiry_raw and mrz:
         expiry_raw = parse_mrz_date(mrz.group(4), expiry=True)
@@ -952,6 +961,25 @@ def identity_ocr_problems(text, id_type, id_number='', qr_fields=None):
     return problems
 
 
+def normalize_identity_number(value, id_type):
+    """Preserve printed characters; normalise common separators, never guess digits."""
+    value = identity_clean(value, 40).upper().translate(str.maketrans('–—−‑', '----'))
+    compact = re.sub(r'[\s.\-/]+', '', value)
+    if id_type == 'Philippine National ID' and re.fullmatch(r'[0-9]{16}', compact):
+        return '-'.join(compact[i:i+4] for i in range(0, 16, 4))
+    if id_type == 'UMID' and re.fullmatch(r'[0-9]{12}', compact):
+        return compact[:4] + '-' + compact[4:11] + '-' + compact[11:]
+    return value
+
+
+def valid_identity_number(value, id_type):
+    """Basic plausibility only; this is not an ID authenticity check."""
+    compact = re.sub(r'[\s.\-/]+', '', normalize_identity_number(value, id_type))
+    return bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9]{3,40}', compact)
+                and (any(c.isdigit() for c in compact) or
+                     (id_type == 'Philippine National ID' and len(compact) == 6)))
+
+
 def identity_field_problems(fields, demo=False):
     """Plausibility checks applied to both scan and final verification."""
     problems = []
@@ -982,18 +1010,7 @@ def identity_field_problems(fields, demo=False):
     if schema.get('expiry_required') and not expiry:
         problems.append('an expiration date for ' + id_type)
 
-    number = re.sub(r'[\s.–—/\-]+', '', identity_clean(fields.get('id_number'), 40).upper())
-    id_pattern = schema.get('id_number_pattern')
-    if id_type == 'Philippine National ID':
-        digits = re.sub(r'[-.\s]', '', number)
-        if re.fullmatch(r'\d{16}', digits):
-            number = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    elif id_type == 'UMID':
-        digits = re.sub(r'[-.\s]', '', number)
-        if re.fullmatch(r'\d{12}', digits):
-            number = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    valid_number = bool(id_type in ID_TYPES and re.fullmatch(r'[A-Z0-9]{3,40}', number) and any(c.isdigit() for c in number))
-    if not valid_number:
+    if not valid_identity_number(fields.get('id_number'), id_type):
         problems.append('ID number as printed on your document')
 
     if not demo:
@@ -1279,7 +1296,9 @@ def security_headers(resp):
         resp.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
     if request.path == '/verify' or request.path.startswith('/verify/'):
         resp.headers['X-Identity-Build'] = IDENTITY_BUILD
-    if request.endpoint not in ('static',):
+    if request.path.startswith('/verify/reader/') or request.path == '/static/identity.js':
+        resp.headers['Cache-Control'] = 'no-store'
+    elif request.endpoint not in ('static',):
         resp.headers.setdefault('Cache-Control', 'no-store')
     return resp
 
@@ -2448,6 +2467,13 @@ def verify_identity():
     return render_template('identity_verify.html', **ctx)
 
 
+@app.route('/verify/reader/<build>.js')
+def verify_reader(build):
+    if build != IDENTITY_BUILD:
+        abort(404)
+    return send_from_directory(app.static_folder, 'identity.js', mimetype='application/javascript', max_age=0)
+
+
 @app.route('/verify/scan', methods=['POST'])
 def verify_scan():
     v = current_verification()
@@ -2462,76 +2488,40 @@ def verify_scan():
     if data is None:
         return verify_json_error('The verification token no longer matches this session.', 401, restart=True)
 
-    ocr_text = str(data.get('ocr_text') or '')[:4000].replace('\x00', '')
+    reader_build = data.get('reader_build')
+    if reader_build and reader_build != IDENTITY_BUILD:
+        return verify_json_error('The ID reader is outdated. Reload the page before scanning.', 409, stage='upload')
+
+    ocr_text = str(data.get('ocr_text') or '')[:8000].replace('\x00', '')
     qr_text = str(data.get('qr_text') or '')[:4000].replace('\x00', '')
     submitted_type = identity_clean(data.get('id_type'), 40)
     qr_id_type = detect_identity_type(qr_text)
     ocr_id_type = detect_identity_type(ocr_text)
     id_type = (qr_id_type if qr_id_type == 'Philippine National ID' else
                ocr_id_type or qr_id_type or submitted_type)
+    if id_type not in ID_TYPES:
+        return verify_json_error('Choose the correct supported ID type.', 422, stage='upload')
     fields = parse_identity_ocr(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
-    alternatives = data.get('ocr_alternatives')
-    if isinstance(alternatives, list):
-        candidates = {'dob': set(), 'id_number': set()}
-        for alt in alternatives[:4]:
-            if not isinstance(alt, str):
-                continue
-            alt = alt[:4000].replace('\x00', '')
-            alt_type = detect_identity_type(alt)
-            if alt_type and alt_type != id_type:
-                continue
-            parsed = parse_identity_ocr(alt, id_type)
-            for key in candidates:
-                value = parsed.get(key)
-                if value and (key != 'id_number' or re.fullmatch(
-                        ID_TYPE_SCHEMAS.get(id_type, {}).get('id_number_pattern', r'(?!)'), value)):
-                    candidates[key].add(value)
-        for key, values in candidates.items():
-            if not fields.get(key) and len(values) == 1:
-                fields[key] = values.pop()
-    if id_type == 'Philippine National ID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{16}', digits):
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if id_type == 'UMID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{12}', digits):
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
-    checked_fields = dict(fields, ocr_text=ocr_text)
+    fields['id_number'] = normalize_identity_number(fields.get('id_number'), id_type)
     descriptor = parse_descriptor(data.get('id_descriptor'))
-    labels = {'full_name': 'Full Name', 'dob': 'Date of Birth', 'address': 'Address',
-              'id_number': 'ID Number', 'id_descriptor': 'a clear face on the ID photo'}
-    missing = [label for key, label in labels.items() if not fields.get(key) and key != 'id_descriptor']
-    # Address is optional only for Passport; all other types require it. Expiration handled per-type schema.
-    if fields['id_type'] == 'Passport':
-        missing = [m for m in missing if m != labels.get('address')]
-    if descriptor is None:
-        missing.append(labels['id_descriptor'])
-    if fields['id_type'] not in ID_TYPES:
-        missing.insert(0, 'a supported ID type')
-
-    problems = identity_field_problems(checked_fields, demo=bool(v['is_demo']))
-    # OCR labels are evidence for document review, not mandatory field values.
-    # OCR fields are suggestions, not a prerequisite for opening the review form.
-    # Require independent document-type evidence and a detected portrait.
-    manual_review = bool(missing or problems)
-    type_evidence = bool(id_type in ID_TYPES and (
-        ocr_id_type == id_type or qr_id_type == id_type or any(
-            keyword in ocr_text.lower() for keyword in ID_TYPE_KEYWORDS.get(id_type, ()))))
+    # OCR is only a convenience for pre-filling the form. Never reject an ID
+    # for missing/uncertain OCR fields, unreadable labels, or an OCR timeout.
+    # Retain the existing portrait/face matching and specimen checks.
     reasons = []
-    # Header OCR is advisory; recognizable field labels also support document review.
-    label_hits = sum(bool(pattern.search(ocr_text)) for pattern in OCR_LABEL_PATTERNS.values())
-    if not type_evidence and not (id_type in ID_TYPES and (label_hits >= 2 or (label_hits >= 1 and any(fields.get(k) for k in ('full_name', 'dob', 'id_number'))))):
-        reasons.append('recognizable ID text or QR data')
     if descriptor is None:
-        reasons.append('a visible portrait on the ID')
-    if not v['is_demo'] and (re.search(r'\bSPECIMEN\b', ocr_text, re.I) or any('genuine ID' in r for r in problems)):
-        reasons.append('a genuine ID (sample and specimen images are not accepted)')
-    # An OCR date may be wrong: check expiration after the user reviews it.
-    # Invalid OCR number guesses must not prefill the correction field.
-    if 'ID number as printed on your document' in problems:
+        reasons.append('the portrait on the ID could not be detected')
+    if not v['is_demo'] and (re.search(r'\bSPECIMEN\b', ocr_text, re.I) or
+            re.search(r'\bSAMPLE\b', fields['full_name'], re.I)):
+        reasons.append('sample and specimen IDs are not accepted')
+
+    # Leave clearly invalid suggestions blank so a customer can enter the
+    # actual printed value. Do not erase a valid formatted number.
+    if not valid_identity_number(fields['id_number'], id_type):
         fields['id_number'] = ''
+    if fields['dob'] and (fields['dob'] > today().isoformat() or age_from_dob(fields['dob']) > 120):
+        fields['dob'] = ''
+    manual_review = bool(identity_field_problems(fields, demo=bool(v['is_demo'])) or not fields['address'])
 
     attempts = int(v['scan_attempts'] or 0) + 1
     if reasons:
@@ -2541,7 +2531,7 @@ def verify_scan():
             id_type=fields['id_type'],
             failure_reason='Unacceptable ID: ' + ', '.join(reasons))
         return verify_json_error(
-            'The ID check could not continue. Check the document type, visible portrait, and listed details.',
+            'ID portrait check: ' + '; '.join(reasons) + '. The text fields do not require a rescan.',
             422, stage='upload', missing=reasons, problems=reasons,
             attempts=attempts, limit=VERIFY_MAX_ATTEMPTS, restart=failed)
 
@@ -2551,7 +2541,7 @@ def verify_scan():
                            failure_reason='', **fields, age=age_from_dob(fields['dob']),
                            id_descriptor=json.dumps(descriptor))
     return jsonify(ok=True, stage='scan', fields=fields, manual_review=manual_review,
-                   message='Review ID details and complete any missing fields.' if manual_review else 'ID scanned. Required details were readable.')
+                   message='Review ID details and complete any missing fields.' if manual_review else 'ID scanned. Review the extracted information.')
 
 
 @app.route('/verify/update-fields', methods=['POST'])
@@ -2572,21 +2562,15 @@ def verify_update_fields():
         'expiry': parse_identity_date(data.get('expiry')),
         'id_type': v['id_type'],
     }
-    if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{16}', digits):
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if fields['id_type'] == 'UMID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{12}', digits):
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    fields['id_number'] = normalize_identity_number(fields['id_number'], fields['id_type'])
     missing = [label for key, label in (
         ('full_name', 'Full Name'), ('dob', 'Date of Birth'),
         ('address', 'Current address'), ('id_number', 'ID Number'))
         if not fields[key]]
     problems = identity_field_problems(fields, demo=bool(v['is_demo']))
     if missing or problems:
-        issues = list(dict.fromkeys(missing + problems))
+        issues = list(dict.fromkeys(missing + [problem for problem in problems if not (
+            'ID Number' in missing and problem == 'ID number as printed on your document')]))
         return verify_json_error(
             'Enter or correct these details in the form: ' + ', '.join(issues) + '. No rescan is needed.',
             422, stage='scan', missing=issues)
@@ -2690,18 +2674,12 @@ def verify_finalize():
         'expiry': parse_identity_date(data.get('expiry') or v['expiry']),
         'id_type': v['id_type'],
     }
-    if fields['id_type'] == 'Philippine National ID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{16}', digits):
-            fields['id_number'] = '-'.join(digits[i:i + 4] for i in range(0, 16, 4))
-    if fields['id_type'] == 'UMID':
-        digits = re.sub(r'[-.\s]', '', fields['id_number'])
-        if re.fullmatch(r'\d{12}', digits):
-            fields['id_number'] = digits[:4] + '-' + digits[4:11] + '-' + digits[11]
+    fields['id_number'] = normalize_identity_number(fields['id_number'], fields['id_type'])
     required_fields = [('full_name', 'Full Name'), ('dob', 'Date of Birth'), ('id_number', 'ID Number')]
     required_fields.append(('address', 'Current address'))
     missing = [label for key, label in required_fields if not fields[key]]
-    missing += identity_field_problems(fields, demo=bool(v['is_demo']))
+    missing += [problem for problem in identity_field_problems(fields, demo=bool(v['is_demo']))
+                if not ('ID Number' in missing and problem == 'ID number as printed on your document')]
     if missing:
         return verify_json_error('Please correct the personal information before final verification: '
                                  + ', '.join(missing), 422, stage='personal', missing=missing)

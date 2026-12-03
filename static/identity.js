@@ -4,7 +4,7 @@
   'use strict';
   var cfg = window.LZ_VERIFY;
   if (!cfg) return;
-  var BUILD = 'quick-review-v10';
+  var BUILD = 'extract-review-v11';
   if (cfg.build !== BUILD) {
     var warning = document.querySelector('#idvMessage');
     if (warning) { warning.hidden = false; warning.querySelector('span').textContent = 'Identity scanner versions do not match. Restart Flask and reload this page.'; }
@@ -122,7 +122,8 @@
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf },
-      body: JSON.stringify(Object.assign({ verify_key: cfg.verifyKey }, body || {}))
+      cache: 'no-store',
+      body: JSON.stringify(Object.assign({ verify_key: cfg.verifyKey, reader_build: BUILD }, body || {}))
     }).then(function (res) {
       if (res.headers.get('X-Identity-Build') !== BUILD) {
         throw new Error('The running server is not using identity build ' + BUILD + '. Restart Flask and reload this page.');
@@ -557,7 +558,7 @@
       errorHandler: function (error) { rejectWorker(new Error('Local OCR worker error: ' + String(error && error.message || error))); },
       langPath: base + '/lang',
       logger: function (m) {
-        if (m.status === 'recognizing text') updateScanProgress(0.2 + (m.progress || 0) * 0.6);
+        if (m.status === 'recognizing text' && state.busy && cfg.stage === 'upload' && generation === ocrGeneration) updateScanProgress(0.2 + (m.progress || 0) * 0.55);
       }
     }, {
       load_system_dawg: '0',
@@ -575,74 +576,20 @@
   }
 
   function ocrImage(img) {
-    if (typeof Tesseract === 'undefined') throw new Error('The local OCR library did not load.');
-    updateScanProgress(0.08);
-    return withTimeout(getOcrWorker(), 12000).catch(function (error) {
+    // One upright pass. No field-count checks, rotations or retry loops.
+    // The server is the only field parser; unread text is a blank suggestion.
+    if (typeof Tesseract === 'undefined') return Promise.resolve({ text: '', incomplete: true });
+    return withTimeout(getOcrWorker(), 12000).then(function (worker) {
+      $('#scanStatus').textContent = 'Reading the printed information…';
+      return withTimeout(worker.setParameters({ tessedit_pageseg_mode: '11' }).then(function () {
+        return worker.recognize(img);
+      }), 12000);
+    }).then(function (result) {
+      return { text: String(result && result.data && result.data.text || ''), incomplete: false };
+    }).catch(function (error) {
       resetOcrWorker();
-      throw new Error('The local text reader could not start: ' + (error.message === 'TIMEOUT' ? 'loading the OCR engine exceeded 12 seconds. Check that the local worker, WASM and language files are served correctly.' : error.message));
-    }).then(function (worker) {
-      $('#scanStatus').textContent = 'Reading the ID text…';
-      var angles = [0, 90, 270, 180, 2, -2], modes = ['6', '11'];
-      var outputs = [], errors = [];
-      function quality(data) {
-        var parsed = parseID(data.text || '', $('#idType').value);
-        var count = ['full_name', 'dob', 'address', 'id_number'].filter(function (key) {
-          return !!parsed[key];
-        }).length;
-        var nameParts = (parsed.full_name || '').split(/\s+/).filter(Boolean).length;
-        return count * 100 + (detectIDType(data.text) ? 150 : 0) + (Number(data.confidence) || 0) * 2 + Math.min(nameParts, 4) * 5;
-      }
-      function bestOutput() {
-        return outputs.slice().sort(function (a, b) { return quality(b) - quality(a); })[0];
-      }
-      function hasAllFields(data) {
-        if (!data) return false;
-        var parsed = parseID(data.text || '', $('#idType').value);
-        var type = detectIDType(data.text || '') || $('#idType').value;
-        var required = ['full_name', 'dob', 'id_number'];
-        if (type !== 'Passport') required.push('address');
-        return required.every(function (key) {
-          return !!parsed[key];
-        });
-      }
-      // Try upright text first; only preprocess or rotate when necessary.
-      var passes = [[0,false,'11']];
-      var deadline = Date.now() + 10000;
-      function readOrientation(index) {
-        var best = bestOutput();
-        if (index >= passes.length || Date.now() >= deadline ||
-            (hasAllFields(best) && detectIDType(best.text) && Number(best.confidence) >= 65)) return Promise.resolve(best);
-        var pass = passes[index];
-        $('#scanStatus').textContent = 'Reading ID text (pass ' + (index + 1) + ' of ' + passes.length + ')…';
-        return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
-          var source = rotateCanvas(img, pass[0]);
-          var canvas = index === 0 ? resizedCanvas(source, 1800) : ocrCanvas(source, pass[1]);
-          return withTimeout(worker.setParameters({ tessedit_pageseg_mode: pass[2] }).then(function () {
-            return worker.recognize(canvas);
-          }), Math.min(index === 0 ? 10000 : 6000, Math.max(1000, deadline - Date.now())));
-        }).then(function (result) {
-          if (result.data && String(result.data.text || '').trim()) outputs.push(result.data);
-          return readOrientation(index + 1);
-        }).catch(function (error) {
-          errors.push(error);
-          if (error.message === 'TIMEOUT') {
-            resetOcrWorker();
-            return bestOutput();
-          }
-          return readOrientation(index + 1);
-        });
-      }
-      return readOrientation(0).then(function (best) {
-        if (!best) {
-          if (errors[0] && errors[0].message === 'TIMEOUT') throw new Error('The OCR engine stopped responding while reading text. Retry the same image; if it persists, check the browser console and local OCR assets.');
-          throw errors[0] || new Error('The OCR engine returned no results.');
-        }
-        return {
-          text: best.text || '',
-          alternatives: outputs.filter(function (data) { return data !== best; }).sort(function(a,b) { return quality(b)-quality(a); }).slice(0,4).map(function(data) { return String(data.text || '').slice(0,4000); }),
-          confidence: typeof best.confidence === 'number' ? best.confidence : 0
-        };
-      });
+      console.warn('ID text reader did not return a complete result.', error && error.message);
+      return { text: '', incomplete: true };
     });
   }
 
@@ -769,7 +716,7 @@
     setField('#scanAddress', fields.address);
     setField('#scanId', fields.id_number);
     // Philippine National ID has no expiration; default optional field to N/A.
-    setField('#scanExpiry', fields.expiry || 'N/A');
+    setField('#scanExpiry', fields.expiry || '');
     var r = $('#scanReadout'); if (r) r.hidden = false;
   }
 
@@ -835,6 +782,9 @@
     busy(button, true, 'Scanning…');
     showMessage('');
     setStep('scan');
+    $('#scanReadout').hidden = true;
+    $('#scanProceedBtn').disabled = true;
+    $('#scanRetryBtn').disabled = true;
     updateScanProgress(0.1);
     $('#scanStatus').textContent = 'Preparing the ID image…';
 
@@ -856,19 +806,15 @@
             // Independent, bounded tasks; missing OCR fields are reviewed manually.
             $('#scanStatus').textContent = 'Reading ID text and portrait…';
             return Promise.all([
-              Promise.resolve().then(function () { return ocrImage(resizedCanvas(obj.img, 1800)); }).catch(function (error) { return { error: error }; }),
+              Promise.resolve().then(function () { return ocrImage(resizedCanvas(obj.img, 1800)); }).catch(function () { return { text: '', incomplete: true }; }),
               Promise.resolve().then(function () { return withTimeout(readQRCode(obj.img), 5000); }).catch(function () { return null; }),
               Promise.resolve().then(function () { return withTimeout(descriptorFromOrientations(canvas), 18000); }).catch(function () { return null; })
             ])            .then(function (parts) {
-              var ocr = parts[0], qrText = parts[1] || '', text = String(ocr.text || '');
-              if (!text.trim() && !qrText.trim()) {
-                if (ocr.error) throw ocr.error;
-                throw new Error('No readable ID text was detected and no PhilSys QR data was decoded. Use a clear, close photo of the full ID.');
-              }
-              var detectedType = detectIDType(text) || detectIDType(qrText) || $('#idType').value;
+              var ocr = parts[0] || {}, qrText = parts[1] || '', text = String(ocr.text || '');
               return {
-                fields: parseID(text, detectedType), descriptor: parts[2],
-                ocr_text: text, ocr_alternatives: ocr.alternatives || [], qr_text: qrText, detected_type: detectedType
+                fields: {}, descriptor: parts[2], ocr_text: text,
+                qr_text: qrText, detected_type: $('#idType').value,
+                incomplete: !!ocr.incomplete
               };
             });
           });
@@ -878,17 +824,17 @@
     return task.then(function (result) {
       if (loaded) URL.revokeObjectURL(loaded.url);
       state.fields = result.fields;
-      state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || state.ocr_text || '';
+      state.idDescriptor = result.descriptor; state.ocr_text = result.ocr_text || '';
       $('#scanStatus').textContent = 'Checking extracted fields with the server…';
       return api(cfg.urls.scan, {
         id_type: result.detected_type || $('#idType').value,
         id_descriptor: state.idDescriptor || null,
         ocr_text: state.ocr_text,
-        ocr_alternatives: result.ocr_alternatives || [],
         qr_text: result.qr_text || ''
       }).then(function (data) {
         state.fields = data.fields || {};
         if (state.fields.id_type) $('#idType').value = state.fields.id_type;
+        state.ocr_text = ''; // Do not retain the raw OCR text after the server has parsed it.
         cfg.stage = data.stage || cfg.stage;
         fillScanReadout(state.fields);
         updateScanProgress(1);
@@ -898,6 +844,8 @@
         setStep('scan');
         applyTypeSchema();
         fillScanReadout(state.fields);
+        $('#scanProceedBtn').disabled = false;
+        $('#scanRetryBtn').disabled = false;
         showMessage(data.manual_review ? 'Some details could not be read automatically. Enter the missing details exactly as printed on your ID, then proceed.' : 'ID read. Review the details and correct any mistakes before continuing.', 'info');
       });
     }).catch(function (err) {
@@ -905,31 +853,26 @@
       var d = err.data || {};
       var timedOut = err.message === 'TIMEOUT';
       if (timedOut) resetOcrWorker();
-      // Graceful manual-review fallback: never stuck on the loading bar; recover progress.
       updateScanProgress(1);
+      state.ocr_text = '';
       state.fields = {};
       fillScanReadout(state.fields);
-      setStep(d.stage === 'scan' ? 'scan' : 'upload');
-      var scanIssues = (d.missing || []).concat(d.problems || []).filter(function (reason, index, all) {
-        return reason && all.findIndex(function (other) { return String(other).toLowerCase().replace(/^a readable /, '') === String(reason).toLowerCase().replace(/^a readable /, ''); }) === index;
-      });
-      var failureMessage = scanIssues.length
-        ? 'ID check could not continue: ' + scanIssues.join(', ') + '. Check the selected ID type and ensure the portrait and printed details are visible.'
-        : (err.message || 'The ID reader could not complete the scan. Retry the same image.');
-      if (scanIssues.length) {
-        $('#scanStatus').textContent = failureMessage;
-      } else if (!timedOut && err.message) {
-        $('#scanStatus').textContent = err.message;
+      setStep('upload');
+      var failureMessage = err.message || 'The ID reader could not complete the request.';
+      if (d.stage === 'scan') {
+        // A previous request may have succeeded even if the response was lost.
+        failureMessage = 'This ID was already read. Reload the page to review the saved information.';
       }
+      $('#scanStatus').textContent = failureMessage;
       if (d.restart) {
         restartRequired = true;
         button.removeEventListener('click', scan);
         button.addEventListener('click', reset);
       }
-      showMessage(timedOut
-        ? 'The ID reader did not finish. Retry scanning the same photo; a different photo is not required.'
-        : failureMessage, timedOut ? 'info' : 'danger');
+      showMessage(failureMessage, 'danger');
     }).then(function () {
+      $('#scanProceedBtn').disabled = false;
+      $('#scanRetryBtn').disabled = false;
       busy(button, false, restartRequired ? 'Start a new verification' : 'Proceed');
     });
   }
@@ -964,7 +907,7 @@
   }
 
   function runFaceMatch() {
-    if (!state.idDescriptor || !state.selfieDescriptor) {
+    if (!state.selfieDescriptor) {
       return Promise.reject(new Error('Face registration is incomplete.'));
     }
     showMessage('');
@@ -1231,12 +1174,12 @@
     } catch (error) {
       console.warn('Local OCR preload failed; the scan will retry.', error);
     }
-    // Face models load after text recognition to avoid competing for CPU and memory.
+    try { ensureFaceApi().catch(function () {}); } catch (error) {}
   }
   console.info('Identity scanner build: ' + BUILD);
   applyTypeSchema();
   var idFileEl = $('#idFile'); if (idFileEl) idFileEl.addEventListener('change', preloadModels);
-  var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', preloadModels); idTypeEl.addEventListener('change', applyTypeSchema); }
+  var idTypeEl = $('#idType'); if (idTypeEl) { idTypeEl.addEventListener('change', applyTypeSchema); }
 
   $('#captureBtn') && $('#captureBtn').addEventListener('click', captureFace);
   $('#finalBtn') && $('#personalForm').addEventListener('submit', finalize);
