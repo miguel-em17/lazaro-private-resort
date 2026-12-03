@@ -5958,3 +5958,10 @@ html.home-fixed body.guest dialog#availabilityDialog > .row.end.mt-2 {
 html.home-fixed body.guest dialog#availabilityDialog .dialog-intro {
   padding-right: 56px !important;
 }
+
+/* Keep the month label in the middle of the calendar, with the arrows
+   flanking it instead of the whole nav hugging the left edge. */
+html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
