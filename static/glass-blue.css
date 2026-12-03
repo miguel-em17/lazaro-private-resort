@@ -3,7 +3,6 @@
    Keeps the existing blue palette; adds translucent surfaces, gentle motion
    and a calendar that stretches to the full height of its card.
    ========================================================================== */
-
 html:not([data-theme="dark"]) {
   --glass: rgba(255, 255, 255, .58);
   --glass-strong: rgba(255, 255, 255, .80);
@@ -20,7 +19,6 @@ html[data-theme="dark"] {
   --glass-shadow: 0 20px 52px -28px rgba(0, 0, 0, .70);
   --glass-blur: 20px;
 }
-
 /* ---- glass surfaces (every page: owner dashboard + guest pages) ---- */
 html .card, html .home-cal, html .glass, html .sidebar, html .topbar,
 html .g-nav, html .panel, html .section, html .room-card, html .day-results,
@@ -59,7 +57,6 @@ html .hero-inner .hero-card {
   -webkit-backdrop-filter: none; backdrop-filter: none;
   border: 0 !important; box-shadow: none !important; padding: 0;
 }
-
 /* Analytics: content only, no card / tile / panel / chart boxes. */
 html .analytics-page .card,
 html .analytics-page .analytics-tile,
@@ -101,7 +98,6 @@ html[data-theme="dark"] .hero-inner h1,
 html[data-theme="dark"] .hero-inner .hero-tag {
   text-shadow: 0 3px 20px rgba(3, 18, 32, .92), 0 1px 3px rgba(3, 18, 32, .9);
 }
-
 html .input, html .select, html textarea.input, html .field input {
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   border-color: var(--glass-border);
@@ -110,7 +106,6 @@ html .input, html .select, html textarea.input, html .field input {
 html .input:focus, html .select:focus, html textarea.input:focus {
   box-shadow: 0 0 0 3px rgba(24, 119, 173, .18), var(--glass-hi);
 }
-
 /* Small elements keep their own colors but still sit on glass. */
 html .badge, html .tag, html .chip-btn, html .stat-ic, html .ic-badge,
 html .detail-list > div, html .timeline li, html .note, html .hint {
@@ -128,7 +123,6 @@ html .table th {
 }
 html[data-theme="dark"] .table th { background: rgba(9, 26, 45, .52) !important; }
 html .table tbody tr:hover { background: rgba(24, 119, 173, .10) !important; }
-
 /* ---- controls: tactile motion ---- */
 html .btn, html .icon-btn, html .cal-btn, html .sb-toggle {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -146,7 +140,6 @@ html .btn-primary::after, html .sb-toggle::after {
   background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, .32) 50%, transparent 68%);
   transform: translateX(-120%); animation: az-shimmer 5.5s ease-in-out infinite;
 }
-
 /* ---- calendar: glass cells + full-height grid ---- */
 html .gcal .cal-day {
   position: relative; overflow: hidden;
@@ -167,7 +160,6 @@ html .gcal .cal-day:hover:not(.out):not(.blocked) {
 }
 html .gcal .cal-day.today, html .gcal .cal-day.selected { animation: az-pulse 2.8s ease-in-out infinite; }
 html .gcal .cal-dow { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-
 /* Owner/staff calendar: centre each date with real breathing room around it. */
 html .booking-cal .cal-grid { gap: 8px; }
 html .booking-cal .cal-dow { padding: 9px 4px; }
@@ -185,7 +177,6 @@ html .chip-declined { --c: var(--c-declined); }
 html .chip-cancelled { --c: var(--c-cancelled); }
 html .lg-declined { background: var(--c-declined); }
 html .lg-cancelled { background: var(--c-cancelled); }
-
 /* Dialogue and record text never touches the edges. */
 html dialog.modal, html .modal { padding: 28px 30px; }
 html .dialog-intro, html .day-results, html .day-modal #dayModalBody { padding: 12px 6px 6px; }
@@ -195,7 +186,6 @@ html .card-head, html .page-head, html .filters { padding-left: 4px; padding-rig
 html .table th, html .table td { padding: 12px 14px; }
 html .alert-body { padding: 2px 4px; }
 html .alert .x, html .modal-x { display: none !important; }
-
 /* Main pages: drop the repeated intro header text, keep every control in it,
    and let the real content start right away with a compact top gap. */
 html .page-head.headless { margin: 0 0 8px !important; min-height: 0; }
@@ -208,7 +198,6 @@ html .page-head.headless > div:first-child > p {
   clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
 }
 html .page-head.headless + * { margin-top: 0 !important; }
-
 /* Booking history bubbles: number first, short description underneath. */
 html .history-bubbles {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
@@ -260,7 +249,6 @@ html .bubble-declined { --bubble-c: var(--c-declined); }
 html .bubble-cancelled { --bubble-c: var(--c-cancelled); }
 html .bubble-checked-in { --bubble-c: var(--c-checked-in); }
 html .bubble-checked-out { --bubble-c: var(--c-checked-out); }
-
 html.home-fixed body.guest .home-stage .gcal { flex: 1 1 auto; }
 html.home-fixed body.guest .home-stage .gcal .cal-day { padding: 5px 4px !important; }
 /* Keep the date number (and its short status) centred with breathing room on top. */
@@ -290,7 +278,6 @@ html.home-fixed body.guest .home-stage .gcal .cal-grid {
 @media (max-height: 680px), (max-height: 520px) {
   html.home-fixed body.guest .home-stage .gcal .cal-grid { max-height: none !important; }
 }
-
 /* ---- entrance motion ---- */
 @keyframes az-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes az-pulse {
@@ -310,7 +297,6 @@ html .topbar, html .g-nav { animation: az-rise .45s ease both; }
 html .hero-slide.on { animation: az-zoom 14s ease-out both; }
 html .page-content > .card, html .summary-card, html .analytics-tile,
 html .stat, html .table-wrap { animation: az-rise .48s ease both; }
-
 @media (prefers-reduced-motion: reduce) {
   html *, html *::before, html *::after {
     animation-duration: .001ms !important;
@@ -318,7 +304,6 @@ html .stat, html .table-wrap { animation: az-rise .48s ease both; }
     transition-duration: .001ms !important;
   }
 }
-
 /* ==========================================================================
    UI Upgrade 2.0 - one cohesive visual pass across owner + guest screens.
    CSS only: no route, template, control, query or data was changed.
@@ -337,14 +322,12 @@ html[data-theme="dark"] {
   --ui-shadow: 0 22px 52px -30px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(190, 224, 246, .08);
   --ui-focus: 0 0 0 4px rgba(99, 188, 233, .20);
 }
-
 html body { line-height: 1.5; letter-spacing: .005em; }
 html h1, html h2, html h3 { letter-spacing: -.02em; }
 html h1 { font-weight: 700; }
 html .eyebrow, html .side-label {
   text-transform: uppercase; letter-spacing: .18em; font-weight: 800;
 }
-
 /* ---- owner shell: softer, deeper, more deliberate ---- */
 html .sidebar {
   inset: 14px auto 14px 14px; padding: 16px 14px;
@@ -371,7 +354,6 @@ html .nav-item.active {
   box-shadow: inset 3px 0 0 var(--primary), 0 10px 22px -14px rgba(24, 119, 173, .9) !important;
 }
 html .logout-btn { border-radius: 14px !important; font-weight: 700; }
-
 html .topbar {
   margin: 14px 20px 0; padding: 10px 18px; min-height: 70px;
   border-radius: 20px !important; border: 1px solid var(--ui-line) !important;
@@ -392,7 +374,6 @@ html[data-theme="dark"] .icon-btn, html[data-theme="dark"] .sb-toggle {
   background: rgba(15, 40, 64, .76) !important; color: var(--primary-ink) !important;
 }
 html .avatar { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55) !important; }
-
 /* ---- controls: confident, rounded, tactile ---- */
 html .btn {
   border-radius: 14px !important; padding: 10px 16px;
@@ -429,7 +410,6 @@ html .field label {
   font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: var(--text-soft);
 }
 html input[type="checkbox"], html input[type="radio"] { accent-color: var(--primary); }
-
 /* ---- surfaces: layered glass, consistent radius ---- */
 html .card, html .home-cal, html .panel, html .section, html .stat,
 html .table-wrap, html .summary-card, html .auth-card, html .track-card,
@@ -442,7 +422,6 @@ html .card-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--ui-lin
 html .card-head h3 { font-size: 1.12rem; }
 html .stat { transition: transform .24s ease, box-shadow .24s ease; }
 html .stat:hover { transform: translateY(-3px); }
-
 /* ---- tables: readable rhythm and a clear active row ---- */
 html .table-wrap { padding: 6px; }
 html .table { border-radius: 18px; }
@@ -455,7 +434,6 @@ html .table th {
 html .table td { border-bottom-color: var(--ui-line) !important; }
 html .table tbody tr:nth-child(even) { background: rgba(24, 119, 173, .025) !important; }
 html .table tbody tr:hover { background: rgba(24, 119, 173, .09) !important; }
-
 /* ---- status language: small pills with a colour dot ---- */
 html .badge, html .tag {
   display: inline-flex; align-items: center; gap: 6px;
@@ -493,7 +471,6 @@ html .badge-checked-out {
 }
 html .chip, html .chip-btn { border-radius: 999px; border-color: var(--ui-line) !important; font-weight: 700; }
 html .chip-btn:hover { background: var(--grad) !important; color: #fff !important; border-color: transparent !important; }
-
 /* ---- calendar: subtle state tints, numbers stay crisp ---- */
 html .gcal .cal-nav b { font-family: var(--font-display); font-size: 1.15rem; }
 html .gcal .cal-btn { border-radius: 10px !important; border-color: var(--ui-line) !important; }
@@ -514,7 +491,6 @@ html .gcal .cal-day.s-booked, html .gcal .cal-day.blocked {
 html[data-theme="dark"] .gcal .cal-day.s-free {
   background: linear-gradient(160deg, rgba(18, 52, 80, .82), rgba(9, 28, 48, .70)) !important;
 }
-
 /* ---- dialogs: soft entry, legible backdrop ---- */
 html dialog.modal, html .modal { border-radius: 26px !important; padding: 26px 28px; }
 html dialog.modal::backdrop { background: rgba(6, 24, 40, .52); backdrop-filter: blur(6px); }
@@ -523,7 +499,6 @@ html dialog.modal[open] { animation: ui-pop .26s cubic-bezier(.2, .8, .2, 1) bot
   from { opacity: 0; transform: translateY(10px) scale(.98); }
   to { opacity: 1; transform: none; }
 }
-
 /* ---- guest pages: polished navigation and hero rhythm ---- */
 html body.guest .g-nav {
   border-radius: 999px !important; padding: 6px;
@@ -538,7 +513,6 @@ html body.guest .hero h1 .hl-2 { letter-spacing: .42em; }
 html body.guest .stay.hover-lift:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg) !important; }
 html body.guest .stay-img img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 html body.guest .stay.hover-lift:hover .stay-img img { transform: scale(1.06); }
-
 /* Preserve the earlier, explicitly requested exceptions after the upgrade. */
 html .analytics-page .card,
 html .analytics-page .analytics-tile,
@@ -569,7 +543,6 @@ html.home-fixed body.guest .home-stage .gcal .cal-dow .dow-label {
   font-size: .64rem; letter-spacing: .08em; font-weight: 700;
 }
 html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !important; }
-
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;
@@ -579,7 +552,6 @@ html.home-fixed body.guest .home-stage .gcal .cal-day .d { padding-top: 12px !im
     backdrop-filter: none !important;
   }
 }
-
 /* ==========================================================================
    Dashboard Cleanup - flat, editorial surfaces for every owner screen.
    Removes the decorative boxes shown in the reference while keeping every
@@ -599,7 +571,6 @@ html body.admin .page-content::before {
   content: ""; display: block; width: 46px; height: 3px;
   margin: 0 0 16px; border-radius: 999px; background: var(--grad);
 }
-
 /* Remove the glass card/panel/field boxes from the whole owner content area. */
 html body.admin .page-content .card,
 html body.admin .page-content .filters,
@@ -629,7 +600,6 @@ html body.admin .page-content .receipt-attachment {
   box-shadow: none !important;
   animation: none !important;
 }
-
 /* Section rhythm: a thin divider replaces the heavy container. */
 html body.admin .page-content .card-head {
   margin: 0 0 14px; padding: 0 0 12px;
@@ -651,7 +621,6 @@ html body.admin .page-content .ic-badge {
 }
 html body.admin .page-content .ic-badge .ic { color: var(--primary); }
 html body.admin .page-content > .card + .card { margin-top: 18px; }
-
 /* Filters and fields: keep the controls, drop their outer shells. */
 html body.admin .page-content .filters {
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
@@ -663,7 +632,6 @@ html body.admin .page-content .field label {
   font-size: .74rem; font-weight: 800; letter-spacing: .07em;
   text-transform: uppercase; color: var(--muted);
 }
-
 /* Filter rows on Maintenance, Booking History and Activity Log keep the flat
    editorial look, but need enough breathing room for labels, dates and hints. */
 html body.admin .page-content .filters {
@@ -723,7 +691,6 @@ html body.admin .page-content .pay-record-actions {
   html body.admin .page-content .filters .field,
   html body.admin .page-content .filters .field.wide { flex: 1 1 100% !important; min-width: 0 !important; }
 }
-
 /* Summary numbers become quiet facts, not tiles. */
 html body.admin .page-content .summary-card,
 html body.admin .page-content .summary-box {
@@ -743,7 +710,6 @@ html body.admin .page-content .summary-box span {
   color: var(--muted); font-size: .72rem; font-weight: 700;
   letter-spacing: .1em; text-transform: uppercase;
 }
-
 /* Tables: open data with hairline separators instead of a framed panel. */
 html body.admin .page-content .table-wrap {
   padding: 0; overflow-x: auto;
@@ -770,7 +736,6 @@ html body.admin .page-content .table tbody tr:hover {
 html[data-theme="dark"] body.admin .page-content .table tbody tr:hover {
   background: rgba(99, 188, 233, .12) !important;
 }
-
 /* Tabs stay centred and active, but lose their container pill. */
 html body.admin .page-content .pay-tabbar,
 html body.admin .page-content .hist-tabbar {
@@ -816,7 +781,6 @@ html body.admin .page-content .hist-tab.active {
   border-bottom-color: var(--primary) !important;
   background: none !important; box-shadow: none !important;
 }
-
 /* Status bubbles keep their colour cue, now as a clean accent bar. */
 html body.admin .page-content .history-bubble {
   position: relative; min-height: 88px; padding: 12px 8px 14px;
@@ -836,7 +800,6 @@ html body.admin .page-content .history-bubble.active {
 html body.admin .page-content .history-bubble.active::before {
   height: 4px; box-shadow: 0 0 12px var(--bubble-c);
 }
-
 /* Calendar: airy grid, state dots and underlines instead of day boxes. */
 html body.admin .page-content .booking-cal .cal-grid { gap: 4px; }
 html body.admin .page-content .booking-cal .cal-dow {
@@ -887,7 +850,6 @@ html body.admin .page-content .booking-cal .chip i {
 html body.admin .page-content .booking-cal .more {
   font-size: .64rem; color: var(--muted);
 }
-
 /* Notes and feedback stay visible through a colour rail, not a box. */
 html body.admin .page-content .note,
 html body.admin .page-content .empty,
@@ -899,7 +861,6 @@ html body.admin .page-content .alert {
   box-shadow: none !important;
 }
 html body.admin .page-content .issue { border-left-color: var(--c-pending) !important; }
-
 @media print {
   html body.admin .page-content::before { display: none !important; }
   html body.admin .page-content .receipt-sheet,
@@ -911,7 +872,6 @@ html body.admin .page-content .issue { border-left-color: var(--c-pending) !impo
     backdrop-filter: none !important;
   }
 }
-
 /* ==========================================================================
    Clean Glass System - final refinement pass for the whole app.
    One calm translucent surface language for owner + guest, with consistent
@@ -953,7 +913,6 @@ html[data-theme="dark"] {
                 inset 0 1px 0 rgba(190, 224, 246, .10);
   --ui2-gold: #63bdf0;
 }
-
 html body {
   background-color: var(--ui2-base) !important; background-image: var(--ui2-bg) !important;
   color: var(--ui2-text) !important;
@@ -967,7 +926,6 @@ html h1, html h2, html h3 { letter-spacing: -.02em; }
 html .eyebrow, html .side-label {
   text-transform: uppercase; letter-spacing: .16em; font-weight: 800;
 }
-
 /* One glass surface recipe, applied everywhere it matters. */
 html .sidebar, html .topbar, html .g-nav,
 html .card, html .filters, html .table-wrap, html .summary-card, html .summary-box,
@@ -991,7 +949,6 @@ html body.admin .page-content .history-bubble {
   box-shadow: var(--ui2-shadow) !important;
 }
 html dialog.modal, html .modal { padding: 24px 26px; }
-
 /* Shell: quiet glass, no stacked borders or glow. */
 html .sidebar, html .topbar { border-radius: 22px !important; }
 html .nav-item {
@@ -1025,7 +982,6 @@ html .icon-btn, html .sb-toggle {
   backdrop-filter: blur(10px) !important;
 }
 html .icon-btn:hover, html .sb-toggle:hover { transform: none !important; }
-
 /* Controls: tactile but not noisy. */
 html .btn, html .cal-btn {
   background-color: var(--ui2-surface-strong) !important;
@@ -1073,7 +1029,6 @@ html .field label {
   color: var(--ui2-muted); font-size: .74rem; font-weight: 800;
   letter-spacing: .07em; text-transform: uppercase;
 }
-
 /* Tables: glass header, hairline rows. */
 html .table th {
   background-color: var(--ui2-primary-soft) !important;
@@ -1085,13 +1040,11 @@ html[data-theme="dark"] .table th {
   background: rgba(99, 188, 233, .10) !important;
 }
 html .table td { border-bottom-color: var(--ui2-edge) !important; }
-
 /* Badges stay small and clear; status colour remains the only emphasis. */
 html .badge, html .tag {
   border: 1px solid var(--ui2-edge) !important;
   box-shadow: none !important;
 }
-
 /* Guest hero becomes a single elegant glass panel over the photo. */
 html body.guest .hero {
   border: 1px solid var(--ui2-line) !important;
@@ -1125,7 +1078,6 @@ html body.guest .stay.hover-lift:hover {
 }
 html body.guest .stay-img img { transition: transform .35s ease; }
 html body.guest .stay.hover-lift:hover .stay-img img { transform: scale(1.035); }
-
 /* Calendar: glass cells with crisp numbers; day-label decision preserved. */
 html body.guest .gcal .cal-day {
   background-color: var(--ui2-surface-strong) !important;
@@ -1147,14 +1099,12 @@ html body.guest .gcal .cal-day.selected {
   box-shadow: inset 0 -2px 0 var(--ui2-primary) !important;
 }
 html body.guest .gcal .cal-day .d { font-weight: 800; font-variant-numeric: tabular-nums; }
-
 /* Remove leftover decorative motion except the quiet dialog entry. */
 html .card, html .summary-card, html .analytics-tile, html .stat,
 html .table-wrap, html .topbar, html .g-nav,
 html body.guest .home-stage > .hero,
 html body.guest .home-stage > .home-cal { animation: none !important; }
 html dialog.modal[open] { animation: ui-pop .22s ease both !important; }
-
 /* Analytics stays intentionally flat after every glass rule above. */
 html body.admin .page-content .analytics-page .card,
 html body.admin .page-content .analytics-page .analytics-tile,
@@ -1176,7 +1126,6 @@ html dialog.modal.analytics-detail {
   background: var(--bg, #eaf4fb) !important;
   padding: 18px !important;
 }
-
 /* Final guest overrides: the compact home layout still uses older, more
    specific rules, so restate the same calm glass recipe here. */
 html body.guest { background-color: var(--ui2-base) !important; background-image: var(--ui2-bg) !important; }
@@ -1211,7 +1160,6 @@ html.home-fixed body.guest .home-stage .gcal .cal-day {
   animation: none !important;
 }
 html body.guest .hero-inner .hero-card { animation: none !important; }
-
 /* ==========================================================================
    Bordered Glass - user correction: bring the borders back, but not the box.
    Visible hairline outlines return on shells, cards, calendar cells and
@@ -1219,7 +1167,6 @@ html body.guest .hero-inner .hero-card { animation: none !important; }
    ========================================================================== */
 html { --ui2-line: rgba(24, 119, 173, .14); }
 html[data-theme="dark"] { --ui2-line: rgba(146, 196, 226, .18); }
-
 html .sidebar, html .topbar, html .g-nav,
 html .card, html .filters, html .table-wrap, html .summary-card, html .summary-box,
 html .pay-panel, html .booking-cal, html .auth-card, html .stay, html .room-card,
@@ -1239,7 +1186,6 @@ html.home-fixed body.guest .home-stage .card {
   border: 1px solid var(--ui2-line) !important;
   box-shadow: none !important;
 }
-
 /* Owner booking calendar: full cell borders instead of bottom-only lines. */
 html body.admin .page-content .booking-cal .cal-dow {
   border: 1px solid var(--ui2-line) !important;
@@ -1259,14 +1205,12 @@ html body.admin .page-content .booking-cal .cal-day:hover:not(.out):not(.blocked
   background: var(--dash-tint) !important;
   box-shadow: none !important;
 }
-
 /* The guest nav has a more specific older shadow rule; restate it here. */
 html body.guest .g-nav,
 html[data-theme="dark"] body.guest .g-nav {
   border: 1px solid var(--ui2-line) !important;
   box-shadow: none !important;
 }
-
 /* Guest calendar keeps its compact cells, now with a clear border. */
 html body.guest .gcal .cal-day,
 html.home-fixed body.guest .home-stage .gcal .cal-day {
@@ -1276,7 +1220,6 @@ html.home-fixed body.guest .home-stage .gcal .cal-day {
 html body.guest .gcal .cal-day.selected {
   box-shadow: inset 0 -2px 0 var(--ui2-primary) !important;
 }
-
 /* Analytics: outlined sections, still no filled card / tile / panel boxes. */
 html body.admin .page-content .analytics-page .card,
 html body.admin .page-content .analytics-page .analytics-tile,
@@ -1295,7 +1238,6 @@ html dialog.modal.analytics-detail {
   background: var(--bg, #eaf4fb) !important;
   padding: 18px !important;
 }
-
 /* Breathing room: no text or number should touch a hairline border. */
 html body.guest .g-nav .g-links a:not(.btn) { padding: 8px 16px !important; }
 html body.guest .gcal .cal-day,
@@ -1311,7 +1253,6 @@ html body.admin .page-content .issue {
   border: 1px solid var(--ui2-line) !important;
   border-radius: 8px !important;
 }
-
 /* Guest home quick plan: four slim glass fields on one row. */
 html body.guest .hero-inner .hero-card .quick-plan {
   margin-top: 16px;
@@ -1422,7 +1363,6 @@ html body.guest .hero-card .qp-go {
 }
 html body.guest .hero-card .qp-go:hover { box-shadow: none !important; }
 html body.guest .hero-card .qp-note { color: rgba(255, 255, 255, .82); font-size: .7rem; text-shadow: 0 1px 8px rgba(0, 24, 44, .5); }
-
 @media (max-width: 700px) {
   html body.guest .hero-card .qp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
 }
@@ -1436,7 +1376,6 @@ html body.guest .hero-card .qp-note { color: rgba(255, 255, 255, .82); font-size
   html body.guest .hero-card .qp-field .select,
   html body.guest .hero-card .qp-stepper { height: 26px !important; min-height: 26px; }
 }
-
 /* Full-viewport resort cover: compact centered glass menu and glass copy;
    the calendar opens only in the compact dialog. */
 html.home-fixed body.guest .home-stage {
@@ -1521,7 +1460,6 @@ html.home-fixed body.guest .hero-card .quick-plan {
   backdrop-filter: none !important;
 }
 html.home-fixed body.guest .hero-card .qp-suggest { text-align: center !important; }
-
 /* Guest navigation: one borderless, container-free menu on every page.
    Links stay centered like the dashboard; the theme toggle is pinned to the
    far right, outside the menu. No table, no blur, no stacked borders. */
@@ -1809,7 +1747,6 @@ html.home-fixed body.guest dialog.availability-modal .day-toggle {
 }
 html.home-fixed body.guest dialog.availability-modal .row.end.mt-2 { margin-top: 4px !important; }
 html.home-fixed body.guest dialog.availability-modal .row.end.mt-2 .btn { min-height: 28px !important; padding: 4px 12px !important; }
-
 /* ==========================================================================
    Neumorphic auth pages - login and forgot password only. A soft raised card
    with paired light/dark shadows and inset field wells; no stacked borders,
@@ -1850,7 +1787,6 @@ html[data-theme="dark"] body.neu-auth {
 }
 html body.neu-auth::before, html body.neu-auth::after,
 html body.neu-auth .jg-fx { display: none !important; }
-
 /* One surface = one edge. Remove every inherited border and highlight. */
 html body.neu-auth .glass.auth-card,
 html body.neu-auth .field,
@@ -1884,7 +1820,6 @@ html body.neu-auth .auth-card .muted { color: var(--neu-ink) !important; }
 html body.neu-auth .auth-card .muted,
 html body.neu-auth .field label { color: var(--neu-muted) !important; }
 html body.neu-auth .auth-logo { filter: none !important; }
-
 /* Fields sit inside the card as soft wells, not outlined boxes. */
 html body.neu-auth .input,
 html body.neu-auth .field input {
@@ -1920,7 +1855,6 @@ html body.neu-auth .icon-btn {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 /* The submit button is raised at rest and presses into the card on click. */
 html body.neu-auth .btn-primary {
   background: var(--neu-base) !important;
@@ -1946,7 +1880,6 @@ html body.neu-auth .alert {
   color: var(--neu-ink) !important;
 }
 html body.neu-auth .auth-foot a { color: var(--neu-primary) !important; }
-
 /* ==========================================================================
    Neumorphic buttons - every button in the app uses the same soft surface.
    No borders, no glass blur: paired light/dark shadows at rest, a deeper
@@ -1984,7 +1917,6 @@ html[data-theme="dark"] {
   --neu-small: 3px 3px 7px rgba(3, 12, 21, .55),
                -3px -3px 7px rgba(112, 158, 190, .14);
 }
-
 html button, html .btn, html .icon-btn, html .cal-btn, html .sb-toggle,
 html .chip-btn, html .g-nav .g-links a:not(.btn), html .pay-tab,
 html .hist-tab, html .analytics-tile, html .day-opt, html .qp-step,
@@ -2071,7 +2003,6 @@ html[data-theme="dark"] button:focus-visible, html[data-theme="dark"] .btn:focus
 html[data-theme="dark"] .g-nav .g-links a:focus-visible {
   outline-color: rgba(140, 203, 239, .55) !important;
 }
-
 /* Rooms page: one neumorphic search bar instead of a filter panel. */
 html body.guest .rooms-page .room-search {
   display: flex !important;
@@ -2112,7 +2043,6 @@ html body.guest .rooms-page .room-search .check {
   color: var(--neu-ink) !important;
   font-size: .82rem !important;
 }
-
 /* Rooms dashboard: the contact/copyright line always sits at the very bottom. */
 html.rooms-page-shell body.guest { display: flex !important; flex-direction: column !important; min-height: 100dvh !important; }
 html.rooms-page-shell body.guest > .jg-fx,
@@ -2125,7 +2055,6 @@ html.rooms-page-shell body.guest .g-footer {
   color: var(--neu-muted) !important;
 }
 html.rooms-page-shell body.guest .g-footer a { color: var(--neu-primary) !important; }
-
 /* Rooms dashboard: a tidy, catchy catalog with no overlapping card text. */
 html.rooms-page-shell body.guest .rooms-page {
   max-width: 1180px !important;
@@ -2226,13 +2155,11 @@ html body.guest .rooms-page .stay-actions .btn {
   min-height: 34px !important;
   border-radius: 12px !important;
 }
-
 /* ==========================================================================
    Neumorphic tables - one soft raised surface, inset headers and no hairlines.
    ========================================================================== */
 html { --neu-row: rgba(132, 160, 180, .14); }
 html[data-theme="dark"] { --neu-row: rgba(112, 158, 190, .12); }
-
 html .table-wrap,
 html body.admin .page-content .table-wrap,
 html body.guest .table-wrap {
@@ -2294,7 +2221,6 @@ html[data-theme="dark"] body.admin .page-content .table tbody tr:hover {
 html .table small, html .table .sub {
   color: var(--neu-muted) !important;
 }
-
 /* ==========================================================================
    Full neumorphic dashboard + rooms. Soft panels replace the flat/glass boxes;
    light mode keeps a restrained white highlight so nothing looks glowy.
@@ -2307,7 +2233,6 @@ html[data-theme="dark"] {
   --neu-panel: 6px 6px 14px rgba(3, 12, 21, .45),
                -6px -6px 14px rgba(112, 158, 190, .10);
 }
-
 html body.admin .sidebar,
 html body.admin .topbar,
 html body.admin .page-content .card,
@@ -2355,7 +2280,6 @@ html body.admin .page-content .table-wrap,
 html body.guest .table-wrap {
   box-shadow: var(--neu-panel) !important;
 }
-
 /* Nested parts stay inside the panel instead of becoming stacked boxes. */
 html body.admin .page-content .card-head,
 html:not(.home-fixed) body.guest .card-head,
@@ -2374,7 +2298,6 @@ html:not(.home-fixed) body.guest .field {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 /* Inputs are inset wells; chips and badges are soft raised pieces. */
 html body.admin .page-content .input,
 html body.admin .page-content .select,
@@ -2404,7 +2327,6 @@ html:not(.home-fixed) body.guest .tag {
   border: 0 !important;
   box-shadow: var(--neu-small) !important;
 }
-
 /* Sidebar / topbar controls and the nav links share the same soft surface. */
 html .sidebar .nav-item,
 html .sidebar .logout-btn,
@@ -2457,7 +2379,6 @@ html[data-theme="dark"] body.guest .g-nav .g-links a.active {
   color: var(--neu-primary) !important;
   box-shadow: var(--neu-inset) !important;
 }
-
 /* ==========================================================================
    Guest Track / Contact dialogs follow the same neumorphic surface. The home
    hero keeps its liquid glass; dialogs stay soft, borderless and calm.
@@ -2537,7 +2458,6 @@ html[data-theme="dark"] dialog.contact-modal .ic-badge {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 /* Hero buttons stay on the neumorphic system even over the glass panel. */
 html.home-fixed body.guest .hero .btn-ghost,
 html.home-fixed[data-theme="dark"] body.guest .hero .btn-ghost {
@@ -2550,13 +2470,11 @@ html.home-fixed[data-theme="dark"] body.guest .hero .btn-ghost {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 /* A little more breathing room between owner/staff menu tab buttons. */
 html .sidebar .nav-item,
 html[data-theme="dark"] .sidebar .nav-item {
   margin: 7px 5px !important;
 }
-
 /* ==========================================================================
    Shared guest-page background; /rooms overrides this with the gradient spec
    below so its night-pool scene stays image-free.
@@ -2601,7 +2519,6 @@ html.rooms-page-shell body.guest .rooms-page > .grid {
 html.rooms-page-shell body.guest .rooms-page > .grid > * {
   margin: 0 !important;
 }
-
 /* Reservations page: search-only bar, same soft surface as the Rooms page. */
 html body.admin .page-content .res-search {
   display: flex !important;
@@ -2670,7 +2587,6 @@ html body.admin .page-content .act-reveal .btn {
   min-height: 32px !important;
   border-radius: 10px !important;
 }
-
 /* Row actions: Confirm/Decline stay together, View Details sits underneath. */
 html .table td .actions {
   flex-direction: column !important;
@@ -2684,7 +2600,6 @@ html .table td .actions .action-row {
   gap: 6px !important;
 }
 html .table td .actions .btn { white-space: nowrap !important; }
-
 /* Keep the whole analytics toolbar pinned to the left edge of its panel. */
 html body.admin .page-content .analytics-head {
   justify-content: flex-start !important;
@@ -2699,7 +2614,6 @@ html body.admin .page-content .analytics-head-actions .range-form {
 html body.admin .page-content #revenue-dashboard form.filters {
   justify-content: flex-start !important;
 }
-
 /* Long table text wraps cleanly instead of colliding with nearby words. */
 html body.admin .page-content .table th,
 html body.admin .page-content .table td {
@@ -2803,7 +2717,6 @@ html body.admin .page-content .table td > small { max-width: 100% !important; }
     line-height: 1.25 !important;
   }
 }
-
 /* Amount suggestions: a search-like dropdown that opens only after typing. */
 html .field:has(> .amt-presets) { position: relative !important; }
 html .amt-presets {
@@ -2845,7 +2758,6 @@ html .amt-presets button {
 }
 html .amt-presets button:hover,
 html .amt-presets button:focus-visible { box-shadow: var(--neu-inset) !important; }
-
 /* Guest table pages: one calm panel, roomy wrapping rows and no stacked wells. */
 html.guest-page-shell body.guest .table-wrap {
   background: var(--neu-base) !important;
@@ -2889,7 +2801,6 @@ html.guest-page-shell body.guest .rd-booking-wrap {
   box-shadow: none !important;
   padding: 0 !important;
 }
-
 /* --------------------------------------------------------------------------
    Guest home: moonlit cover, floating glass menu and borderless blue glow.
    The logo loses its outline and turns azure; the CTAs sit a little lower and
@@ -3004,7 +2915,6 @@ html.home-fixed[data-theme="dark"] body.guest .hero-card .btn-ghost:active {
               inset 0 1px 0 rgba(230, 241, 255, .16) !important;
 }
 html.home-fixed body.guest .hero-card .btn .ic-sm { width: 18px !important; height: 18px !important; margin-left: 2px !important; }
-
 /* The visible pill is the links container; the nav wrapper stays unfiltered so
    the fixed theme toggle can sit beside it instead of inside it. */
 html.home-fixed body.guest .g-nav {
@@ -3157,7 +3067,6 @@ html.home-fixed body.guest .g-nav .g-theme:active {
     min-width: 0 !important;
   }
 }
-
 /* --------------------------------------------------------------------------
    Guest-wide buttons: Rooms, Track, Contact, booking forms and the shared nav
    use the same borderless soft surface as the home CTAs. Calendar days keep
@@ -3237,7 +3146,6 @@ html body.guest button:disabled {
 html body.guest .rooms-page .stay-actions .btn {
   border-radius: 16px !important;
 }
-
 /* ==========================================================================
    Rooms page spec: gradient-only night pool, Playfair Display title, glass
    pill nav, glass toolbar and three glass cards per row. Scoped to /rooms so
@@ -3525,7 +3433,6 @@ html.rooms-page-shell body.guest .rooms-page .stay-actions .btn:active {
   html.rooms-page-shell body.guest .rooms-page .room-search .btn { flex: 1 1 calc(50% - 4px) !important; }
   html.rooms-page-shell body.guest .rooms-page > .grid { grid-template-columns: 1fr !important; gap: 12px !important; }
 }
-
 /* ==========================================================================
    Reservation status card: one soft-UI surface. Depth comes only from paired
    light/dark shadows, with a raised donut plate, inset groove and centre knob.
@@ -3736,7 +3643,6 @@ html body.admin .page-content .analytics-page .neu-status-legend .hl {
   html body.admin .page-content .analytics-page .neu-status-card { padding: 14px !important; }
   html body.admin .page-content .analytics-page .neu-donut-plate { width: min(100%, 180px) !important; }
 }
-
 /* Realistic blue metallic titles (admin crumbs + guest room names). */
 html body.admin .topbar .crumb b,
 html body.guest .metal-blue {
@@ -3787,7 +3693,6 @@ html[data-theme="dark"] body.guest .metal-blue {
   text-shadow: 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(120, 190, 255, .28), 0 10px 24px rgba(0, 40, 90, .45);
   filter: drop-shadow(0 1px 2px rgba(150, 210, 255, .35)) saturate(1.2) contrast(1.12) brightness(1.08);
 }
-
 /* ==========================================================================
    Shared spacing + interaction rhythm (guest and admin use the same scale)
    ========================================================================== */
@@ -3808,7 +3713,6 @@ html[data-theme="dark"] body.guest .metal-blue {
   --tracking-label: .12em;
   --tracking-wide: .18em;
 }
-
 html body {
   line-height: var(--leading-body) !important;
   letter-spacing: var(--tracking-body) !important;
@@ -3823,7 +3727,6 @@ html :is(.eyebrow, .side-label, .nf-day, .np-eyebrow, .section-kicker) {
 html :is(.hero h1 .hl-2, .intro-sub, .intro-stones span, .rooms-title) {
   letter-spacing: var(--tracking-wide) !important;
 }
-
 /* Cards and layout containers share one padding/gap scale. */
 html body :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip),
 html body.guest :is(.card, .glass, .auth-card, .hero-card, .analytics-tile, .neu-status-card, dialog.modal .card):not(#lz-spacing-skip),
@@ -3878,7 +3781,6 @@ html body.admin :is(.cal-day, .day-opt):not(#lz-spacing-skip) {
   gap: var(--space-1) !important;
   line-height: var(--leading-ui) !important;
 }
-
 /* Interaction feedback: no cursor-follow light, no hover shadow or brightness wash. */
 html body :is(button, .btn, .icon-btn, .cal-btn, .sb-toggle, .chip-btn, .nav-item,
   .g-nav .g-links a:not(.btn), .pay-tab, .hist-tab, .analytics-tile,
@@ -3907,7 +3809,6 @@ html body.admin .btn:not(.btn-primary):not(.btn-danger):hover,
 html body.neu-auth .btn:not(.btn-primary):not(.btn-danger):hover {
   background-color: transparent !important;
 }
-
 /* Hover never paints a pale panel behind navigation, menus or table rows. */
 html body .nav-item:hover:not(.active):not(#lz-spacing-skip),
 html body .menu a:hover:not(#lz-spacing-skip),
@@ -3928,7 +3829,6 @@ html body.admin .page-content .table tbody tr:hover:not(#lz-spacing-skip) {
   background-color: transparent !important;
   background-image: none !important;
 }
-
 /* Primary actions keep their blue fill on hover instead of turning pale. */
 html body.admin .btn-primary:hover:not(:disabled):not(#lz-spacing-skip) {
   background-color: transparent !important;
@@ -3937,7 +3837,6 @@ html body.admin .btn-primary:hover:not(:disabled):not(#lz-spacing-skip) {
   box-shadow: none !important;
   filter: none !important;
 }
-
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     background: #fff !important;
@@ -3947,11 +3846,9 @@ html body.admin .btn-primary:hover:not(:disabled):not(#lz-spacing-skip) {
     backdrop-filter: none !important;
   }
 }
-
 /* ==========================================================================
    v19 guest polish: nav/theme alignment, stay-card depth, room-detail layout
    ========================================================================== */
-
 /* Theme toggle sits on the same line as the nav pill on every guest page. */
 html.home-fixed body.guest .g-nav .g-theme { top: 22px !important; }
 html.rooms-page-shell body.guest .g-nav button.g-theme { top: 22px !important; }
@@ -3965,7 +3862,6 @@ html.rooms-page-shell body.guest .g-nav button.g-theme { top: 22px !important; }
 @media (max-width: 560px) {
   html.rooms-page-shell body.guest .g-nav button.g-theme { top: 60px !important; right: 8px !important; }
 }
-
 /* Stay cards: no cast shadow or glow, just a quiet lift on hover. */
 html.rooms-page-shell body.guest .rooms-page .stay,
 html.rooms-page-shell body.guest .rooms-page .stay.hover-lift,
@@ -3978,7 +3874,6 @@ html.rooms-page-shell body.guest .rooms-page .stay.hover-lift:hover {
 html.rooms-page-shell body.guest .rooms-page .stay.hover-lift:hover {
   transform: translateY(-3px) !important;
 }
-
 /* Room detail: the image stands alone on the left, the facts fill the rest. */
 html body.guest .rd-grid {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
@@ -4027,7 +3922,6 @@ html body.guest .rd-book-cta {
   html body.guest .rd-book-cta { justify-content: stretch !important; }
   html body.guest .rd-book-cta .btn { width: 100% !important; justify-content: center !important; }
 }
-
 /* --------------------------------------------------------------------------
    Home hero bottom actions: two compact pills that open the availability
    calendar and the resort picture gallery. Both open as centered boxes over
@@ -4096,7 +3990,6 @@ html.home-fixed body.guest #hero .home-action:active { transform: translateY(0);
   }
   html.home-fixed body.guest #hero .home-action .ic-sm { width: 16px !important; height: 16px !important; }
 }
-
 /* Resort picture gallery: the box over a blurred backdrop. */
 html.home-fixed body.guest dialog.resort-gallery-modal {
   width: min(920px, calc(100vw - 24px)) !important;
@@ -4139,7 +4032,6 @@ html.home-fixed body.guest .resort-gallery img {
 @media (max-width: 520px) {
   html.home-fixed body.guest .resort-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
-
 /* ==========================================================================
    Home page chrome is always dark: the cover photo sets the mood, so the
    navigation, bottom buttons and other home surfaces never switch to the
@@ -4176,7 +4068,6 @@ html.home-fixed body.guest .g-nav .g-links a:not(.btn):hover {
   box-shadow: var(--neu-inset) !important;
   transform: none !important;
 }
-
 /* ==========================================================================
    Theme toggle: always fixed at top-right on every guest page, in both
    themes. It is a direct child of <body> (not the nav pill), so nav layout,
@@ -4201,7 +4092,6 @@ html:not(.home-fixed):not(.rooms-page-shell) body.guest .g-nav .g-theme {
    pages: Calendar, Reservations, Analytics, Maintenance and Booking History.
    Appended last so these rules win over the earlier skins above.
    ========================================================================== */
-
 /* ---- top bar: the same Fraunces title the Analytics header uses ---- */
 html body.admin .topbar .crumb-sep { display: none !important; }
 html body.admin .topbar .crumb { min-height: 38px; align-items: center; }
@@ -4226,11 +4116,9 @@ html body.admin .topbar .crumb b::after {
 @media (max-width: 900px) {
   html body.admin .topbar .crumb b { font-size: 1.45rem !important; max-width: 46vw; }
 }
-
 /* ---- owner calendar: keep the day rules from crowding each other ---- */
 html body.admin .page-content .booking-cal .cal-grid { gap: 12px 8px; }
 html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
-
 /* ---- fixed work pages: the frame stays put, only long records scroll ---- */
 @media (min-width: 961px) {
   html:has(body.admin:is(.ep-dashboard, .ep-reservations, .ep-analytics, .ep-maintenance, .ep-enh-booking-history)) {
@@ -4246,7 +4134,6 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
     flex: 1 1 auto; min-height: 0; overflow: hidden;
     display: flex; flex-direction: column;
   }
-
   /* Reservations: the record list scrolls, the page does not. */
   html body.admin.ep-reservations .page-content > .card {
     flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
@@ -4254,7 +4141,6 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
   html body.admin.ep-reservations .page-content > .card > .table-wrap {
     flex: 1 1 auto; min-height: 0; overflow: auto;
   }
-
   /* Calendar: the month grid takes exactly the space that is left, and every
      week shrinks with it so the last row never spills out of the card. */
   html body.admin.ep-dashboard .page-content > .dash-layout {
@@ -4280,18 +4166,15 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
   html body.admin.ep-dashboard .booking-cal .cal-day .d {
     padding: 0 !important; line-height: 1.15 !important;
   }
-
   /* Analytics: fits the window; only a very short window scrolls its canvas. */
   html body.admin.ep-analytics .analytics-page {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   }
-
   /* Maintenance: the report column scrolls, the filters stay in view. */
   html body.admin.ep-maintenance .page-content > .maint-grid {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     align-content: start; padding-right: 4px;
   }
-
   /* Booking History: same treatment as Reservations. */
   html body.admin.ep-enh-booking-history .page-content > div[data-history-hub]:not(.hist-tabbar) {
     flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
@@ -4306,7 +4189,6 @@ html body.admin .page-content .booking-cal .cal-day { min-height: 78px; }
     flex: 1 1 auto; min-height: 0; overflow: auto;
   }
 }
-
 /* ==========================================================================
    Sidebar handle: a small arrow tab stuck to the edge of the menu, instead of
    a hamburger sitting next to the page title.
@@ -4329,7 +4211,6 @@ html body.admin .sb-rail .sb-rail-out { display: none; }
 html:not(.sb-open) body.admin .sb-rail .sb-rail-in { display: none; }
 html:not(.sb-open) body.admin .sb-rail .sb-rail-out { display: block; }
 @media (max-width: 960px) { html body.admin .sb-rail { left: 0; } }
-
 /* ---- icon-only row actions (edit = pencil, delete = trash) ---- */
 html .btn-icon {
   width: 33px; height: 33px; padding: 0 !important;
@@ -4339,7 +4220,6 @@ html .btn-icon {
 html .btn-icon .ic { width: 15px; height: 15px; }
 html .btn-icon.btn-danger { color: #b1261f; background: rgba(214, 69, 61, .10); border-color: rgba(214, 69, 61, .34); }
 html .btn-icon.btn-danger:hover { background: rgba(214, 69, 61, .18); border-color: rgba(214, 69, 61, .55); }
-
 /* ---- rooms & cottages: two tidy columns, compact amenity text ---- */
 html body.admin .page-content .acc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 html body.admin .page-content .acc-form { display: grid; gap: 12px; }
@@ -4348,7 +4228,6 @@ html body.admin .page-content .table td.acc-am { max-width: 340px; line-height: 
 html body.admin .page-content .table td.acc-am small { display: block; margin-top: 2px; font-size: .72rem; color: var(--accent, var(--primary)); }
 html body.admin .page-content .acc-actions { display: flex; gap: 8px; justify-content: flex-end; }
 @media (max-width: 860px) { html body.admin .page-content .acc-fields { grid-template-columns: minmax(0, 1fr); } }
-
 /* ==========================================================================
    Activity logs: a fixed frame - centred totals, a roomier filter row and a
    records table that scrolls inside its own card.
@@ -4397,11 +4276,9 @@ html body.admin.ep-activity .activity-page .table-wrap {
   border: 1px solid var(--line); border-radius: 14px;
 }
 html body.admin.ep-activity .activity-page .act-reveal { flex: 0 0 auto; margin: 0; }
-
 /* ---- payment history: framed records, five at a time with Show all ---- */
 html body.admin .hist-wrap { border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
 html body.admin .hist-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
-
 /* ==========================================================================
    Maintenance: a calm, even layout - filters in one tidy row, reports as
    clearly separated cards with their facts in a grid.
@@ -4455,10 +4332,8 @@ html:not(.sb-open) body.admin .sb-rail .sb-rail-out { display: block !important;
 html:not(.sb-open) body.admin .sb-rail { left: 0 !important; border-radius: 13px !important; border-left: 1px solid var(--glass-border) !important; }
 html.sb-open body.admin .sb-rail { left: calc(var(--sidebar-w) + 14px) !important; border-radius: 0 13px 13px 0 !important; border-left: 0 !important; }
 html body.admin .hist-wrap { border: 1px solid var(--line) !important; border-radius: 14px !important; }
-
 html body.admin .page-content .pay-panel .table-wrap.hist-wrap { border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 4px 6px !important; }
 html body.admin .page-content .card .table-wrap.hist-wrap { border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 4px 6px !important; }
-
 /* ==========================================================================
    Reservations table: every column fits the card without shrinking the type.
    Fixed widths + wrapping keep the text readable and the row compact.
@@ -4486,64 +4361,46 @@ html body.admin.ep-reservations .page-content #reservationTable td small {
 html body.admin.ep-reservations .page-content #reservationTable .actions { gap: 6px; }
 html body.admin.ep-reservations .page-content #reservationTable .action-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 html body.admin.ep-reservations .page-content #reservationTable .btn-sm { padding: 5px 9px; font-size: .76rem; }
-
 /* The sidebar arrow sits at the top, level with the page title. */
 html body.admin .sb-rail { top: 82px !important; transform: none !important; height: 56px !important; }
-
 html body.admin .page-content .ref-code { display: inline-block; padding: 2px 10px; border: 1px solid var(--ui-line); border-radius: 8px; }
-
 html body.admin .page-content .activity-page .filters { flex-wrap: wrap !important; }
-
 html body.admin .page-content .activity-page .table th,
 html body.admin .page-content .activity-page .table td { text-align: center !important; }
-
 html body.admin .page-content .acc-table th,
 html body.admin .page-content .acc-table td { text-align: center !important; }
-
 html body.admin .sidebar .nav-item span { font-family: "Figtree", "DM Sans", sans-serif !important; }
-
 html body.admin .page-content .booking-cal .cal-day { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 2px !important; }
 html body.admin .page-content .booking-cal .cal-day .d { flex-shrink: 0; }
 html body.admin .page-content .booking-cal .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 html body.admin .page-content .activity-page .filters { flex-wrap: wrap !important; gap: 14px !important; margin-left: -16px !important; margin-right: -16px !important; padding: 16px !important; border-radius: 0 !important; }
 html body.admin .page-content .activity-page .filters .field { min-width: 140px !important; }
-
 html body.admin.ep-payments .table th,
 html body.admin.ep-payments .table td { text-align: center !important; }
 html body.admin.ep-payments .summary-card { text-align: center !important; }
-
 html body.admin.ep-reservations .table th,
 html body.admin.ep-reservations .table td { text-align: center !important; }
-
 html body.admin.ep-activity .table th,
 html body.admin.ep-activity .table td { text-align: center !important; }
 html body.admin.ep-maintenance .table th,
 html body.admin.ep-maintenance .table td { text-align: center !important; }
 html body.admin.ep-maintenance .issue { text-align: center !important; }
-
 html body.admin.ep-activity .filters { margin-left: -16px !important; margin-right: -16px !important; padding-left: 16px !important; padding-right: 16px !important; border-radius: 0 !important; }
-
 html body.admin.ep-payments #revenue-dashboard .summary-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
-
 html body.admin.ep-payments #revenue-dashboard .summary-card b { font-size: 1.05rem !important; line-height: 1.1 !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html body.admin.ep-payments #revenue-dashboard .summary-card small { font-size: .6rem !important; letter-spacing: .04em !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-
 @media print {
   html .receipt-sheet, html .receipt-sheet * {
     color: #111 !important;
     background: #fff !important;
   }
 }
-
 html body.admin .page-content .booking-cal .cal-day .d { font-size: .95rem !important; line-height: 1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 html body.admin .page-content .booking-cal .cal-day { overflow: hidden !important; }
-
 /* ==========================================================================
    Owner polish: flat top titles, a search icon with its own gutter, and
    Activity / Maintenance frames that fit the window without a scrollbar.
    ========================================================================== */
-
 /* Top bar title keeps the serif face but a single flat colour - no metallic
    gradient, stroke or glow, in either theme. */
 html[data-theme="dark"] body.admin .topbar .crumb b,
@@ -4558,7 +4415,6 @@ html[data-theme="dark"] body.admin .topbar .an-title h1 {
   text-shadow: none !important;
   filter: none !important;
 }
-
 /* Reservations search: the magnifier sits in its own gutter instead of on
    top of the placeholder. */
 html body.admin .page-content .res-search .search-box { position: relative !important; }
@@ -4576,7 +4432,6 @@ html body.admin #main .res-search .search-box .ic {
   color: var(--neu-muted) !important;
   pointer-events: none !important;
 }
-
 /* Activity log: roomier filter controls, tighter rhythm, and enough height for
    the six summary rows without the table scrolling inside its frame. */
 html body.admin.ep-activity .activity-page { gap: 8px !important; }
@@ -4651,7 +4506,6 @@ html body.admin.ep-activity .activity-page .table td {
 }
 html body.admin.ep-activity .activity-page .act-reveal { margin: 0 !important; padding: 4px 2px 0 !important; }
 html body.admin.ep-activity .activity-page .act-reveal .btn { min-height: 30px !important; }
-
 /* Maintenance: one full-width filter row above the two columns, and reports
    compact enough that the column fits the window. */
 html body.admin.ep-maintenance .page-content > .maint-filters {
@@ -4732,7 +4586,6 @@ html body.admin.ep-maintenance #main .maint-grid > aside .check { gap: 6px !impo
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
-
 /* ==========================================================================
    Calendar cells: the shared spacing pass further up pads every button with
    var(--space-2) var(--space-4). That rule carries an ID inside :not(), so it
@@ -4744,13 +4597,11 @@ html body.admin.ep-maintenance #main .maint-grid > aside .check { gap: 6px !impo
 html body.admin #main .dash-layout .booking-cal,
 html.home-fixed body.guest #top .home-cal .gcal,
 html body.guest dialog#availabilityDialog .home-cal .gcal { min-width: 0; }
-
 html body.admin #main .booking-cal .cal-grid,
 html.home-fixed body.guest #top .gcal .cal-grid,
 html body.guest dialog#availabilityDialog .gcal .cal-grid {
   min-width: 0; overflow: hidden;
 }
-
 html body.admin #main .booking-cal .cal-grid .cal-day,
 html.home-fixed body.guest #top .gcal .cal-grid .cal-day,
 html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
@@ -4758,7 +4609,6 @@ html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day {
   padding: 6px 4px !important;
   overflow: hidden !important;
 }
-
 html body.admin #main .booking-cal .cal-grid .cal-day .d,
 html.home-fixed body.guest #top .gcal .cal-grid .cal-day .d,
 html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day .d {
@@ -4770,13 +4620,11 @@ html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day .d {
   font-size: clamp(.78rem, 1.5vw, .95rem) !important;
   line-height: 1.1 !important;
 }
-
 html body.admin #main .booking-cal .cal-grid .cal-day small,
 html.home-fixed body.guest #top .gcal .cal-grid .cal-day small,
 html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
   min-width: 0 !important; max-width: 100% !important;
 }
-
 @media (max-width: 700px) {
   html body.admin #main .dash-layout .booking-cal { padding: 16px 10px 18px !important; }
   html body.admin #main .booking-cal .cal-grid,
@@ -4789,7 +4637,6 @@ html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
     padding: 6px 2px !important; font-size: .64rem !important; letter-spacing: .04em !important;
   }
 }
-
 /* ==========================================================================
    Calendar & Bookings: the month card sits in the middle of the workspace
    instead of hugging the sidebar, starts a little higher, and stops short of
@@ -4798,7 +4645,6 @@ html body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day small {
    ========================================================================== */
 html body.admin.ep-dashboard #main::before { margin-bottom: 6px !important; }
 html body.admin.ep-dashboard #main { gap: 8px !important; }
-
 html body.admin #main .dash-layout.single .booking-cal {
   margin-top: 0 !important;
   margin-right: auto !important;
@@ -4806,7 +4652,6 @@ html body.admin #main .dash-layout.single .booking-cal {
   margin-left: auto !important;
   max-height: min(100%, 640px);
 }
-
 /* ==========================================================================
    Maintenance filters: room to breathe. The seven column grid squeezed the
    row until the fields (which kept a 168px min-width) overlapped each other,
@@ -4870,7 +4715,6 @@ html body.admin #main > .maint-filters.card .maint-filters-actions > .btn {
     flex: 1 1 auto !important; justify-content: center !important;
   }
 }
-
 /* ==========================================================================
    Password reset: the emailed six digit code reads as one centred field, and
    both reset steps stay comfortable on a phone.
@@ -4893,7 +4737,6 @@ html body.auth-bg .code-input::placeholder {
   }
   html body.auth-bg .auth-card h1 { font-size: 1.5rem !important; }
 }
-
 /* Forgot / Reset password: the card keeps the page centre, and everything
    inside it lines up on that same axis. */
 html body.auth-bg .auth-card.auth-center { text-align: center; }
@@ -4983,7 +4826,6 @@ html body .pw > button[data-toggle-password] .ic {
   display: block !important;
   pointer-events: none !important;
 }
-
 /* ==========================================================================
    Maintenance dashboard: use the full workspace, keep the report cards on a
    clean left edge, and pin the full-height report form beside the list.
@@ -5135,7 +4977,6 @@ html body.admin.ep-maintenance .maint-grid > aside .check span {
     max-height: 100% !important;
   }
 }
-
 /* ==========================================================================
    Activity logs: the three totals sit centred as one balanced row, and the
    record table keeps a quiet, readable rhythm.
@@ -5211,7 +5052,6 @@ html body.admin.ep-activity .activity-page .act-table tbody tr:nth-child(even) t
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
-
 /* ==========================================================================
    Opening animation: azure glass-blue theme so the intro matches the rest of
    the system. The jungle photo is kept but cooled to navy/azure, and the
@@ -5267,12 +5107,10 @@ html .intro-stones span {
 @keyframes lz-stone {
   to { opacity: 1; transform: none; color: #ffffff; box-shadow: 0 0 22px rgba(84, 186, 250, .5); }
 }
-
 /* ==========================================================================
    Final UI pass: roomier activity rows, a tidy one-line refund form, aligned
    date filters, and the password-reset timer / code-choice dialog.
    ========================================================================== */
-
 /* Activity log: a little more type and vertical air without losing the six-row
    compact view. */
 html body.admin.ep-activity .activity-page .act-table th {
@@ -5287,7 +5125,6 @@ html body.admin.ep-activity .activity-page .act-table td {
 html body.admin.ep-activity .activity-page .act-table .act-time {
   font-size: .82rem !important;
 }
-
 /* Refunds: one aligned row with the action beside Verified payment, and a
    history table that is easier to scan. */
 html body.admin.ep-payments #refunds-panel form > .row.wrap {
@@ -5359,7 +5196,6 @@ html body.admin.ep-payments #refunds-panel .table td {
     width: 100% !important;
   }
 }
-
 /* Receipts & Payment history: the Search / From / To row keeps one control
    height so the date buttons no longer sit taller than the text fields. */
 html body.admin .page-content #payment-history form.filters {
@@ -5393,7 +5229,6 @@ html body.admin .page-content #payment-history form.filters > .btn {
     width: 100% !important;
   }
 }
-
 /* Password reset: the code lifetime reads as a quiet centred timer, and the
    "Already have a code?" link opens a clear email / phone choice. */
 html body.auth-bg .auth-timer {
@@ -5464,7 +5299,6 @@ html body.auth-bg .auth-choice-actions .btn {
   width: 100%;
   justify-content: center;
 }
-
 /* Auth footer: arrow-only back link on the left, code choice on the right. */
 html body.auth-bg .auth-card .auth-foot {
   display: flex !important;
@@ -5509,7 +5343,6 @@ html body.auth-bg .auth-card .auth-foot .auth-forgot {
   margin-left: auto !important;
   white-space: nowrap !important;
 }
-
 /* Guest navigation: no outer box around Home / Stays / Track / Contact / Search. */
 html body.guest .g-nav.g-nav,
 html.home-fixed body.guest .g-nav.g-nav,
@@ -5530,7 +5363,6 @@ html.home-fixed body.guest .g-nav .g-links.g-links {
   background-color: transparent !important;
   box-shadow: none !important;
 }
-
 /* Track booking: keep the reference / contact icons inside their fields and
    readable; expose a top-right close button on Track and Contact dialogs. */
 html body.guest dialog.track-modal .track-no-account,
@@ -5630,7 +5462,6 @@ html body.guest dialog.contact-modal .modal-x .ic {
   width: 18px !important;
   height: 18px !important;
 }
-
 /* Forgot-password heading stays small above the email field; footer actions
    keep arrow-left plus right-aligned label on every width. */
 html body.auth-bg .auth-card h1.forgot-title {
@@ -5682,7 +5513,6 @@ html body.auth-bg .auth-card .auth-foot > .auth-resend-btn {
   font-weight: 700 !important;
   cursor: pointer !important;
 }
-
 /* Six-digit code field: centered, tabular, readable placeholder, and snug
    responsive sizing inside its border. */
 html body.auth-bg .auth-card.auth-center .code-input {
@@ -5733,7 +5563,6 @@ html body.auth-bg .auth-card.auth-center .code-input::placeholder {
     font-size: 1.35rem !important;
   }
 }
-
 /* Keep Send code separate from the email border; email itself reads left. */
 html body.auth-bg .auth-card .field.email-inside .input {
   text-align: left !important;
@@ -5746,7 +5575,6 @@ html body.auth-bg .auth-card .forgot-send {
   margin-top: 12px !important;
   margin-bottom: 0 !important;
 }
-
 /* Login footer: remember me on the left, Forgot password on the right. */
 html body.auth-bg .auth-card .auth-foot .remember-me {
   order: -1 !important;
@@ -5770,13 +5598,11 @@ html body.auth-bg .auth-card .auth-foot .remember-me-input {
   accent-color: var(--primary) !important;
   flex: 0 0 15px !important;
 }
-
 /* Latest login layout: Remember Me / Forgot row above Login, no cramped CTA. */
 /* Auth-card paragraphs are allowed; no blanket h1+p hiding. */
 html body.auth-bg .auth-card form#loginForm { margin-top:14px !important; }
 html body.auth-bg .auth-card form#loginForm .auth-foot { margin:14px 0 16px !important; }
 html body.auth-bg .auth-card form#loginForm .btn-lg { margin-top:12px !important; }
-
 /* Latest hero + reset wording. */
 html body.guest.home-fixed #hero .hero-welcome-title.hero-welcome-title {
   font-size: clamp(2.8rem, 6vw, 5.2rem) !important;
@@ -5823,7 +5649,6 @@ html body.auth-bg .auth-card.auth-center .code-input {
   background: var(--neu-base) !important;
   box-shadow: var(--neu-inset) !important;
 }
-
 /* Reset-code field: no outer field box; snug border around only the six digits. */
 html body.auth-bg .auth-card.auth-center .field.code-field,
 html body.auth-bg .auth-card.auth-center .field:has(> .code-input) {
@@ -5843,7 +5668,6 @@ html body.auth-bg .auth-card.auth-center .code-input {
   letter-spacing: .34em !important;
   text-indent: .17em !important;
 }
-
 /* New-password fields: no stacked box, just a soft neumorphic inset. */
 html body.auth-bg .auth-card.auth-center form > .field.pw-field,
 html body.auth-bg .auth-card.auth-center .field:has(> .pw) {
@@ -5865,7 +5689,6 @@ html body.auth-bg .auth-card.auth-center .pw > .input {
   border-radius: 12px !important;
   padding-right: 46px !important;
 }
-
 /* Verified/new-password feedback only renders on a real submission; success
    reads light green, failure reads calm red. */
 html body.auth-bg .auth-card.auth-center .alert.alert-success {
@@ -5877,7 +5700,6 @@ html body.auth-bg .auth-card.auth-center .alert.alert-error {
   border: 1px solid rgba(190, 70, 70, .45) !important;
   background: rgba(190, 70, 70, .10) !important;
 }
-
 /* Guest menu buttons: no outer/card box; soft glass on each link. */
 html body.guest .g-nav.g-nav .g-links.g-links,
 html body.guest .g-nav .g-links {
@@ -5910,7 +5732,6 @@ html[data-theme="dark"] body.guest .g-nav .g-links.g-links a.active {
   backdrop-filter: blur(12px) saturate(140%) !important;
   box-shadow: none !important;
 }
-
 @font-face {
   font-family: 'Simply Boom';
   src: local('Simply Boom'), local('SimplyBoom'), local('Smply Boom'), local('SmplyBoom');
@@ -5925,7 +5746,6 @@ html body.guest.home-fixed #hero .hero-welcome-desc.hero-welcome-desc {
 html body.guest.home-fixed #hero .hero-welcome-title.hero-welcome-title {
   font-size: clamp(3.2rem, 6.8vw, 5.8rem) !important;
 }
-
 /* ==========================================================================
    Guest availability dialog: the compact 22px week rows left only a few
    pixels for content once the shared calendar padding applied, so the date
@@ -5961,7 +5781,6 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-grid .cal-day sm
     display: none !important;
   }
 }
-
 /* The availability dialog's close button sits in a bottom row by default.
    Lift it to the title row so the X is on the right of "Check availability"
    and the calendar can use the freed vertical space. */
@@ -5976,7 +5795,6 @@ html.home-fixed body.guest dialog#availabilityDialog > .row.end.mt-2 {
 html.home-fixed body.guest dialog#availabilityDialog .dialog-intro {
   padding-right: 56px !important;
 }
-
 /* Keep the month label in the middle of the calendar, with the arrows
    flanking it instead of the whole nav hugging the left edge. */
 html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav {
@@ -5987,7 +5805,6 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav b {
   font-size: 0.98rem !important;
   line-height: 1.25 !important;
 }
-
 /* Resort photo manager: owners can add several pictures at once, so show
    them as smaller thumbnails that fit more per row instead of big cards. */
 .ep-profile #photos .photo-grid {
@@ -6010,7 +5827,6 @@ html.home-fixed body.guest dialog#availabilityDialog .gcal .cal-nav b {
   font-size: 0.78rem !important;
   line-height: 1.2 !important;
 }
-
 /* ==========================================================================
    Activity logs: drop the extra page arrows, keep every filter fully inside
    its own field (the month name was being clipped), and let the records table
@@ -6150,7 +5966,6 @@ html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(
 html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(4),
 html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(4) { width: 108px !important; }
 /* Details (column 5) takes all remaining width; no page arrows are inserted. */
-
 /* Calendar & Bookings: status dot below the date + persistent side summary. */
 html .cal-day { position: relative !important; }
 html .cal-day::after {
@@ -6226,7 +6041,6 @@ html body.admin .booking-cal .day-summary-empty { margin: 0 !important; color: v
 @media (max-width: 760px) {
   html body.admin .booking-cal .day-summary { max-height: none !important; }
 }
-
 /* Keep the status dot inside every calendar cell and stack a boxed vertical
    summary in a separate right-hand lane beside Calendar & Bookings. */
 html body.admin .booking-cal .cal-day {
@@ -6274,7 +6088,6 @@ html body.admin .booking-cal .day-summary-head { flex: 0 0 auto !important; }
 @media (max-width: 980px) {
   html body.admin .booking-cal .day-summary { max-height: none !important; }
 }
-
 /* The summary is a sibling of .booking-cal, not part of its calendar card. */
 @media (min-width: 981px) {
   html body.admin .calendar-bookings-layout {
@@ -6299,7 +6112,6 @@ html body.admin .calendar-bookings-layout .day-summary-empty {
 }
 /* Lower the dot slightly without letting it touch the date number. */
 html body.admin .booking-cal .cal-day::after { bottom: 1px !important; }
-
 /* Standalone right-hand summary (not nested inside the calendar card). */
 html body.admin .calendar-bookings-layout > .day-summary {
   padding: 12px !important;
@@ -6345,7 +6157,6 @@ html body.admin .calendar-bookings-layout .day-summary-type { color: var(--muted
 html body.admin .calendar-bookings-layout .day-summary-meta { color: var(--muted, inherit) !important; }
 html body.admin .calendar-bookings-layout .day-summary-empty { margin: 0 !important; color: var(--muted, inherit) !important; }
 @media (max-width: 980px) { html body.admin .calendar-bookings-layout > .day-summary { max-height: none !important; } }
-
 html body.admin .booking-cal .cal-day::after { bottom: 0 !important; margin-bottom: 1px !important; }
 html body.admin .booking-cal .cal-day { padding-bottom: 14px !important; }
 @media (min-width: 981px) {
@@ -6353,7 +6164,6 @@ html body.admin .booking-cal .cal-day { padding-bottom: 14px !important; }
 }
 html body.admin .calendar-bookings-layout > .booking-cal { min-width: 0 !important; overflow: hidden !important; }
 html body.admin .calendar-bookings-layout .booking-cal .cal-grid { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-
 /* Keep the Sunday header and every day column the same width; align to Cancelled. */
 html body.admin .booking-cal .cal-grid {
   display: grid !important;
@@ -6371,7 +6181,6 @@ html body.admin .booking-cal .cal-grid > .cal-day {
 }
 html body.admin .booking-cal .cal-grid > .cal-dow:nth-child(7) { grid-column: 7 !important; justify-self: stretch !important; align-self: stretch !important; }
 html body.admin .booking-cal .cal-day.s-cancelled { margin: 0 !important; }
-
 html body.admin .booking-cal .cal-grid > .cal-dow,
 html body.admin .booking-cal .cal-grid > .cal-day {
   flex: none !important;
@@ -6379,7 +6188,6 @@ html body.admin .booking-cal .cal-grid > .cal-day {
 }
 html body.admin .booking-cal .cal-grid > .cal-dow:nth-child(7),
 html body.admin .booking-cal .cal-day.s-cancelled { align-self: stretch !important; }
-
 /* Interactive guest contact links (Owner + Staff + Guest). */
 a.contact-link { cursor: pointer; text-decoration: none; color: inherit; transition: color .2s ease; }
 a.contact-link:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -6465,3 +6273,23 @@ html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(0.9)
 
 /* lower the title (e.g. Calendar & Bookings) a bit; NOT the logo */
 html body.admin .crumb { margin-top: 8px; }
+
+/* Sidebar logo is the only toggle; arrow button removed; icons/logos never hidden. */
+html body.admin .sidebar .brand-fixed.sidebar-logo-toggle { cursor: pointer; display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
+html body.admin .sidebar .brand-fixed.sidebar-logo-toggle .brand-logo-fixed,
+html body.admin .sidebar .brand-logo-fixed {
+  display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+  filter: none !important; object-fit: contain !important; max-width: 100% !important;
+}
+html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic,
+html body.admin .sidebar .side-label, html body.admin .sidebar .side-palm, html body.admin .sidebar-bottom {
+  opacity: 1 !important; visibility: visible !important; display: revert !important;
+}
+html body.admin .sb-rail, html body.admin .sb-toggle.sb-rail { display: none !important; }
+
+/* Override: no hidden dashboards in any sidebar state. */
+html:not(.sb-open) body.admin .sidebar .side-nav,
+html:not(.sb-open) body.admin .sidebar .side-label,
+html:not(.sb-open) body.admin .sidebar .side-palm,
+html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }

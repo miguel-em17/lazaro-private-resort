@@ -24,7 +24,8 @@
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 {% set ep = request.endpoint %}
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-  <a class="brand brand-fixed" href="{{ url_for('dashboard') }}" aria-label="Lazaro Private Resort home">
+  <a class="brand brand-fixed sidebar-logo-toggle" id="sidebarToggle" href="{{ url_for('dashboard') }}"
+     aria-label="Show dashboards" aria-controls="sidebar" aria-expanded="false" data-tip="Show dashboards">
     <img class="brand-logo-fixed" src="{{ static_v('lazaro-logo.png') }}" alt="Lazaro Private Resort">
   </a>
   <nav class="side-nav">
@@ -54,7 +55,6 @@
   </div>
 </aside>
 <div class="scrim" id="scrim"></div>
-<button class="sb-toggle sb-rail" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Hide sidebar" data-tip="Hide sidebar"><span class="sb-rail-in">{{ icon('chevl','ic-sm') }}</span><span class="sb-rail-out">{{ icon('chevr','ic-sm') }}</span></button>
 
 <div class="main-area">
   <header class="topbar">

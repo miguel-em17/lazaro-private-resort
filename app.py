@@ -3344,6 +3344,9 @@ def reservation_action(rid, action):
         if action in ('decline', 'cancel'):
             sets += ',decline_reason=?'
             args.append(reason)
+        if new_status == 'Cancelled':
+            sets += ',payment_status=?'
+            args.append('Unpaid')
         c.execute(f'UPDATE reservations SET {sets} WHERE id=?', [*args, rid])
         if new_status in ('Confirmed', 'Checked-out'):
             purge_identity_for_guest(c, r['guest_id'])

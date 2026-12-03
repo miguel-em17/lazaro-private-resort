@@ -397,9 +397,13 @@ def receipt_for_reservation(reservation_id):
 
 
 def recompute_payment_status(conn, reservation_id):
-    total = conn.execute('SELECT amount FROM reservations WHERE id=?', (reservation_id,)).fetchone()
-    if not total:
+    row = conn.execute('SELECT amount,status FROM reservations WHERE id=?', (reservation_id,)).fetchone()
+    if not row:
         return
+    if (row['status'] or '') == 'Cancelled':
+        conn.execute("UPDATE reservations SET payment_status='Unpaid',updated_at=? WHERE id=?", (lz.now(), reservation_id))
+        return
+    amount = float(row['amount'])
     paid = conn.execute(
         "SELECT COALESCE(SUM(amount),0) n FROM payments WHERE reservation_id=? AND status='Verified'",
         (reservation_id,)).fetchone()['n']
@@ -407,7 +411,6 @@ def recompute_payment_status(conn, reservation_id):
         'SELECT COALESCE(SUM(amount),0) n FROM refunds WHERE reservation_id=?',
         (reservation_id,)).fetchone()['n']
     net = max(0.0, float(paid) - float(refunded))
-    amount = float(total['amount'])
     status = 'Unpaid' if net <= 0.001 else ('Paid' if net >= amount - 0.001 else 'Partially Paid')
     conn.execute('UPDATE reservations SET payment_status=?,updated_at=? WHERE id=?',
                  (status, lz.now(), reservation_id))

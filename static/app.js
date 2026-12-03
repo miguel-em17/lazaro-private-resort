@@ -43,14 +43,14 @@
     if (e.key === 'Escape') { closeAll(null); closeSidebar(); }
   });
 
-  /* ---- sidebar: hidden by default, one toggle button (Hide sidebar / Show sidebar) ---- */
+  /* ---- sidebar: logo toggles; dashboards stay visible; no arrow button ---- */
   var sidebar = document.getElementById('sidebar'), scrim = document.getElementById('scrim'), burger = document.getElementById('sidebarToggle');
   function isMobile() { return window.innerWidth <= 960; }
   function syncSidebar() {
     var open = root.classList.contains('sb-open');
     if (!burger) return;
     burger.setAttribute('aria-expanded', String(open));
-    var tip = open ? 'Hide sidebar' : 'Show sidebar';
+    var tip = open ? 'Hide dashboards' : 'Show dashboards';
     burger.setAttribute('data-tip', tip); burger.setAttribute('aria-label', tip); burger.removeAttribute('title');
   }
   function setSidebar(open, remember) {
