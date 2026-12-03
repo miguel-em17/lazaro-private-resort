@@ -2188,6 +2188,30 @@ TOUR_STOPS = [
 ]
 
 
+def tour_stop_for(filename, title, desc):
+    """Pick curated copy that matches the actual picture subject.
+
+    Owner captions win; otherwise keyword-match pool/bathroom/etc. so a pool
+    photo is titled about the pool and a bathroom photo about the bathroom.
+    """
+    name = ((filename or '') + ' ' + (title or '')).lower()
+    if 'pool' in name or 'infinity' in name:
+        return ('Infinity & Private Pool', 'Slide into still, sun-warmed water framed by palms and quiet garden air.')
+    if 'bathroom' in name or 'bath' in name or 'shower' in name or 'toilet' in name or 'restroom' in name:
+        return ('Bathroom', 'A private, restful bathroom with calm luxury details.')
+    if 'billiard' in name or 'pool table' in name or 'lounge' in name:
+        return ('Billiards & Lounge Area', 'Rack a frame, sink into soft seats, and let the afternoon drift.')
+    if 'dining' in name or 'pavilion' in name or 'restaurant' in name or 'kitchen' in name:
+        return ('Al Fresco Dining Pavilion', 'Long lunches and golden-hour dinners beneath an open sky.')
+    if 'suite' in name or 'family' in name or 'bedroom' in name or 'bed' in name or 'room' in name:
+        return ('Family Suites', 'Roomy, restful spaces made for slow mornings together.')
+    if 'garden' in name or 'courtyard' in name or 'palm' in name:
+        return ('Garden Courtyard', 'Shaded paths, tropical greens, and room to breathe.')
+    if 'great room' in name or 'lounge' in name:
+        return ('The Great Room', 'A relaxed gathering space for stories that run late.')
+    return title, desc
+
+
 def resort_tour_items(conn, photos, banners):
     """Curated Resort Tour cards, paired with the photos the Owner has uploaded.
 
@@ -2219,7 +2243,15 @@ def resort_tour_items(conn, photos, banners):
     items = []
     for i, (filename, caption) in enumerate(files[:8]):
         title, desc = TOUR_STOPS[i % len(TOUR_STOPS)]
-        items.append({'image': filename, 'title': caption or title, 'desc': desc})
+        matched_title, matched_desc = tour_stop_for(filename, caption or title, desc)
+        # Owner caption wins for title; caption also drives matching.
+        final_title = caption or matched_title
+        final_desc = matched_desc
+        if caption and caption.strip():
+            cap = caption.strip()
+            final_title = cap
+            final_desc = matched_desc
+        items.append({'image': filename, 'title': final_title, 'desc': final_desc})
     return items
 
 

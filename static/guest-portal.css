@@ -2616,4 +2616,14 @@ html:not([data-theme="dark"]) body.guest #hero .home-actions .home-action.tour-t
 html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active .tour-arrow-shape,
 html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle[aria-expanded="true"] .tour-arrow-shape,
 html body.guest #hero .home-actions .home-action.tour-toggle.is-active .tour-arrow-shape { display: none !important; }
-html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active > span { margin: 0 !important; padding-right: 0 !important; max-width: none !important; }
+html.home-fixed body.guest #hero .home-actions .home-action.tour-toggle.is-active > span { margin: 0 !important; padding-right: 0 !important; max-width: none !important; }
+
+
+/* Track: fixed LZR- prefix + numeric 5-digit input; no X close on track modal. */
+.reference-input { display: flex !important; align-items: center !important; gap: 0 !important; }
+.reference-input .ref-prefix {
+  flex: 0 0 auto; padding: 0 8px 0 12px; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600; letter-spacing: .02em; color: var(--neu-ink, inherit); user-select: none; white-space: nowrap;
+}
+.reference-input .input { flex: 1 1 auto; min-width: 0; }
+html body.guest dialog.track-modal .modal-x, html body.guest dialog.track-modal [data-close-dialog].modal-x { display: none !important; }

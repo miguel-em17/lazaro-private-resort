@@ -14,7 +14,7 @@
   <div class="card track-card anim">
     <div class="head-ic"><div class="head-ic-copy"><h3>Track your booking</h3><p class="muted small">Enter the details below.</p></div></div>
     <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
-      <div class="field"><label for="ref">Booking reference</label><div class="search-box"><input class="input" id="ref" name="ref" value="{{ ref|replace('LZR-','') }}" required placeholder="00000" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" title="Enter the 5-digit booking number"></div></div>
+      <div class="field"><label for="ref">Booking reference</label><div class="search-box reference-input"><span class="ref-prefix" aria-hidden="true">LZR-</span><input class="input" id="ref" name="ref" value="{{ ref|replace('LZR-','') }}" required placeholder="00000" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" title="Enter the 5-digit booking number"></div></div>
       <div class="field"><label for="contact">Contact number or email</label><div class="search-box"><input class="input" id="contact" name="contact" required autocomplete="off" placeholder="09XX XXX XXXX or you@email.com"></div></div>
       <button class="btn btn-primary btn-block btn-lg">View booking {{ icon('arrow','ic-sm') }}</button></form>
   </div>
