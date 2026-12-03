@@ -17,7 +17,6 @@
 <div class="gcal">
   <div class="row between wrap mb-2">
     <div class="cal-nav"><a class="cal-btn" href="{{ prev_url }}" aria-label="Previous month">{{ icon('chevl') }}</a><b>{{ cal.month_label }}</b><a class="cal-btn" href="{{ next_url }}" aria-label="Next month">{{ icon('chevr') }}</a></div>
-    <div class="legend" style="margin:0"><span><i class="lg-free"></i>Available</span>{% if not acc_id %}<span><i class="lg-partial"></i>Some booked</span>{% endif %}<span><i class="lg-booked"></i>Booked</span><span><i class="lg-pending"></i>Pending request</span></div>
   </div>
   <div class="cal-grid">
     {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>{% endfor %}
@@ -27,6 +26,5 @@
       {% else %}<button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.today %} today{% endif %}" data-date="{{ day.date }}" aria-pressed="false" aria-label="{{ day.date|pdate }}: {{ {'free':'available','partial':'some accommodations booked','pending':'pending request'}[day.state] }}. Show available rooms"><span class="d">{{ day.day }}</span><small>{{ {'free':'Available','partial':'Partial','pending':'Pending'}[day.state] }}</small></button>{% endif %}
     {% endfor %}{% endfor %}
   </div>
-  <p class="hint mt-1">Select an open date to see which rooms are available. Pending requests are not confirmed; the resort verifies availability before confirming.</p>
 </div>
 {% endmacro %}

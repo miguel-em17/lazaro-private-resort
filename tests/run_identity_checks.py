@@ -606,7 +606,7 @@ booked_location = booked.headers.get('Location', '')
 booking_ref = booked_location.split('?', 1)[0].rstrip('/').rsplit('/', 1)[-1]
 check('Booking submits after verification',
       booked.status_code in (302, 303) and '/booking/' in booked_location and
-      len(booking_ref) == 5 and booking_ref.isalnum(), (booked.status_code, booked_location))
+      __import__('re').fullmatch(r'LZR-\d{5,}', booking_ref) is not None, (booked.status_code, booked_location))
 guest = conn.execute('SELECT * FROM guests WHERE email=?', ('juan@example.com',)).fetchone()
 check('Guest personal info saved from verification',
       guest and guest['name'] == 'CHANGED NAME' and

@@ -6,16 +6,16 @@
     <h2>Track your <span class="hl">booking</span> <small class="track-no-account">(No account needed)</small></h2>
     <p class="muted">See the latest status of your reservation request anytime.</p>
     <ul class="track-steps">
-      <li><span class="ic-badge">{{ icon('file') }}</span><div><b>Booking reference</b><small>Sent to you after booking, like K7P2Q.</small></div></li>
+      <li><span class="ic-badge">{{ icon('file') }}</span><div><b>Booking reference</b><small>Sent to you after booking, like LZR-00001.</small></div></li>
       <li><span class="ic-badge">{{ icon('phone') }}</span><div><b>Phone or email</b><small>The same contact you used when you booked.</small></div></li>
       <li><span class="ic-badge">{{ icon('shield') }}</span><div><b>Private &amp; secure</b><small>Only you can view your booking details.</small></div></li>
     </ul>
   </div>
   <div class="card track-card anim">
-    <div class="head-ic"><span class="ic-badge">{{ icon('search') }}</span><div><h3>Track your booking</h3><p class="muted small">Enter the details below.</p></div></div>
+    <div class="head-ic"><div class="head-ic-copy"><h3>Track your booking</h3><p class="muted small">Enter the details below.</p></div></div>
     <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
-      <div class="field"><label for="ref">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="ref" name="ref" value="{{ ref }}" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
-      <div class="field"><label for="contact">Contact number or email</label><div class="search-box">{{ icon('user') }}<input class="input" id="contact" name="contact" required autocomplete="off" placeholder="09XX XXX XXXX or you@email.com"></div></div>
+      <div class="field"><label for="ref">Booking reference</label><div class="search-box"><input class="input" id="ref" name="ref" value="{{ ref|replace('LZR-','') }}" required placeholder="00000" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" title="Enter the 5-digit booking number"></div></div>
+      <div class="field"><label for="contact">Contact number or email</label><div class="search-box"><input class="input" id="contact" name="contact" required autocomplete="off" placeholder="09XX XXX XXXX or you@email.com"></div></div>
       <button class="btn btn-primary btn-block btn-lg">View booking {{ icon('arrow','ic-sm') }}</button></form>
   </div>
 </div>

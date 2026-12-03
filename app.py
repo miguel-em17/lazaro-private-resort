@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -157,8 +158,10 @@ PHOTO_CATEGORIES = ['Resort Photos', 'Rooms', 'Cottages', 'Villas', 'Swimming Po
 BANNER_CATEGORY = 'Homepage Banner'
 MAX_NIGHTS = 30
 MAX_GUESTS = 100          # safety ceiling for "no guest limit" requests
-RESET_CODE_MINUTES = 15   # an emailed password-reset code lives this long
+RESET_CODE_MINUTES = 5   # an emailed/SMS password-reset code lives this long
 RESET_CODE_ATTEMPTS = 5   # wrong guesses allowed before a new code is needed
+RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
+RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
@@ -277,7 +280,7 @@ CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NO
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS resort_photos (id INTEGER PRIMARY KEY, filename TEXT NOT NULL, caption TEXT DEFAULT '', category TEXT NOT NULL DEFAULT 'Resort Photos', uploaded_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS accommodation_photos (id INTEGER PRIMARY KEY, accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), filename TEXT NOT NULL, created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS password_reset_codes (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS password_reset_codes (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, salt TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL DEFAULT 'email', expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, last_sent_at TEXT NOT NULL DEFAULT '');
 '''
 
 INDEXES = '''
@@ -326,6 +329,46 @@ def _add_column(conn, table, name, ddl):
         conn.execute(f'ALTER TABLE {table} ADD COLUMN {name} {ddl}')
 
 
+REFERENCE_PREFIX = 'LZR-'
+REFERENCE_RE = re.compile(r'^LZR-(\d{5,})$', re.I)
+
+
+def migrate_booking_references(conn):
+    """Convert every reservation reference to sequential LZR-00000 form and keep
+    denormalized copies (receipts, notices, audit text) in sync."""
+    rows = conn.execute('SELECT id, reference FROM reservations ORDER BY id').fetchall()
+    if not rows:
+        return
+    old_by_id = {r['id']: (r['reference'] or '') for r in rows}
+    for r in rows:
+        conn.execute('UPDATE reservations SET reference=? WHERE id=?', ('__LZR_MIGRATION_' + str(r['id']), r['id']))
+    remap = {}
+    for index, r in enumerate(rows, 1):
+        old = old_by_id[r['id']]
+        new = REFERENCE_PREFIX + str(index).zfill(5)
+        conn.execute('UPDATE reservations SET reference=? WHERE id=?', (new, r['id']))
+        remap[old] = new
+        remap[old.upper()] = new
+        remap[old.lower()] = new
+    for table, column in (('receipts', 'reference'),):
+        try:
+            for old, new in remap.items():
+                if old:
+                    conn.execute('UPDATE ' + table + ' SET ' + column + '=? WHERE ' + column + '=?', (new, old))
+        except sqlite3.OperationalError:
+            pass
+    for table, column in (('notifications', 'message'), ('notifications', 'title'),
+                          ('activity_logs', 'details'), ('activity_logs', 'action'),
+                          ('audit', 'details'), ('audit', 'action')):
+        try:
+            for old, new in remap.items():
+                if old:
+                    conn.execute('UPDATE ' + table + ' SET ' + column + '=REPLACE(' + column + ', ?, ?) WHERE ' + column + ' LIKE ?',
+                                 (old, new, '%' + old + '%'))
+        except sqlite3.OperationalError:
+            pass
+
+
 def init_db():
     """Create the database on first run and upgrade older files in place.
 
@@ -346,7 +389,11 @@ def init_db():
         conn.executescript(SCHEMA)
         # additive migrations for databases created by earlier versions
         _add_column(conn, 'users', 'phone', "TEXT DEFAULT ''")
+        _add_column(conn, 'users', 'backup_email', "TEXT DEFAULT ''")
         _add_column(conn, 'users', 'last_login', "TEXT DEFAULT ''")
+        _add_column(conn, 'password_reset_codes', 'salt', "TEXT DEFAULT ''")
+        _add_column(conn, 'password_reset_codes', 'channel', "TEXT DEFAULT 'email'")
+        _add_column(conn, 'password_reset_codes', 'last_sent_at', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'logo', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'payment_instructions', "TEXT DEFAULT ''")
         _add_column(conn, 'resort', 'bank_name', "TEXT DEFAULT ''")
@@ -369,6 +416,8 @@ def init_db():
         conn.executescript(INDEXES)
         # Additive v4 structures: audit, receipts, refunds, inventory, idempotency.
         enhance.migrate(conn)
+        # Standardize every booking/reservation reference to LZR-00000.
+        migrate_booking_references(conn)
         if not conn.execute('SELECT id FROM users LIMIT 1').fetchone():
             conn.execute(
                 'INSERT INTO users(name,email,password_hash,role,active,can_bookings,can_payments,can_maintenance,can_guests,created_at) VALUES(?,?,?,?,1,1,1,1,1,?)',
@@ -1063,8 +1112,10 @@ def current_user():
     u = None
     if session.get('user_id'):
         u = db().execute('SELECT * FROM users WHERE id=? AND active=1', (session['user_id'],)).fetchone()
-        if u is None:
+        if u is None or not secrets.compare_digest(str(session.get('fp') or ''), password_fingerprint(u)):
             session.pop('user_id', None)
+            session.pop('fp', None)
+            u = None
     g.current_user = u
     return u
 
@@ -1229,12 +1280,73 @@ def mask_phone(p):
     return p[:2] + '\u2022' * max(len(p) - 5, 0) + p[-3:] if len(p) > 5 else '\u2022\u2022\u2022'
 
 
+def tel_href(p):
+    """Normalize a phone value to a dialable tel: URI; empty -> ''."""
+    p = (p or '').strip()
+    if not p:
+        return ''
+    raw = p
+    digits = re.sub(r'[^\d+]', '', p)
+    if digits.startswith('+'):
+        num = digits
+    elif digits.startswith('09') and len(digits) == 11:
+        num = '+63' + digits[1:]
+    elif digits.startswith('63') and len(digits) >= 12:
+        num = '+' + digits
+    elif digits.startswith('9') and len(digits) == 10:
+        num = '+63' + digits
+    else:
+        num = digits
+    return 'tel:' + num if num else 'tel:' + re.sub(r'\s+', '', raw)
+
+
+def mailto_href(e):
+    """Normalize an email to mailto:; empty -> ''."""
+    e = (e or '').strip()
+    return 'mailto:' + e if e else ''
+
+
+def facebook_url(v):
+    """Resolve a Facebook profile URL, handle, or page name to a full URL."""
+    v = (v or '').strip()
+    if not v:
+        return ''
+    low = v.lower()
+    if low in ('not provided', 'not provided.', 'n/a', 'none', 'hidden', 'hidden (no guest-records access)', 'not set', '-', '—', 'not provided'):
+        return ''
+    if v.startswith('mailto:'):
+        return ''
+    if v.startswith('http://') or v.startswith('https://'):
+        return v
+    if v.startswith('//'):
+        return 'https:' + v
+    h = v.lstrip('@').strip()
+    if h.lower().startswith('www.'):
+        return 'https://' + h
+    if low.startswith('facebook.com') or low.startswith('m.facebook.com') or low.startswith('fb.com') or low.startswith('fb.me'):
+        return 'https://' + h
+    if h.startswith('/'):
+        return 'https://www.facebook.com' + h
+    if 'profile.php' in h:
+        return 'https://www.facebook.com/' + h.lstrip('/')
+    return 'https://www.facebook.com/' + h
+
+
 def show_phone(p):
     return p if can('guests') else mask_phone(p)
 
 
 def show_email(e):
     return e if can('guests') else 'Hidden (no guest-records access)'
+
+
+# Contact-link helpers available in every template (Owner + Staff + Guest).
+app.jinja_env.globals['tel_href'] = tel_href
+app.jinja_env.globals['mailto_href'] = mailto_href
+app.jinja_env.globals['facebook_url'] = facebook_url
+app.jinja_env.filters['tel_href'] = tel_href
+app.jinja_env.filters['mailto_href'] = mailto_href
+app.jinja_env.filters['facebook_url'] = facebook_url
 
 
 def static_v(filename):
@@ -1516,6 +1628,46 @@ def _send_resend(cfg, recipients, subject, body):
         return False
 
 
+def send_sms(to_number, body):
+    """Send an OTP SMS through configured Twilio or Semaphore; never reveal secrets."""
+    to_number = norm_e164(to_number)
+    if not to_number:
+        return False
+    provider = os.environ.get('SMS_PROVIDER', '').strip().lower()
+    try:
+        if provider == 'twilio':
+            sid = os.environ.get('TWILIO_ACCOUNT_SID', '').strip()
+            token = os.environ.get('TWILIO_AUTH_TOKEN', '').strip()
+            from_num = os.environ.get('TWILIO_FROM', os.environ.get('SMS_FROM', '')).strip()
+            if not (sid and token and from_num):
+                return False
+            data = urlencode({'To': to_number, 'From': from_num, 'Body': body}).encode('utf-8')
+            req = urllib.request.Request('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages.json', data=data)
+            credentials = __import__('base64').b64encode((sid + ':' + token).encode('utf-8')).decode('ascii')
+            req.add_header('Authorization', 'Basic ' + credentials)
+            req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return 200 <= resp.status < 300
+        if provider == 'semaphore':
+            api_key = os.environ.get('SEMAPHORE_API_KEY', '').strip()
+            if not api_key:
+                return False
+            payload = json.dumps({
+                'api_key': api_key,
+                'number': to_number,
+                'message': body,
+                'sendername': os.environ.get('SEMAPHORE_SENDER', os.environ.get('SMS_FROM', '')).strip() or None,
+            }).encode('utf-8')
+            req = urllib.request.Request('https://api.semaphore.co/api/v4/messages', data=payload)
+            req.add_header('Content-Type', 'application/json')
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return 200 <= resp.status < 300
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError):
+        app.logger.warning('SMS OTP delivery failed')
+        return False
+    return False
+
+
 def send_email(to_addrs, subject, body):
     """Send a plain-text email over SMTP or the Resend HTTPS API. Never raises.
 
@@ -1745,6 +1897,16 @@ def norm_phone(v):
     return d
 
 
+def norm_e164(v):
+    """Normalize supported Philippine mobile numbers to E.164; empty if invalid."""
+    d = norm_phone(v)
+    if d.startswith('0') and len(d) == 11:
+        d = '63' + d[1:]
+    if re.fullmatch(r'639\d{9}', d or ''):
+        return '+' + d
+    return ''
+
+
 def parse_guests(raw, default=None):
     """Parse a guest count without letting huge/invalid values reach pricing or SQLite."""
     try:
@@ -1854,13 +2016,41 @@ def validate_booking(form):
     return e, d, acc
 
 
+# Booking/reservation references are always LZR- + 5 random digits, zero-padded to
+# five places (LZR-00000 .. LZR-99999). No other format is
+# generated anywhere.
+def normalize_reference(ref):
+    """Return the canonical LZR-00000 form for a user-supplied reference.
+
+    Accepts loose casing, optional prefix, or a bare number so old links and
+    hand-typed lookups still resolve. Non-LZR strings are returned unchanged
+    (they will simply not match a stored reference).
+    """
+    s = (ref or '').strip().upper()
+    if s.startswith(REFERENCE_PREFIX):
+        digits = s[len(REFERENCE_PREFIX):].lstrip('-')
+    elif s.startswith('LZR'):
+        digits = s[3:].lstrip('-')
+    else:
+        digits = s
+    if digits.isdigit():
+        return REFERENCE_PREFIX + digits.zfill(5)
+    return s
+
+
+def reference_number(ref):
+    m = REFERENCE_RE.match((ref or '').strip().upper())
+    return int(m.group(1)) if m else 0
+
+
 def new_reference(conn):
-    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    for _ in range(50):
-        ref = ''.join(secrets.choice(alphabet) for _ in range(5))
-        if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
+    """Random unique reference: LZR- + exactly 5 random digits (LZR-00000..LZR-99999)."""
+    used = {((row[0] or '').strip().upper()) for row in conn.execute('SELECT reference FROM reservations').fetchall()}
+    for _ in range(200):
+        ref = REFERENCE_PREFIX + str(secrets.randbelow(100000)).zfill(5)
+        if ref not in used and not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
             return ref
-    raise RuntimeError('Could not generate a unique booking reference')
+    raise RuntimeError('Could not generate a unique LZR-00000 booking reference')
 
 
 # --------------------------------------------------------------------------
@@ -1965,6 +2155,53 @@ def healthz():
     return jsonify(ok=True)
 
 
+TOUR_STOPS = [
+    ('Infinity & Private Pool', 'Slide into still, sun-warmed water framed by palms and quiet garden air.'),
+    ('Billiards & Lounge Area', 'Rack a frame, sink into soft seats, and let the afternoon drift.'),
+    ('Al Fresco Dining Pavilion', 'Long lunches and golden-hour dinners beneath an open sky.'),
+    ('Family Suites', 'Roomy, restful spaces made for slow mornings together.'),
+    ('Garden Courtyard', 'Shaded paths, tropical greens, and room to breathe.'),
+    ('Lantern-Lit Evenings', 'Warm light, calm water, and the whole resort to yourselves.'),
+    ('The Great Room', 'A relaxed gathering space for stories that run late.'),
+    ('Whole-Resort Living', 'Your own private address for a few unhurried days.'),
+]
+
+
+def resort_tour_items(conn, photos, banners):
+    """Curated Resort Tour cards, paired with the photos the Owner has uploaded.
+
+    Captions win over the curated titles so owner-managed photos stay in charge;
+    when there are no resort photos yet, the Whole Resort album fills the tour.
+    """
+    files, seen = [], set()
+
+    def add(filename, caption=''):
+        filename = (filename or '').strip()
+        if filename and filename not in seen:
+            seen.add(filename)
+            files.append((filename, (caption or '').strip()))
+
+    for row in photos or []:
+        add(row['filename'], row['caption'])
+    for row in banners or []:
+        add(row['filename'], row['caption'])
+    if not files:
+        whole = conn.execute(
+            "SELECT image FROM accommodations WHERE kind='Whole Resort' AND image<>'' ORDER BY active DESC, id LIMIT 1").fetchone()
+        if whole:
+            add(whole['image'])
+        for row in conn.execute('SELECT filename FROM accommodation_photos ORDER BY id'):
+            add(row['filename'])
+    if not files:
+        add('resort-hero.jpg')
+
+    items = []
+    for i, (filename, caption) in enumerate(files[:8]):
+        title, desc = TOUR_STOPS[i % len(TOUR_STOPS)]
+        items.append({'image': filename, 'title': caption or title, 'desc': desc})
+    return items
+
+
 @app.route('/')
 def index():
     conn = db()
@@ -1977,6 +2214,7 @@ def index():
                            packages=[a for a in accs if a['kind'] == 'Package'], photos=photos,
                            amenities=split_amenities(accs), all_accs=accs, acc_filter=acc_id,
                            kinds=GUEST_STAY_TYPES, whole_id=whole_id,
+                           tour_items=resort_tour_items(conn, photos, banners),
                            calendar_data=build_calendar(request.args.get('month'), acc_id))
 
 
@@ -2510,6 +2748,7 @@ def book():
 
 
 def booking_view(ref):
+    ref = normalize_reference(ref)
     return db().execute(
         """SELECT r.*,g.name guest_name,g.email,g.phone,g.facebook,a.name accommodation,a.kind,a.price,a.price_unit,a.capacity
         FROM reservations r JOIN guests g ON g.id=r.guest_id JOIN accommodations a ON a.id=r.accommodation_id WHERE r.reference=?""", (ref,)).fetchone()
@@ -2517,7 +2756,8 @@ def booking_view(ref):
 
 @app.route('/booking/<ref>')
 def booking_confirmation(ref):
-    if ref not in session.get('guest_refs', []):
+    ref = normalize_reference(ref)
+    if ref not in session.get('guest_refs', []) and (ref.lower() not in [x.lower() for x in session.get('guest_refs', [])]):
         flash('For your privacy, please enter your booking reference and contact details to view a booking.', 'info')
         return redirect(url_for('track', ref=ref))
     r = booking_view(ref)
@@ -2532,7 +2772,7 @@ def booking_confirmation(ref):
 
 @app.route('/track', methods=['GET', 'POST'])
 def track():
-    ref = (request.values.get('ref') or '').strip().upper()
+    ref = normalize_reference(request.values.get('ref') or '')
     if request.method == 'POST':
         contact = request.form.get('contact', '').strip()
         key = 'track:' + (request.remote_addr or '')
@@ -2570,6 +2810,7 @@ def login():
             session.clear()
             session.permanent = request.form.get('remember_me') == '1'
             session['user_id'] = u['id']
+            session['fp'] = password_fingerprint(u)
             g.pop('current_user', None)
             db().execute('UPDATE users SET last_login=? WHERE id=?', (now(), u['id']))
             log('Login')
@@ -2599,22 +2840,26 @@ def reset_audit(action, user, details=''):
         (user['id'] if user else None, action, 'user', user['id'] if user else 0, details, now()))
 
 
-def reset_code_hash(user_id, code):
-    return hashlib.sha256(f'{user_id}:{code}:{app.secret_key}'.encode('utf-8')).hexdigest()
+def reset_code_hash(user_id, code, salt=''):
+    return hashlib.sha256(f'{user_id}:{code}:{salt}:{app.secret_key}'.encode('utf-8')).hexdigest()
 
 
 def reset_expiry(minutes):
     return (datetime.now(APP_TZ) + timedelta(minutes=minutes)).strftime('%Y-%m-%d %H:%M:%S')
 
 
-def issue_reset_code(conn, user):
-    """Create a fresh six digit code for the account, replacing any older one."""
+def issue_reset_code(conn, user, channel='email'):
+    """Create a fresh six digit hashed OTP; return (stored row id, plaintext once)."""
     code = f'{secrets.randbelow(10 ** 6):06d}'
+    salt = secrets.token_hex(16)
+    sent = now()
     conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (user['id'],))
-    conn.execute(
-        'INSERT INTO password_reset_codes(user_id,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,0,?)',
-        (user['id'], reset_code_hash(user['id'], code), reset_expiry(RESET_CODE_MINUTES), now()))
-    return code
+    cur = conn.execute(
+        'INSERT INTO password_reset_codes(user_id,code_hash,salt,channel,expires_at,attempts,created_at,last_sent_at) '
+        'VALUES(?,?,?,?,?,0,?,?)',
+        (user['id'], reset_code_hash(user['id'], code, salt), salt, channel,
+         reset_expiry(RESET_CODE_MINUTES), sent, sent))
+    return cur.lastrowid, code
 
 
 def reset_delivery_address(user):
@@ -2633,18 +2878,21 @@ def reset_delivery_address(user):
 
 
 def find_reset_user(conn, contact):
-    """Find an active account by email address or by phone number."""
+    """Find active account by primary email, backup email, or E.164 phone."""
     contact = (contact or '').strip()
     if not contact:
         return None
-    u = conn.execute('SELECT * FROM users WHERE email=? AND active=1', (contact,)).fetchone()
+    u = conn.execute('SELECT * FROM users WHERE lower(email)=lower(?) AND active=1', (contact,)).fetchone()
     if u:
         return u
-    digits = re.sub(r'\D', '', contact)
-    if not digits:
+    u = conn.execute("SELECT * FROM users WHERE lower(COALESCE(backup_email,''))=lower(?) AND active=1", (contact,)).fetchone()
+    if u:
+        return u
+    e164 = norm_e164(contact)
+    if not e164:
         return None
     for row in conn.execute("SELECT * FROM users WHERE active=1 AND COALESCE(phone,'')<>''").fetchall():
-        if re.sub(r'\D', '', row['phone'] or '') == digits:
+        if norm_e164(row['phone'] or '') == e164:
             return row
     return None
 
@@ -2661,7 +2909,7 @@ def code_reset_user(conn, contact, code):
         return None, 'expired'
     if (row['attempts'] or 0) >= RESET_CODE_ATTEMPTS:
         return None, 'locked'
-    if not secrets.compare_digest(row['code_hash'], reset_code_hash(u['id'], code)):
+    if not secrets.compare_digest(row['code_hash'], reset_code_hash(u['id'], code, row['salt'] or '')):
         conn.execute('UPDATE password_reset_codes SET attempts=attempts+1 WHERE id=?', (row['id'],))
         return None, 'invalid'
     return u, ''
@@ -2701,14 +2949,29 @@ def reset_password_strength_error(password):
     return ''
 
 
+def mask_contact(value, kind):
+    value = (value or '').strip()
+    if kind == 'phone':
+        e = norm_e164(value) or value
+        digits = re.sub(r'\D', '', e)
+        return (digits[:3] + '•• ••• ••' + digits[-2:]) if len(digits) >= 5 else 'Registered phone'
+    if '@' in value:
+        local, _, domain = value.partition('@')
+        return (local[:1] + '•••@' + domain) if local else '•••@' + domain
+    return 'Registered contact'
+
+
 def render_reset(step, email, status=200, via='email', timer_started=None, phone_confirmed=None):
     if timer_started is None:
         timer_started = bool(session.get('reset_code_sent'))
     if phone_confirmed is None:
         phone_confirmed = bool(session.get('reset_phone_confirmed'))
+    kind = 'phone' if via == 'phone' else 'email'
     return render_template('reset_password.html', step=step, email=email or '',
                            minutes=RESET_CODE_MINUTES, via=via,
-                           timer_started=timer_started, phone_confirmed=phone_confirmed), status
+                           timer_started=timer_started, phone_confirmed=phone_confirmed,
+                           resend_seconds=RESET_RESEND_SECONDS,
+                           masked_contact=mask_contact(email, kind)), status
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
@@ -2716,50 +2979,49 @@ def forgot_password():
     if current_user():
         return redirect(url_for('dashboard'))
     nxt = safe_next('')
+    neutral = 'If an account matches, we sent a 6-digit code. Use the recovery link you requested.'
     if request.method == 'POST':
-        key = 'forgot:' + (request.remote_addr or '')
-        if rate_limited(key, 5, 600):
-            flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
-            return render_template('forgot_password.html', next=nxt,
-                                   minutes=RESET_CODE_MINUTES), 429
-        email = request.form.get('email', '').strip().lower()
+        contact = (request.form.get('contact') or request.form.get('email') or '').strip()
         via = request.form.get('via', 'email').strip().lower() or 'email'
+        if via == 'backup_email': via = 'backup'
+        if via not in ('email', 'phone', 'backup'): via = 'email'
+        ip_key = 'forgot:' + (request.remote_addr or '')
+        if rate_limited(ip_key, 5, 600):
+            flash('Too many reset requests. Please wait a few minutes and try again.', 'danger')
+            return render_template('forgot_password.html', next=nxt, minutes=RESET_CODE_MINUTES), 429
         conn = db()
-        u = find_reset_user(conn, email)
-        if u:
-            code = issue_reset_code(conn, u)
-            account_to, fallback_for = reset_delivery_address(u)
-            # Send the code to the exact email address submitted when it is
-            # deliverable; local-only staff addresses retain the resort inbox
-            # fallback and phone-only accounts retain the account-email path.
-            to = deliverable_email(email) or account_to
-            site = resort_row()
-            site_name = (site['name'] if site else '') or 'Lazaro Private Resort'
-            reset_audit('Password reset requested', u,
-                        'Reset code sent to ' + (to if to else 'no deliverable inbox'))
-            if to:
-                lines = ['Hello %s,' % u['name'], '',
-                         'Your %s password reset code is: %s' % (site_name, code), '',
-                         'Enter it on the reset page within %s minutes.' % RESET_CODE_MINUTES,
-                         'If you did not request this, you can ignore this email.']
-                if fallback_for:
-                    lines += ['', '(This code is for the account %s, which has no external mailbox, '
-                                  'so it was sent to the resort inbox.)' % fallback_for]
-                lines += ['', '- %s' % site_name]
-                if not send_email(to, 'Your password reset code', '\n'.join(lines)):
-                    app.logger.warning('Password reset code email could not be delivered for user %s', u['id'])
-            else:
-                app.logger.warning('Password reset requested for an account with no deliverable email')
-            session['reset_email'] = u['email']
-            session['reset_code_sent'] = True
-            session['reset_via'] = via
+        u = find_reset_user(conn, contact)
+        acct_key = 'reset-cooldown:' + str(u['id'] if u else contact).lower()
+        is_sms = via == 'phone' or bool(u and u['phone'] and norm_e164(contact) and norm_e164(u['phone']) == norm_e164(contact))
+        sms_acct_key = 'sms-otp:acct:' + str(u['id'] if u else contact).lower()
+        sms_ip_key = 'sms-otp:ip:' + (request.remote_addr or '')
+        blocked = rate_limited(acct_key, 1, RESET_RESEND_SECONDS)
+        if is_sms:
+            blocked = blocked or rate_limited(sms_acct_key, RESET_SMS_HOURLY_LIMIT, 3600) or rate_limited(sms_ip_key, RESET_SMS_HOURLY_LIMIT, 3600)
+        if not blocked and u:
+            channel = 'sms' if is_sms else 'email'
+            row_id, code = issue_reset_code(conn, u, channel)
+            if is_sms:
+                rate_hit(sms_acct_key); rate_hit(sms_ip_key)
+            rate_hit(acct_key); rate_hit(ip_key)
+            site = resort_row(); site_name = (site['name'] if site else '') or 'Lazaro Private Resort'
+            message = 'Your %s password reset code is %s. It expires in %s minutes. For security verification only.' % (site_name, code, RESET_CODE_MINUTES) + ' Account: ' + u['email']
+            delivered = False
             if via == 'phone':
-                session['reset_phone'] = email
-                session['reset_phone_confirmed'] = True
-        rate_hit(key)
+                dest = norm_e164(u['phone'] or '')
+                if dest:
+                    delivered = send_sms(dest, message)
+                    session['reset_contact'] = u['phone']; session['reset_channel'] = 'sms'; session['reset_phone'] = dest
+            else:
+                to = deliverable_email(u['backup_email'] if 'backup_email' in u.keys() else '') if via == 'backup' else (deliverable_email(u['email']) or reset_delivery_address(u)[0])
+                if to:
+                    delivered = send_email(to, 'Your password reset code', message + ' If you did not request this, ignore this message.')
+                session['reset_channel'] = 'email'; session['reset_contact'] = contact
+            reset_audit('Password reset requested', u, 'Recovery channel ' + via + ('; delivered' if delivered else '; not delivered'))
+            session['reset_email'] = u['email']; session['reset_code_sent'] = True; session['reset_via'] = via
+        flash(neutral, 'success')
         return redirect(url_for('reset_password', via=via))
-    return render_template('forgot_password.html', next=nxt,
-                           minutes=RESET_CODE_MINUTES)
+    return render_template('forgot_password.html', next=nxt, minutes=RESET_CODE_MINUTES)
 
 
 @app.route('/reset-password', methods=['GET', 'POST'])
@@ -2769,7 +3031,8 @@ def reset_password():
     conn = db()
     verified = reset_session_user()
     via = (request.form.get('via') or request.args.get('via') or 'email').strip().lower()
-    if via not in ('email', 'phone'):
+    if via == 'backup_email': via = 'backup'
+    if via not in ('email', 'phone', 'backup'):
         via = 'email'
     email = (request.form.get('email') or '').strip()
     if not email and via != 'phone':
@@ -2800,11 +3063,10 @@ def reset_password():
                     rate_hit(key)
                     return redirect(url_for('forgot_password'))
                 conn.execute('DELETE FROM password_reset_codes WHERE user_id=?', (verified['id'],))
+                _ATTEMPTS.pop('reset-cooldown:' + str(verified['id']).lower(), None)
                 reset_audit('Password reset via email code', verified)
                 enhance.log_login('Password reset via email code', verified)
-                session.pop('pwd_reset', None)
-                session.pop('reset_email', None)
-                session.pop('reset_code_sent', None)
+                session.clear()
                 rate_hit(key)
                 flash('Password reset successfully. Please log in with your new password.', 'success')
                 return redirect(url_for('login', next=safe_next('')))
@@ -3823,7 +4085,10 @@ def settings():
             elif new != conf:
                 flash('The new password and confirmation do not match.', 'danger')
             else:
-                db().execute('UPDATE users SET password_hash=? WHERE id=?', (generate_password_hash(new), u['id']))
+                new_hash = generate_password_hash(new)
+                db().execute('UPDATE users SET password_hash=? WHERE id=?', (new_hash, u['id']))
+                session['fp'] = password_fingerprint({'password_hash': new_hash})
+                g.pop('current_user', None)
                 log('Changed own password', 'user', u['id'])
                 flash('Password updated.', 'success')
         elif action == 'backup' and u['role'] == 'Owner':

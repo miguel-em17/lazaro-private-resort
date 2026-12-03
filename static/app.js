@@ -491,6 +491,20 @@
     }, 0); });
   }
 
+  // Strict visible 60-second resend cooldown; backend also enforces it.
+  document.querySelectorAll('[data-resend-form]').forEach(function (form) {
+    var btn = form.querySelector('[data-resend-button]');
+    if (!btn) return;
+    var seconds = parseInt(form.getAttribute('data-resend-seconds'), 10) || 60;
+    var label = btn.textContent || 'Resend Code';
+    btn.disabled = true; btn.textContent = 'Resend code in ' + seconds + 's...';
+    var tick = setInterval(function () {
+      seconds -= 1;
+      if (seconds > 0) { btn.textContent = 'Resend code in ' + seconds + 's...'; return; }
+      clearInterval(tick); btn.disabled = false; btn.textContent = 'Resend Code';
+    }, 1000);
+  });
+
   var chooser = document.getElementById('codeChoiceDialog');
   var opener = document.querySelector('[data-code-choice]');
   if (!chooser || !opener || !chooser.showModal) return;
@@ -500,5 +514,41 @@
   });
   chooser.addEventListener('click', function (e) {
     if (e.target === chooser) chooser.close();
+  });
+})();
+
+/* Copy-to-clipboard fallback for contact links (tel:/mailto:/Facebook).
+   Primary click still runs the native action; Right-click or Ctrl/Cmd-click
+   copies the value. Shows a small toast/tooltip. */
+(function () {
+  function flash(msg) {
+    var t = document.getElementById('lzCopyToast');
+    if (!t) { t = document.createElement('div'); t.id = 'lzCopyToast'; t.className = 'lz-copy-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._timer); t._timer = setTimeout(function () { t.classList.remove('on'); }, 1400);
+  }
+  function copy(text) {
+    text = (text || '').trim();
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash('Copied'); }).catch(function () { legacyCopy(text); });
+    } else { legacyCopy(text); }
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); flash('Copied'); } catch (e) { flash(text); }
+    ta.remove();
+  }
+  document.addEventListener('contextmenu', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-copy]');
+    if (!a) return;
+    e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim());
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-copy]');
+    if (!a) return;
+    /* Ctrl/Cmd-click copies instead of opening */
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim()); }
   });
 })();

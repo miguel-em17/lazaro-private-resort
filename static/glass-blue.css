@@ -5432,6 +5432,15 @@ html body.auth-bg .auth-switch {
   margin: -4px 0 12px;
   text-align: center;
 }
+html body.auth-bg .auth-switch + .auth-switch,
+html body.auth-bg form .auth-switch {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html body.auth-bg .reset_password .auth-switch,
+html body.auth-bg form[action*="reset-password"] + * .auth-switch,
+html body.auth-bg .auth-card .btn + .auth-switch { margin-top: 12px !important; }
 html body.auth-bg .auth-switch a {
   color: var(--primary) !important;
   font-weight: 700;
@@ -5763,7 +5772,7 @@ html body.auth-bg .auth-card .auth-foot .remember-me-input {
 }
 
 /* Latest login layout: Remember Me / Forgot row above Login, no cramped CTA. */
-html body.auth-bg .auth-card h1 + p { display:none !important; }
+/* Auth-card paragraphs are allowed; no blanket h1+p hiding. */
 html body.auth-bg .auth-card form#loginForm { margin-top:14px !important; }
 html body.auth-bg .auth-card form#loginForm .auth-foot { margin:14px 0 16px !important; }
 html body.auth-bg .auth-card form#loginForm .btn-lg { margin-top:12px !important; }
@@ -5784,6 +5793,15 @@ html body.guest.home-fixed #hero .hero-welcome-desc.hero-welcome-desc {
   max-width: 720px !important;
   margin: 0 auto 18px !important;
   color: var(--neu-ink) !important;
+}
+html body.auth-bg .forgot-alternative,
+html body.auth-bg .auth-switch.forgot-alternative {
+  margin: 10px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  text-align: left !important;
 }
 html body.auth-bg .forgot-choice {
   margin: 12px 0 10px !important;
@@ -6361,3 +6379,16 @@ html body.admin .booking-cal .cal-grid > .cal-day {
 }
 html body.admin .booking-cal .cal-grid > .cal-dow:nth-child(7),
 html body.admin .booking-cal .cal-day.s-cancelled { align-self: stretch !important; }
+
+/* Interactive guest contact links (Owner + Staff + Guest). */
+a.contact-link { cursor: pointer; text-decoration: none; color: inherit; transition: color .2s ease; }
+a.contact-link:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+html[data-theme="dark"] a.contact-link:hover { color: #e7f0f6; }
+html:not([data-theme="dark"]) a.contact-link:hover { color: #16394f; }
+.contact-missing { text-decoration: none !important; cursor: default; }
+.detail-list b a.contact-link, .contact-list a.contact-link, .contact-row a.contact-link { text-decoration: none; }
+.detail-list b a.contact-link:hover, .contact-list a.contact-link:hover, .contact-row a.contact-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+a[data-copy] { position: relative; }
+a[data-copy][data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none; }
+.lz-copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px); z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }

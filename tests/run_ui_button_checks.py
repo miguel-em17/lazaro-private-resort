@@ -106,7 +106,7 @@ check('Only the three real rooms remain active', set(active_names) == set(SAMPLE
 seed_acc = next((ROOM_IDS[n] for n in SAMPLES if ROOM_IDS[n]), None)
 if seed_acc:
     for i in range(8):
-        ref = 'UI' + chr(65 + i) + '22'
+        ref = 'LZR-' + str(1000 + i).zfill(5)
         if not conn.execute('SELECT 1 FROM reservations WHERE reference=?', (ref,)).fetchone():
             conn.execute(
                 'INSERT INTO reservations(reference,guest_id,accommodation_id,checkin,checkout,'
@@ -117,10 +117,10 @@ if seed_acc:
     conn.commit()
 
 generated_ref = lz.new_reference(conn)
-check('Legacy long booking references are no longer generated',
-      not generated_ref.startswith('LZR-') and len(generated_ref) == 5)
-check('New booking references are five letters or numbers',
-      re.fullmatch(r'[A-Z2-9]{5}', generated_ref) is not None)
+check('Booking references use the LZR-00000 format',
+      re.fullmatch(r'LZR-\d{5,}', generated_ref) is not None)
+check('New booking references contain no legacy short codes',
+      len(generated_ref) >= 8 and generated_ref.startswith('LZR-'))
 conn.close()
 
 
@@ -217,7 +217,7 @@ check('Quick-plan fields are removed from guest home',
                                   'id="wholeSuggest"', 'id="wholeLink"')))
 check('Home hero keeps the availability dialog behind the bottom actions',
       'data-check-availability' in home and 'Check Availability' in home and
-      'data-open-slider="resortSlider"' in home and 'id="resortDialog"' not in home and
+      'data-resort-tour' in home and 'id="resortTour"' in home and 'id="resortDialog"' not in home and
       'Explore Rooms' not in home and 'id="availabilityDialog"' in home)
 check('Neumorphic quick-plan styles are gone',
       'Neumorphic quick plan - the four guest home fields' not in home_css and
@@ -225,10 +225,11 @@ check('Neumorphic quick-plan styles are gone',
       'box-shadow: var(--qp-inset) !important;' not in home_css)
 
 availability_dialog = home.split('id="availabilityDialog"', 1)[-1].split('</dialog>', 1)[0]
-check('Availability dialog has one Close control and no top X',
+check('Availability dialog has one Close control in the header (no bottom button)',
       '&times;' not in availability_dialog and 'Close availability results' not in availability_dialog and
       availability_dialog.count('data-close-dialog') == 1 and
-      'aria-label="Close"' in availability_dialog and '>Close<' not in availability_dialog)
+      'aria-label="Close"' in availability_dialog and '>Close<' not in availability_dialog and
+      'class="dialog-intro dialog-header"' in availability_dialog)
 
 check('Real room options appear with prices on /rooms',
       all(name in rooms and price in rooms for name, price in SAMPLES.items()))
@@ -355,7 +356,7 @@ check('Track your booking opens from a Contact-style modal',
 check('Track hint and old 13-character reference format are gone',
       'Enter your booking reference and the email or number you used when you booked.' not in home and
       'LZR-261015-AB12' not in home and 'LZR-261015-AB12' not in track_page and
-      'placeholder="K7P2Q"' in home and 'placeholder="K7P2Q"' in track_page)
+      'placeholder="00000"' in home and 'placeholder="00000"' in track_page)
 
 check('Guest pages carry no bottom legal or contact footer',
       'g-footer' not in home and 'g-footer' not in track_page and

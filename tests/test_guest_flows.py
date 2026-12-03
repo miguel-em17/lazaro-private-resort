@@ -133,8 +133,8 @@ def test_booking_gate_tracking_and_identity_purge():
 
     r = h.post(g, '/book', form)
     h.check('Verified booking redirects to confirmation', r.status_code == 302 and '/booking/' in r.headers['Location'], r.status_code)
-    m = re.search(r'/booking/([A-Z2-9]{5})', r.headers.get('Location', ''))
-    h.check('Booking reference is five characters', m is not None, r.headers.get('Location'))
+    m = re.search(r'/booking/(LZR-\d{5,})', r.headers.get('Location', ''))
+    h.check('Booking reference is LZR-00000', m is not None, r.headers.get('Location'))
     ref = m.group(1)
     page = g.get(r.headers['Location']).get_data(as_text=True)
     h.check('Confirmation shows the reference and Pending status', ref in page and 'Pending' in page and 'Maria Santos' in page)

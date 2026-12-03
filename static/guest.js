@@ -1,25 +1,17 @@
 /* Guest home: a full-width resort hero.
-   v20: Check Availability opens a compact centered calendar popup; picking a
-   day in that popup shows the rooms that can be requested on that date. */
+   v21: Check Availability opens a clean calendar-only popup; clicking an
+   available date opens a separate centered modal listing the view-only
+   accommodations open on that date. */
 (function () {
   'use strict';
-  var box = document.getElementById('dayResults'),
-      section = document.getElementById('availability'),
-      dialog = document.getElementById('availabilityDialog');
-  if (!box || !section) return;
-  var api = box.getAttribute('data-api'), acc = box.getAttribute('data-acc'), seq = 0;
+  var section = document.getElementById('availability'),
+      dialog = document.getElementById('availabilityDialog'),
+      dayDialog = document.getElementById('dayDialog');
+  if (!section) return;
+  var dayBody = dayDialog ? dayDialog.querySelector('[data-day-body]') : null,
+      dayTitle = dayDialog ? dayDialog.querySelector('[data-day-title]') : null;
+  var api = section.getAttribute('data-api'), acc = section.getAttribute('data-acc'), seq = 0;
   var cells = Array.prototype.slice.call(section.querySelectorAll('button.cal-day[data-date]'));
-
-  /* hero picture slideshow (pictures are managed by the Owner) */
-  (function () {
-    var hero = document.getElementById('hero'); if (!hero) return;
-    var slides = Array.prototype.slice.call(hero.querySelectorAll('.hero-slide')), dots = Array.prototype.slice.call(hero.querySelectorAll('.hero-dot')), i = 0, t;
-    if (slides.length < 2) return;
-    function go(n) { i = (n + slides.length) % slides.length; slides.forEach(function (s, k) { s.classList.toggle('on', k === i); }); dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); }
-    function run() { clearInterval(t); t = setInterval(function () { if (!document.hidden) go(i + 1); }, 6000); }
-    dots.forEach(function (d) { d.addEventListener('click', function () { go(parseInt(d.getAttribute('data-slide'), 10)); run(); }); });
-    run();
-  })();
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pretty(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
@@ -27,6 +19,14 @@
 
   function openDialog() {
     if (dialog && !dialog.open && dialog.showModal) dialog.showModal();
+  }
+
+  function openDayDialog() {
+    if (dayDialog && !dayDialog.open && dayDialog.showModal) dayDialog.showModal();
+  }
+
+  function closeDayDialog() {
+    if (dayDialog && dayDialog.open) dayDialog.close();
   }
 
   /* Month and accommodation changes reload the page; remember to reopen the
@@ -42,49 +42,38 @@
     a.addEventListener('click', rememberOpen);
   });
 
-  function render(d, r, showAll) {
-    openDialog();
-    if (!r.ok) { box.innerHTML = '<p class="muted small">' + esc(r.message) + '</p>'; return; }
-    var all = r.items || [], open = all.filter(isOpen), list = showAll ? all : open;
-    var html = '<div class="day-head"><h4>' + esc(pretty(d)) + '</h4><p class="muted small">' +
-      (open.length ? open.length + ' available to request on this date.' : 'Nothing is open on this date. Try another day.') + '</p></div>';
-    if (list.length) {
-      html += '<div class="day-list' + (showAll ? ' show-all' : ' available-only') + '">';
-      list.forEach(function (i, k) {
-        var ok = isOpen(i);
-        html += '<div class="day-opt' + (ok ? '' : ' off') + '" style="--k:' + k + '"><span class="thumb">' + (i.image ? '<img src="' + esc(i.image) + '" alt="">' : '🏴') + '</span>' +
-          '<span class="info"><b>' + esc(i.name) + '</b><small>' + esc(i.kind) + ' · ' + esc(i.rate) + ' ' + esc(i.unit) + ' · ' + esc(i.capacity_label || ('up to ' + i.capacity + ' guests')) + (i.state === 'pending' ? ' · pending request' : '') + (!ok && i.note ? ' · ' + esc(i.note) : '') + '</small></span>' +
-          '<a class="btn ' + (ok ? 'btn-primary ' : '') + 'btn-sm" href="' + esc(i.detail_url) + '?checkin=' + encodeURIComponent(d) + '">' + (ok ? 'Book this room' : 'View details') + '</a></div>';
-      });
-      html += '</div>';
-    }
-    if (all.length > open.length) {
-      html += '<button type="button" class="btn btn-sm btn-ghost day-toggle" data-day-toggle="' + (showAll ? 'less' : 'all') + '">' +
-        (showAll ? 'Show available only' : 'Show all ' + all.length + ' accommodations') + '</button>';
-    }
-    box.dataset.date = d;
-    box.dataset.all = JSON.stringify(all);
-    box.innerHTML = html;
+  /* One view-only luxury card per available accommodation. */
+  function dayCard(i, k) {
+    var meta = esc(i.kind) + ' · ' + esc(i.capacity_label || ('up to ' + i.capacity + ' guests'));
+    return '<article class="day-card" style="--k:' + k + '">' +
+      '<span class="day-card-thumb">' + (i.image ? '<img src="' + esc(i.image) + '" alt="" loading="lazy">' : '🏴') + '</span>' +
+      '<span class="day-card-info"><b class="day-card-title">' + esc(i.name) + '</b><small class="day-card-meta">' + meta + '</small></span>' +
+      '<a class="day-card-action" href="' + esc(i.detail_url) + '"><span class="day-card-action-label">View Accommodation</span><span class="day-card-action-arrow" aria-hidden="true">&rarr;</span></a>' +
+      '</article>';
   }
 
-  box.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-day-toggle]') : null;
-    if (!b) return;
-    var items = [];
-    try { items = JSON.parse(box.dataset.all || '[]'); } catch (err) { items = []; }
-    render(box.dataset.date, { ok: true, items: items }, b.getAttribute('data-day-toggle') === 'all');
-  });
+  function render(d, r) {
+    openDayDialog();
+    if (dayTitle) dayTitle.innerHTML = 'Available Accommodations <span class="day-paren">(</span>' + esc(pretty(d)) + '<span class="day-paren">)</span>';
+    if (!dayBody) return;
+    if (!r.ok) { dayBody.innerHTML = '<p class="day-empty muted small">' + esc(r.message || 'Could not check availability right now. Please try again.') + '</p>'; return; }
+    var open = (r.items || []).filter(isOpen).filter(function (i) { return i.name !== 'Whole Resort'; });
+    dayBody.innerHTML = open.length
+      ? '<div class="day-cards day-list available-only">' + open.map(function (i, k) { return dayCard(i, k); }).join('') + '</div>'
+      : '<p class="day-empty">Nothing is open on this date. Try another day.</p>';
+  }
 
   function pick(cell) {
     cells.forEach(function (c) { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     cell.classList.add('selected'); cell.setAttribute('aria-pressed', 'true');
     var d = cell.getAttribute('data-date'), me = ++seq;
-    openDialog();
-    box.innerHTML = '<span class="day-loading"><i></i><i></i><i></i> Checking availability…</span>';
+    openDayDialog();
+    if (dayTitle) dayTitle.innerHTML = 'Available Accommodations <span class="day-paren">(</span>' + esc(pretty(d)) + '<span class="day-paren">)</span>';
+    if (dayBody) dayBody.innerHTML = '<span class="day-loading"><i></i><i></i><i></i> Checking availability…</span>';
     fetch(api + '?date=' + encodeURIComponent(d) + (acc ? '&acc=' + encodeURIComponent(acc) : ''), { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json(); })
-      .then(function (r) { if (me === seq) render(d, r, false); })
-      .catch(function () { if (me === seq) { openDialog(); box.innerHTML = '<p class="muted small">Could not check availability right now. Please try again.</p>'; } });
+      .then(function (r) { if (me === seq) render(d, r); })
+      .catch(function () { if (me === seq) { openDayDialog(); if (dayBody) dayBody.innerHTML = '<p class="day-empty muted small">Could not check availability right now. Please try again.</p>'; } });
   }
 
   cells.forEach(function (c) {
@@ -96,7 +85,7 @@
 
   function startCheck() {
     openDialog();
-    box.innerHTML = '<p class="muted small">Select a date above to see the available rooms, cottages and villas.</p>';
+    closeDayDialog(); /* calendar only; results open in their own popup */
   }
 
   document.querySelectorAll('[data-check-availability], .g-links a[href$="#availability"]').forEach(function (a) {
@@ -120,6 +109,18 @@
       openDialog();
     }
   } catch (e) { /* storage disabled */ }
+})();
+
+/* hero picture slideshow (pictures are managed by the Owner) */
+(function () {
+  'use strict';
+  var hero = document.getElementById('hero'); if (!hero) return;
+  var slides = Array.prototype.slice.call(hero.querySelectorAll('.hero-slide')), dots = Array.prototype.slice.call(hero.querySelectorAll('.hero-dot')), i = 0, t;
+  if (slides.length < 2) return;
+  function go(n) { i = (n + slides.length) % slides.length; slides.forEach(function (s, k) { s.classList.toggle('on', k === i); }); dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); }
+  function run() { clearInterval(t); t = setInterval(function () { if (!document.hidden) go(i + 1); }, 6000); }
+  dots.forEach(function (d) { d.addEventListener('click', function () { go(parseInt(d.getAttribute('data-slide'), 10)); run(); }); });
+  run();
 })();
 
 /* Guest home quick plan: typed dates, stay-type filter and a guest stepper.

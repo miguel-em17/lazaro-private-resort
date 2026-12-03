@@ -5,7 +5,7 @@
 <style>html{scroll-behavior:auto!important}</style>
 <script>(function(){try{var t=localStorage.getItem('lazaro-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');if(!sessionStorage.getItem('lz-intro')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('has-intro');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="{{ static_v('style.css') }}">
 <link rel="stylesheet" href="{{ static_v('theme.css') }}">
 <link rel="stylesheet" href="{{ static_v('lazaro.css') }}">
@@ -21,18 +21,22 @@
 <link rel="icon" type="image/png" href="{{ static_v('favicon.png') }}"></head>
 <body class="guest">
 <div class="jg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<button class="icon-btn g-theme" type="button" data-theme-toggle aria-label="Toggle dark mode" data-tip="Light / dark mode" style="position:fixed;top:16px;right:16px;z-index:1000"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
 {% include '_intro.html' %}
 {% set ep = request.endpoint %}
-<a class="brand guest-brand" href="{{ url_for('index') }}" aria-label="{{ site.name }} home" style="padding:0"><img class="g-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></a>
-<nav class="g-nav" aria-label="Guest navigation">
-  <div class="g-links">
-    <a href="{{ url_for('index') }}" class="{{ 'active' if ep=='index' }}">Home</a>
-    <a href="{{ url_for('leave_booking') if ep=='book' else url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Stays</a>
-    <a href="{{ url_for('track') }}" data-open-dialog="trackDialog" class="{{ 'active' if ep=='track' }}" role="button">Track your booking</a>
-    <a href="#contact" data-open-dialog="contactDialog" role="button">Contact</a>
+<header class="g-header">
+  <a class="brand guest-brand" href="{{ url_for('index') }}" aria-label="{{ site.name }} home"><img class="g-logo" src="{{ static_v('lazaro-logo.png') }}" alt="{{ site.name }}"></a>
+  <nav class="g-nav" aria-label="Guest navigation">
+    <div class="g-links">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if ep=='index' }}">Home</a>
+      <a href="{{ url_for('leave_booking') if ep=='book' else url_for('guest_accommodations') }}" class="{{ 'active' if ep in ('guest_accommodations','guest_accommodation_detail') }}">Stays</a>
+      <a href="{{ url_for('track') }}" data-open-dialog="trackDialog" class="{{ 'active' if ep=='track' }}" role="button">Track your booking</a>
+      <a href="#contact" data-open-dialog="contactDialog" role="button">Contact</a>
+    </div>
+  </nav>
+  <div class="g-header-actions">
+    <button class="icon-btn g-theme" type="button" data-theme-toggle aria-label="Toggle dark mode" data-tip="Light / dark mode"><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span></button>
   </div>
-</nav>
+</header>
 {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="container" style="margin-top:16px"><div class="flash-stack" role="status">{% for c, m in messages %}<div class="alert alert-{{ c }}"><span class="alert-body">{{ m }}</span></div>{% endfor %}</div></div>{% endif %}{% endwith %}
 {% block body %}{% endblock %}
 
@@ -40,19 +44,19 @@
   <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
   <h3 id="tkTitle">Track your booking <small class="track-no-account">(No account needed)</small></h3>
   <form method="post" action="{{ url_for('track') }}" class="mt-2">{{ csrf_input() }}
-    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box">{{ icon('file') }}<input class="input" id="tkRef" name="ref" required placeholder="K7P2Q" autocomplete="off" style="text-transform:uppercase"></div></div>
-    <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box">{{ icon('user') }}<input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
+    <div class="field"><label for="tkRef">Booking reference</label><div class="search-box"><input class="input" id="tkRef" name="ref" required placeholder="00000" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" title="Enter the 5-digit booking number"></div></div>
+    <div class="field"><label for="tkContact">Email or contact number</label><div class="search-box"><input class="input" id="tkContact" name="contact" required autocomplete="off" placeholder="you@email.com or 09XX XXX XXXX"></div></div>
     <div class="row end wrap mt-2"><button class="btn btn-primary" type="submit">View booking {{ icon('arrow','ic-sm') }}</button></div>
   </form>
 </dialog>
 
 <dialog class="modal contact-modal" id="contactDialog" aria-labelledby="ctTitle">
   <button class="icon-btn modal-x" type="button" data-close-dialog aria-label="Close">{{ icon('x') }}</button>
-  <h3 id="ctTitle">Contact {{ site.name }}</h3>
+  <h3 id="ctTitle">{{ site.name }}</h3>
   <div class="contact-list">
-    {% if contact.phone %}<a class="contact-row" href="tel:{{ contact.phone|replace(' ','') }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact number</small><b>{{ contact.phone }}</b></span></a>{% endif %}
-    {% if contact.facebook %}<a class="contact-row" href="{{ contact.facebook }}" target="_blank" rel="noopener"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook page</small><b>{{ contact.facebook|replace('https://','')|replace('http://','')|replace('www.','') }}</b></span></a>{% endif %}
-    {% if contact.email %}<a class="contact-row" href="mailto:{{ contact.email }}"><span class="ic-badge">{{ icon('mail') }}</span><span><small>Email</small><b>{{ contact.email }}</b></span></a>{% endif %}
+    {% if contact.phone %}<a class="contact-row contact-link contact-tel" href="{{ contact.phone|tel_href }}" data-copy="{{ contact.phone }}" data-tip="Click to call · right-click to copy" title="Call {{ contact.phone }}"><span class="ic-badge">{{ icon('phone') }}</span><span><small>Contact Number</small><b>{{ contact.phone }}</b></span></a>{% endif %}
+    {% if contact.facebook %}<a class="contact-row contact-link contact-facebook" href="{{ contact.facebook|facebook_url }}" target="_blank" rel="noopener noreferrer" data-copy="{{ contact.facebook|facebook_url }}" data-tip="Open Facebook · right-click to copy" title="{{ contact.facebook }}"><span class="ic-badge">{{ icon('arrow') }}</span><span><small>Facebook</small><b>{{ contact.facebook|replace('https://','')|replace('http://','')|replace('www.','') }}</b></span></a>{% endif %}
+    {% if contact.email %}<a class="contact-row contact-link contact-email" href="{{ contact.email|mailto_href }}" data-copy="{{ contact.email }}" data-tip="Open email · right-click to copy" title="Email {{ contact.email }}"><span class="ic-badge">{{ icon('mail') }}</span><span><small>Email</small><b>{{ contact.email }}</b></span></a>{% endif %}
     {% if contact.address %}<div class="contact-row"><span class="ic-badge">{{ icon('pin') }}</span><span><small>Location</small><b>{{ contact.address }}</b></span></div>{% endif %}
     {% if site.hours %}<div class="contact-row"><span class="ic-badge">{{ icon('clock') }}</span><span><small>Hours</small><b>{{ site.hours }}</b></span></div>{% endif %}
     {% if not (contact.phone or contact.facebook or contact.email or contact.address) %}<p class="muted">Contact details will be posted here soon.</p>{% endif %}
