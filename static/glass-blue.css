@@ -6392,3 +6392,61 @@ a[data-copy] { position: relative; }
 a[data-copy][data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none; }
 .lz-copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px); z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* The calendar card is a single full-width column again: the weekday header
+   row and the day columns must share the legend's width, so MON..SUN line up
+   over the dates and the grid ends where Booked..Cancelled ends. The day
+   summary already sits in its own lane beside the card, so the old two-column
+   grid on .booking-cal only squeezed the calendar. */
+@media (min-width: 981px) {
+  html body.admin .booking-cal { display: block !important; }
+  html body.admin .booking-cal > .card-head,
+  html body.admin .booking-cal > .legend,
+  html body.admin .booking-cal > .cal-grid { grid-column: auto !important; grid-row: auto !important; }
+}
+html body.admin .booking-cal > .legend {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px 24px !important;
+}
+html body.admin .booking-cal .cal-grid > .cal-dow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Taller, more vertical day cells: the rows keep a real minimum height instead
+   of collapsing to fit the card, so each date reads as a roomy box. */
+html body.admin #main .dash-layout .booking-cal .cal-grid {
+  grid-auto-rows: minmax(56px, 1fr) !important;
+  overflow: visible !important;
+}
+html body.admin #main .dash-layout .booking-cal .cal-day {
+  min-height: 56px !important;
+  height: auto !important;
+  padding: 8px 6px 14px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+html body.admin #main .dash-layout .booking-cal .cal-day .d {
+  padding: 0 !important;
+  line-height: 1.2 !important;
+}
+@media (max-width: 700px) {
+  html body.admin #main .dash-layout .booking-cal .cal-grid { grid-auto-rows: minmax(46px, 1fr) !important; }
+  html body.admin #main .dash-layout .booking-cal .cal-day { min-height: 46px !important; padding: 6px 4px 12px !important; }
+}
+
+/* After a month's third next-month day the trailing cells are left blank: they
+   keep their grid slot so every month stays the same height, but draw nothing. */
+html .cal-day.empty {
+  visibility: hidden !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  animation: none !important;
+}
+html .cal-day.empty::after { display: none !important; }

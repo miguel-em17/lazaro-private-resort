@@ -22,7 +22,8 @@
     {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow"><span class="dow-label">{{ d|upper }}</span></div>{% endfor %}
     {% for week in cal.weeks %}{% for day in week %}
       {% set blocked = day.past or day.state=='booked' %}
-      {% if blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' %}<small>Booked</small>{% endif %}</div>
+      {% if day.empty %}<div class="cal-day empty" aria-hidden="true"></div>
+      {% elif blocked %}<div class="cal-day blocked s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}" aria-label="{{ day.date|pdate }}: {{ 'past date' if day.past else 'booked' }}"><span class="d">{{ day.day }}</span>{% if day.state=='booked' %}<small>Booked</small>{% endif %}</div>
       {% else %}<button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.today %} today{% endif %}" data-date="{{ day.date }}" aria-pressed="false" aria-label="{{ day.date|pdate }}: {{ {'free':'available','partial':'some accommodations booked','pending':'pending request'}[day.state] }}. Show available rooms"><span class="d">{{ day.day }}</span><small>{{ {'free':'Available','partial':'Partial','pending':'Pending'}[day.state] }}</small></button>{% endif %}
     {% endfor %}{% endfor %}
   </div>

@@ -367,6 +367,11 @@ def migrate_booking_references(conn):
                                  (old, new, '%' + old + '%'))
         except sqlite3.OperationalError:
             pass
+        except sqlite3.IntegrityError:
+            # Audit rows are append-only (a trigger rejects every UPDATE), so the
+            # old reference stays in their recorded text. Never let that stop the
+            # migration: the reservations themselves are already renumbered.
+            pass
 
 
 def init_db():
@@ -2070,7 +2075,16 @@ def month_bounds(value):
 def build_calendar(month_value=None, acc_id=None, staff=False):
     first, last = month_bounds(month_value)
     grid_start = first - timedelta(days=first.weekday())
-    grid_end = last + timedelta(days=6 - last.weekday())
+    # Always six week rows, even for months that only span four or five, so the
+    # calendar keeps the same size and the same day-cell height every month.
+    grid_end = grid_start + timedelta(days=41)
+    if grid_end < last:
+        grid_end = last + timedelta(days=6 - last.weekday())
+    # On the staff calendar, show at most three days of the next month after the
+    # month ends; the rest of the trailing row stays blank so every month keeps
+    # the same height. Guests keep the full trailing week so those days stay
+    # bookable from the current month's view.
+    trailing_limit = last + timedelta(days=3) if staff else grid_end
     # Owner/staff need every booking on the calendar, including rejected and
     # cancelled requests. Guests keep the availability-safe live statuses only.
     statuses = tuple(STATUSES) if staff else LIVE
@@ -2102,6 +2116,12 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
         week = []
         for _ in range(7):
             key = cursor.isoformat()
+            if cursor > trailing_limit:
+                week.append({'date': key, 'day': cursor.day, 'in_month': False, 'past': cursor < today_d,
+                             'today': cursor == today_d, 'state': 'free', 'items': [], 'count': 0,
+                             'empty': True})
+                cursor += timedelta(days=1)
+                continue
             items = per_day.get(key, [])
             booked = {i['accommodation_id'] for i in items if i['status'] in BLOCKING + ('Checked-out',)} if staff else \
                 {i['accommodation_id'] for i in items if i['status'] in BLOCKING}
@@ -2119,7 +2139,8 @@ def build_calendar(month_value=None, acc_id=None, staff=False):
             else:
                 state = 'free'
             week.append({'date': key, 'day': cursor.day, 'in_month': cursor.month == first.month, 'past': cursor < today_d,
-                         'today': cursor == today_d, 'state': state, 'items': items if staff else [], 'count': len(items)})
+                         'today': cursor == today_d, 'state': state, 'items': items if staff else [], 'count': len(items),
+                         'empty': False})
             cursor += timedelta(days=1)
         weeks.append(week)
     return {'month_label': first.strftime('%B %Y'), 'month_value': first.strftime('%Y-%m'),

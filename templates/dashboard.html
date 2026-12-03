@@ -31,11 +31,12 @@
       <div class="cal-grid" role="grid" aria-label="Reservation calendar for {{ cal.month_label }}">
         {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-dow" role="columnheader">{{ d|upper }}</div>{% endfor %}
         {% for week in cal.weeks %}{% for day in week %}
+        {% if day.empty %}<div class="cal-day empty" aria-hidden="true"></div>{% else %}
         <button type="button" class="cal-day s-{{ day.state }}{% if not day.in_month %} out{% endif %}{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}{% if day['items'] %} has{% endif %}" data-date="{{ day.date }}" aria-pressed="false"
           aria-label="{{ day.date|pdate }}: {{ day.count }} reservation{{ '' if day.count==1 else 's' }}">
           <span class="d">{{ day.day }}</span>
         </button>
-        {% endfor %}{% endfor %}
+        {% endif %}{% endfor %}{% endfor %}
       </div>
       <dialog class="modal day-modal" id="dayModal" aria-labelledby="dayModalTitle" data-url="{{ url_for('reservation_detail', rid=0)[:-1] }}">
         <p class="eyebrow">Date details</p>
