@@ -125,7 +125,11 @@
       var min = input.min || '', max = input.max || '', first = new Date(view.getFullYear(), view.getMonth(), 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
       var h = '<div class="dp-head"><button type="button" class="dp-nav" data-n="-1" aria-label="Previous month">&#8249;</button><b>' + MONTHS[view.getMonth()] + ' ' + view.getFullYear() + '</b><button type="button" class="dp-nav" data-n="1" aria-label="Next month">&#8250;</button></div>';
       h += '<div class="dp-dow">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><div class="dp-grid">';
-      for (var i = 0; i < 42; i++) {
+      // Only render the weeks the month actually spans; without this the
+      // calendar always adds a full extra row of next-month dates.
+      var offset = (first.getDay() + 6) % 7;
+      var cells = Math.ceil((offset + new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()) / 7) * 7;
+      for (var i = 0; i < cells; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i); var v = iso(d), off = (min && v < min) || (max && v > max);
         h += '<button type="button" class="dp-day' + (d.getMonth() !== view.getMonth() ? ' out' : '') + (v === todayIso ? ' today' : '') + (v === input.value ? ' sel' : '') + '" data-v="' + v + '"' + (off ? ' disabled' : '') + '>' + d.getDate() + '</button>';
       }
