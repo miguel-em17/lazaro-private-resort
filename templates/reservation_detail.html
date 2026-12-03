@@ -1,8 +1,8 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon, badge, res_actions %}
-{% block title %}{{ r.reference }}{% endblock %}{% block crumb %}<span>Reservations</span><span>/</span><b>{{ r.reference }}</b>{% endblock %}
+{% block title %}Reservations{% endblock %}{% block crumb %}<span>Reservations</span>{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><p class="eyebrow">Booking details</p><h1><span class="ref-code">{{ r.reference }}</span></h1></div>
+  <div><p class="eyebrow">Booking details</p><h1>Booking details</h1></div>
   <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a></div>
 </div>
 {% if conflicts %}<div class="alert alert-warning"><span class="alert-body"><b>Date conflict:</b> this request overlaps {% for c in conflicts %}<a href="{{ url_for('reservation_detail', rid=c.id) }}">{{ c.reference }}</a> ({{ status_label(c.status) }}){{ ', ' if not loop.last }}{% endfor %} for the same accommodation. A confirmed booking blocks confirmation of this one.</span></div>{% endif %}
