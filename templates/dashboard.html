@@ -7,8 +7,9 @@
 </div>
 <div class="dash-layout single">
   <div style="min-width:0">
-    <section class="card booking-cal" aria-label="Reservation calendar">
-      <div class="card-head">
+    <div class="calendar-bookings-layout">
+      <section class="card booking-cal" aria-label="Reservation calendar">
+        <div class="card-head">
         <div class="row wrap">
           <form method="get" class="row" action="{{ url_for('dashboard') }}">
             <input type="hidden" name="month" value="{{ cal.month_value }}">
@@ -42,7 +43,11 @@
         <div id="dayModalBody" aria-live="polite"></div>
         <div class="row end mt-2"><button class="icon-btn" type="button" data-close-day-modal aria-label="Close">{{ icon('x') }}</button></div>
       </dialog>
-    </section>
+      </section>
+      <aside class="day-summary" id="daySummary" aria-live="polite" aria-label="Selected date summary">
+        <div class="day-summary-head"><b>Summary</b><small>Select a date</small></div>
+      </aside>
+    </div>
   </div>
 </div>
 <script type="application/json" id="calData">{{ day_data|tojson }}</script>
