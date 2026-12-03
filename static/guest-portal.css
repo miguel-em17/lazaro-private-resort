@@ -22,8 +22,8 @@ html body.guest .guest-brand {
 }
 html body.guest .guest-brand .g-logo {
   display: block !important;
-  height: 32px !important;
-  max-height: 32px !important;
+  height: 72px !important;
+  max-height: 72px !important;
   width: auto !important;
   object-fit: contain !important;
   filter: none !important;
@@ -442,7 +442,14 @@ html:not([data-theme="dark"]).guest-page-shell body.guest .g-nav {
   padding: 8px !important;
   z-index: 99 !important;
 }
-html body.guest .guest-brand { top: 14px !important; left: 16px !important; }
+html body.guest .guest-brand { top: 24px !important; left: 16px !important; }
+@media (max-width: 900px) {
+  html body.guest .guest-brand .g-logo { height: 46px !important; max-height: 46px !important; }
+}
+@media (max-width: 560px) {
+  html body.guest .guest-brand { top: 20px !important; }
+  html body.guest .guest-brand .g-logo { height: 44px !important; max-height: 44px !important; }
+}
 html body.guest .g-theme { top: 14px !important; right: 16px !important; }
 html body.guest .guest-brand, html body.guest .g-theme { position: fixed !important; z-index: 1000 !important; }
 
@@ -603,3 +610,37 @@ html body.guest .g-nav.g-nav,
 html[data-theme="dark"] body.guest .g-nav.g-nav { border:0 !important; box-shadow:none !important; background:none !important; background-color:transparent !important; }
 html body.guest .g-nav .g-links.g-links a:not(.btn),
 html[data-theme="dark"] body.guest .g-nav .g-links.g-links a:not(.btn) { border:0 !important; box-shadow:none !important; background:rgba(255,255,255,.13) !important; -webkit-backdrop-filter:blur(12px) saturate(140%) !important; backdrop-filter:blur(12px) saturate(140%) !important; }
+
+/* ---- Glass boxes inside the Track your booking / Contact dialogs ---- */
+html body.guest dialog.modal.track-modal,
+html body.guest dialog.modal.contact-modal {
+  border: 1px solid rgba(255, 255, 255, .34) !important;
+  background-color: rgba(8, 20, 38, .26) !important;
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04) 45%, rgba(6, 18, 36, .18)) !important;
+  background-repeat: no-repeat !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.7) !important;
+  backdrop-filter: blur(30px) saturate(1.7) !important;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .08) !important;
+}
+html body.guest dialog.modal.track-modal .search-box,
+html body.guest dialog.modal.contact-modal .contact-row {
+  background: rgba(255, 255, 255, .10) !important;
+  border: 1px solid rgba(255, 255, 255, .40) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.45) !important;
+  backdrop-filter: blur(14px) saturate(1.45) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 24px rgba(0, 0, 0, .20) !important;
+}
+html body.guest dialog.modal.track-modal .search-box .input,
+html body.guest dialog.modal.track-modal .search-box input {
+  background: transparent !important;
+  border: 0 !important;
+}
+html body.guest dialog.modal.track-modal .icon-btn[data-close-dialog],
+html body.guest dialog.modal.contact-modal .icon-btn[data-close-dialog] {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  margin: 0 !important;
+}
+html body.guest dialog.modal.track-modal .row.end,
+html body.guest dialog.modal.contact-modal .row.end { min-height: 0 !important; }
