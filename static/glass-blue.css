@@ -6450,3 +6450,18 @@ html .cal-day.empty {
   animation: none !important;
 }
 html .cal-day.empty::after { display: none !important; }
+
+/* < hide sidebar: keep logo in place; shift calendar/reservations/etc a bit right so no overlap, stay aligned */
+html body.admin .sidebar .brand.brand-fixed { visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .brand.brand-fixed .brand-logo-fixed { visibility: visible !important; opacity: 1 !important; }
+html:not(.sb-open) body.admin .sidebar { visibility: visible !important; transform: none !important; transition: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; overflow: visible !important; }
+html:not(.sb-open) body.admin .sidebar .side-nav, html:not(.sb-open) body.admin .sidebar .side-label, html:not(.sb-open) body.admin .sidebar .side-palm, html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: none !important; }
+html:not(.sb-open) body.admin .main-area { margin-left: calc(var(--sidebar-w) + 28px) !important; }
+html:not(.sb-open) body.admin .topbar { margin-left: 32px; }
+
+/* hide sidebar: logo a bit smaller than inside the sidebar box */
+html body.admin .sidebar .brand-logo-fixed { transform-origin: left top; transition: transform .2s ease; }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(0.9); }
+
+/* lower the title (e.g. Calendar & Bookings) a bit; NOT the logo */
+html body.admin .crumb { margin-top: 8px; }
