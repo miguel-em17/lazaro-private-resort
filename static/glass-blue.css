@@ -6473,3 +6473,9 @@ html body.admin.ep-dashboard .booking-cal .cal-grid .cal-day {
 html body.admin #main .dash-layout .booking-cal .cal-grid {
   grid-auto-rows: minmax(78px, 1fr) !important;
 }
+
+/* Calendar: larger month label. */
+html body.admin.ep-dashboard .booking-cal .cal-nav b {
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+}
