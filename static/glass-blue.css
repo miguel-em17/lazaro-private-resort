@@ -6281,15 +6281,99 @@ html body.admin .sidebar .brand-logo-fixed {
   display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
   filter: none !important; object-fit: contain !important; max-width: 100% !important;
 }
-html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic,
-html body.admin .sidebar .side-label, html body.admin .sidebar .side-palm, html body.admin .sidebar-bottom {
-  opacity: 1 !important; visibility: visible !important; display: revert !important;
+html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic {
+  opacity: 1 !important; visibility: visible !important; display: block !important;
 }
 html body.admin .sb-rail, html body.admin .sb-toggle.sb-rail { display: none !important; }
 
-/* Override: no hidden dashboards in any sidebar state. */
-html:not(.sb-open) body.admin .sidebar .side-nav,
+/* Closed/open toggle... */
+/* ==========================================================================
+   Admin sidebar toggle: closed = icon-only; open = icon + title.
+   Owner + Staff. No arrow button; logo toggles. Dark/Light adaptive.
+   ========================================================================== */
+html body.admin .sidebar { transition: width .28s ease, transform .38s cubic-bezier(.2,.8,.2,1), margin .28s ease; }
+
+/* Always show icons + sidebar nav; never hide icons. */
+html body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .nav-item { display: flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic { display: block !important; flex: 0 0 auto !important; visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .nav-item span { transition: opacity .2s ease; }
+
+/* Closed (hidden): narrow icon-only rail; titles + labels hidden; icons shown. */
+html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8px !important; }
+html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
+html:not(.sb-open) body.admin .sidebar .nav-item span,
 html:not(.sb-open) body.admin .sidebar .side-label,
 html:not(.sb-open) body.admin .sidebar .side-palm,
-html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }
+html:not(.sb-open) body.admin .sidebar .logout-btn span { display: none !important; }
+html:not(.sb-open) body.admin .sidebar .logout-btn { justify-content: center !important; padding: 10px !important; }
+html:not(.sb-open) body.admin .main-area { margin-left: 72px !important; }
+/* icons stay visible */
+html:not(.sb-open) body.admin .sidebar .nav-item svg,
+html:not(.sb-open) body.admin .sidebar .nav-item .ic { display: block !important; visibility: visible !important; opacity: 1 !important; }
+html:not(.sb-open) body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+
+/* Open: icon + title; Workspace/Management labels + Log out restored. */
+html.sb-open body.admin .sidebar { width: var(--sidebar-w) !important; padding: 20px 14px 14px !important; }
+html.sb-open body.admin .sidebar .nav-item { justify-content: flex-start !important; }
+html.sb-open body.admin .sidebar .nav-item span,
+html.sb-open body.admin .sidebar .side-label,
+html.sb-open body.admin .sidebar .logout-btn span { display: block !important; visibility: visible !important; opacity: 1 !important; }
+html.sb-open body.admin .sidebar .side-label { display: block !important; }
+html.sb-open body.admin .sidebar .logout-btn span { display: inline !important; }
+html.sb-open body.admin .sidebar .sidebar-bottom { display: block !important; visibility: visible !important; opacity: 1 !important; }
+html.sb-open body.admin .main-area { margin-left: calc(var(--sidebar-w) + 28px) !important; }
+
+/* Brand logo always visible in both states (keeps title-only controls unaffected). */
+html body.admin .sidebar .brand-fixed, html body.admin .sidebar .brand-logo-fixed { visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .brand-logo-fixed { display: block !important; }
+
+/* ==========================================================================
+   Update password button: border only, no box-shadow.
+   Password stays hidden while typing; the eye toggles reveal/hide.
+   ========================================================================== */
+html body button.update-password.update-password,
+html body button.btn-primary.update-password {
+  box-shadow: none !important;
+  border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
+  border-style: solid !important;
+  border-width: 1px !important;
+}
+html body button.update-password::before,
+html body button.update-password::after {
+  box-shadow: none !important;
+}
+/* Sidebar nav must stay a vertical column; never a horizontal row. */
+html body.admin .sidebar .side-nav.side-nav { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+html body.admin .sidebar .side-nav .nav-item { width: 100% !important; }
+
+/* ==========================================================================
+   Owner + Staff dashboards: remove ALL shadows. No box-shadow (incl. inset),
+   no text-shadow, no drop-shadow, no neumorphic, every element + pseudo.
+   Borders, layout and backdrop blur (glassmorphism) are kept.
+   ========================================================================== */
+html body.admin,
+html body.admin::before,
+html body.admin::after,
+html body.admin *,
+html body.admin *::before,
+html body.admin *::after,
+html body.admin *::backdrop {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Highest-specificity no-shadow reset: nothing keeps box/text shadow. */
+html body.admin:not(#__nope__) *:not(#__nope__):not(#__nope__),
+html body.admin:not(#__nope__) body.admin:not(#__nope__):not(#__nope__),
+html body.admin:not(#__nope__) *::before,
+html body.admin:not(#__nope__) *::after,
+html body.admin:not(#__nope__) *::backdrop,
+html body.admin:not(#__nope__)::before,
+html body.admin:not(#__nope__)::after,
+html body.admin:not(#__nope__)::backdrop {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  text-shadow: none !important;
+}

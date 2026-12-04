@@ -910,3 +910,34 @@ html dialog.modal.analytics-detail .an-bar-out small { font-size: .68rem; font-w
   html body.admin .page-content .analytics-page * { visibility: visible !important; }
   html body.admin .page-content .analytics-page { position: static !important; }
 }
+
+/* ==========================================================================
+   Owner + Staff dashboards: remove ALL shadows. No box-shadow (incl. inset),
+   no text-shadow, no drop-shadow, no neumorphic, every element + pseudo.
+   Borders, layout and backdrop blur (glassmorphism) are kept.
+   ========================================================================== */
+html body.admin,
+html body.admin::before,
+html body.admin::after,
+html body.admin *,
+html body.admin *::before,
+html body.admin *::after,
+html body.admin *::backdrop {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Highest-specificity no-shadow reset: nothing keeps box/text shadow. */
+html body.admin:not(#__nope__) *:not(#__nope__):not(#__nope__),
+html body.admin:not(#__nope__) body.admin:not(#__nope__):not(#__nope__),
+html body.admin:not(#__nope__) *::before,
+html body.admin:not(#__nope__) *::after,
+html body.admin:not(#__nope__) *::backdrop,
+html body.admin:not(#__nope__)::before,
+html body.admin:not(#__nope__)::after,
+html body.admin:not(#__nope__)::backdrop {
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  text-shadow: none !important;
+}
