@@ -8,7 +8,7 @@
       {{ pw_input('curpw','current_password','Current password') }}
       {{ pw_input('newpw','new_password','New password (8+ characters)','', 'new-password') }}
       {{ pw_input('confpw','confirm_password','Confirm new password','', 'new-password') }}
-      <button class="btn btn-primary">Update password</button></form></section>
+      <button class="btn btn-primary update-password" type="submit">Update password</button></form></section>
   <div>
     <section class="card"><h3>Appearance</h3><p class="muted">Light or dark mode is remembered on this device.</p>
       <button type="button" class="btn" data-theme-toggle><span class="i-moon">{{ icon('moon') }}</span><span class="i-sun">{{ icon('sun') }}</span> Toggle dark / light mode</button></section>

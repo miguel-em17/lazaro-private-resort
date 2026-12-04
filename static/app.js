@@ -61,7 +61,7 @@
   function closeSidebar() { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); }
   if (burger && sidebar) {
     syncSidebar();
-    burger.addEventListener('click', function (e) { e.stopPropagation(); setSidebar(!root.classList.contains('sb-open')); });
+    burger.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setSidebar(!root.classList.contains('sb-open')); });
     window.addEventListener('resize', function () { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); });
   }
   if (scrim) scrim.addEventListener('click', function () { setSidebar(false, false); });
@@ -71,6 +71,12 @@
   document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
     var input = document.getElementById(btn.getAttribute('data-toggle-password'));
     if (!input) return;
+    /* Password stays hidden while typing; only reveal when eye is pressed. */
+    input.type = 'password';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Show password');
+    var iShow = btn.querySelector('.i-show'); if (iShow) iShow.classList.remove('hidden');
+    var iHide = btn.querySelector('.i-hide'); if (iHide) iHide.classList.add('hidden');
     btn.addEventListener('click', function () {
       var show = input.type === 'password';
       input.type = show ? 'text' : 'password';
