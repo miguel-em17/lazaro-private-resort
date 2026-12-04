@@ -800,27 +800,31 @@ html body.admin .page-content .history-bubble.active {
 html body.admin .page-content .history-bubble.active::before {
   height: 4px; box-shadow: 0 0 12px var(--bubble-c);
 }
-/* Calendar: airy grid, state dots and underlines instead of day boxes. */
-html body.admin .page-content .booking-cal .cal-grid { gap: 4px; }
+/* Calendar: glass day boxes, larger dates, fill available space. */
+html body.admin .page-content .booking-cal .cal-grid { gap: 8px; }
 html body.admin .page-content .booking-cal .cal-dow {
-  padding: 8px 2px; background: none !important; border: 0 !important;
-  border-radius: 0 !important; box-shadow: none !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  color: var(--muted); font-size: .66rem; font-weight: 800;
+  padding: 8px 2px; background: var(--ui-glass, rgba(255,255,255,.08)) !important;
+  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
+  border-radius: 10px !important; box-shadow: none !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  color: var(--muted); font-size: .7rem; font-weight: 800;
   letter-spacing: .14em; text-align: center;
 }
 html body.admin .page-content .booking-cal .cal-day {
-  position: relative; min-height: 72px; padding: 8px 3px;
-  background: none !important; background-image: none !important;
-  border: 0 !important; border-bottom: 1px solid var(--dash-line) !important;
-  border-radius: 0 !important; box-shadow: none !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  position: relative; min-height: 108px; padding: 10px 8px;
+  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
+  border-radius: 14px !important; box-shadow: none !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
   animation: none !important; transform: none !important;
   transition: background .2s ease, box-shadow .2s ease;
 }
 html body.admin .page-content .booking-cal .cal-day.out { opacity: .42; }
 html body.admin .page-content .booking-cal .cal-day .d {
-  padding: 2px 0 3px; font-size: .92rem; font-weight: 800;
+  padding: 2px 0 3px; font-size: 1.15rem; font-weight: 800;
 }
 html body.admin .page-content .booking-cal .cal-day.has::after {
   content: ""; position: absolute; left: 50%; bottom: 5px;
