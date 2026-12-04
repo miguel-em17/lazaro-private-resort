@@ -6484,3 +6484,18 @@ html body.admin.ep-dashboard .booking-cal .cal-nav b {
 html body.admin.ep-dashboard .booking-cal {
   max-height: 593px !important;
 }
+
+/* Reports & Exports: make data visible in print preview. */
+@media print {
+  html body.admin.ep-reports .page-content,
+  html body.admin.ep-reports .page-content * {
+    visibility: visible !important;
+  }
+  html body.admin.ep-reports .page-content {
+    position: static !important;
+    width: 100% !important;
+  }
+  html body.admin.ep-reports .no-print {
+    display: none !important;
+  }
+}
