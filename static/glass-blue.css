@@ -6471,11 +6471,16 @@ html body.admin.ep-dashboard .booking-cal .cal-grid .cal-day {
 
 /* Calendar: stretch rows to fill card. */
 html body.admin #main .dash-layout .booking-cal .cal-grid {
-  grid-auto-rows: minmax(58.5px, 1fr) !important;
+  grid-auto-rows: minmax(50px, 1fr) !important;
 }
 
 /* Calendar: larger month label. */
 html body.admin.ep-dashboard .booking-cal .cal-nav b {
   font-size: 1.5rem !important;
   font-weight: 700 !important;
+}
+
+/* Calendar: align bottom border with top of logout button. */
+html body.admin.ep-dashboard .booking-cal {
+  max-height: 593px !important;
 }
