@@ -275,7 +275,7 @@ CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, e
 CREATE TABLE IF NOT EXISTS identity_verifications (id INTEGER PRIMARY KEY, verify_key TEXT UNIQUE NOT NULL, guest_id INTEGER REFERENCES guests(id), status TEXT NOT NULL DEFAULT 'Started', stage TEXT NOT NULL DEFAULT 'upload', id_type TEXT DEFAULT '', full_name TEXT DEFAULT '', dob TEXT DEFAULT '', address TEXT DEFAULT '', id_number TEXT DEFAULT '', expiry TEXT DEFAULT '', age INTEGER DEFAULT 0, id_descriptor TEXT DEFAULT '', selfie_descriptor TEXT DEFAULT '', match_score REAL DEFAULT 0, consent INTEGER DEFAULT 0, is_demo INTEGER DEFAULT 0, scan_attempts INTEGER DEFAULT 0, face_attempts INTEGER DEFAULT 0, failure_reason TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, verified_at TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', reference_image TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0, photo TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY, recipient_id INTEGER REFERENCES users(id), category TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), target_type TEXT NOT NULL, target_id INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,target_type,target_id));
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
@@ -409,6 +409,7 @@ def init_db():
         _add_column(conn, 'maintenance', 'updated_by', 'INTEGER')
         _add_column(conn, 'maintenance', 'updated_at', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'blocks_accommodation', 'INTEGER NOT NULL DEFAULT 0')
+        _add_column(conn, 'maintenance', 'photo', "TEXT DEFAULT ''")
         # v7: guest identity data prefilled from the OCR/face verification wizard.
         _add_column(conn, 'guests', 'dob', "TEXT DEFAULT ''")
         _add_column(conn, 'guests', 'address', "TEXT DEFAULT ''")
@@ -3667,6 +3668,11 @@ def maintenance():
         priority = request.form.get('priority') if request.form.get('priority') in PRIORITIES else 'Normal'
         aid = request.form.get('accommodation_id', type=int)
         assigned = request.form.get('assigned_to', type=int)
+        photo_file = request.files.get('photo')
+        photo_ext = reference_image_ext(photo_file) if photo_file and photo_file.filename else ''
+        if photo_file and photo_file.filename and not photo_ext:
+            flash('Issue photo must be a PNG, JPG or WEBP file.', 'danger')
+            return redirect(url_for('maintenance'))
         if not facility or not desc:
             flash('Please enter the affected item and a description of the issue.', 'danger')
             return redirect(url_for('maintenance'))
@@ -3694,13 +3700,17 @@ def maintenance():
             # Only the checkbox submits a value; the last value wins if a
             # client sends duplicates. An unchecked box means no block.
             block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0
+            photo = ''
+            if photo_ext:
+                photo = 'maint-' + secrets.token_hex(10) + '.' + photo_ext
+                photo_file.save(os.path.join(UPLOAD_DIR, photo))
             for _ in range(10):
                 ref = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(5))
                 try:
                     mid = c.execute(
-                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
-                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?)""",
-                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block)).lastrowid
+                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation,photo)
+                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?,?)""",
+                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block, photo)).lastrowid
                     break
                 except Exception:
                     mid = None
@@ -3753,7 +3763,13 @@ def maintenance():
     counts = {s: 0 for s in MAINT_STATUSES}
     for r in conn.execute('SELECT status,COUNT(*) n FROM maintenance GROUP BY status'):
         counts[r['status']] = r['n']
-    return render_template('maintenance.html', rows=rows, counts=counts,
+    # Unfiltered copy for the "Show All" popup so it always lists every report.
+    all_rows = conn.execute(
+        """SELECT m.*,acc.name accommodation,acc.status acc_status,rep.name reporter,asg.name assignee,upd.name updater FROM maintenance m
+        LEFT JOIN accommodations acc ON acc.id=m.accommodation_id LEFT JOIN users rep ON rep.id=m.reporter_id
+        LEFT JOIN users asg ON asg.id=m.assigned_to LEFT JOIN users upd ON upd.id=m.updated_by
+        ORDER BY (m.status='Completed'), CASE m.priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END, m.reported_at DESC""").fetchall()
+    return render_template('maintenance.html', rows=rows, counts=counts, all_rows=all_rows,
                            accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
                            categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,

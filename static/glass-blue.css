@@ -4689,6 +4689,11 @@ html body.admin.ep-maintenance .page-content .maint-grid { gap: 16px !important;
 html body.admin.ep-maintenance .page-content .maint-grid .mt-2 { margin-top: 0 !important; }
 html body.admin.ep-maintenance .page-content .issue { padding: 10px 16px 8px !important; margin-bottom: 8px !important; }
 html body.admin.ep-maintenance .page-content .issue-top { padding-bottom: 4px !important; }
+html body.admin.ep-maintenance .page-content .issue .issue-photo { display: inline-flex; margin: 6px 0 2px; }
+html body.admin.ep-maintenance .page-content .issue .issue-photo img {
+  display: block; width: 110px; height: 110px; object-fit: cover;
+  border-radius: 10px; border: 1px solid var(--dash-line, rgba(255,255,255,.16));
+}
 html body.admin.ep-maintenance .page-content .issue p.mt-1 { margin: 4px 0 0 !important; }
 html body.admin.ep-maintenance .page-content .issue .detail-list {
   margin-top: 4px !important;
@@ -4720,7 +4725,38 @@ html body.admin.ep-maintenance #main .maint-grid > aside textarea.input {
   min-height: 48px !important;
   padding: 6px 10px !important;
 }
+html body.admin.ep-maintenance #main .maint-grid > aside input[type="file"].input {
+  height: auto !important;
+  min-height: 32px !important;
+  padding: 4px 8px !important;
+}
 html body.admin.ep-maintenance #main .maint-grid > aside .form-grid { gap: 8px 10px !important; }
+/* Keep Submit report, stack fields vertically, and let the bottom space do work. */
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > h3 {
+  flex: 0 0 auto !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form > .field,
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form > .form-grid,
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form > .check {
+  flex: 0 0 auto !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form > .form-grid {
+  grid-template-columns: 1fr !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside#newIssue > form > .mt-1 {
+  flex: 0 0 auto !important;
+  padding-top: 8px !important;
+}
 html body.admin.ep-maintenance #main .maint-grid > aside .check { gap: 6px !important; font-size: .76rem !important; }
 @media (max-width: 1180px) {
   html body.admin.ep-maintenance .page-content > .maint-filters {
@@ -5100,8 +5136,8 @@ html body.admin.ep-maintenance .maint-grid > aside .check span {
   html body.admin.ep-maintenance .page-content > .maint-grid > aside {
     position: static !important;
     align-self: stretch !important;
-    max-height: 100%;
-    overflow-y: auto;
+    max-height: none !important;
+    overflow: visible !important;
     overscroll-behavior: contain;
   }
 }
@@ -5124,15 +5160,310 @@ html body.admin.ep-maintenance .maint-grid > aside .check span {
 }
 @media (min-width: 1101px) {
   html body.admin.ep-maintenance .page-content > .maint-grid {
-    grid-template-columns: minmax(0, 1.75fr) minmax(330px, .95fr) !important;
+    grid-template-columns: minmax(330px, 1.05fr) minmax(0, 1fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
     align-content: stretch !important;
     width: 100% !important;
   }
-  html body.admin.ep-maintenance .page-content > .maint-grid > section,
-  html body.admin.ep-maintenance .page-content > .maint-grid > aside {
+  html body.admin.ep-maintenance .page-content > .maint-grid > section {
     height: 100% !important;
     max-height: 100% !important;
+  }
+  html body.admin.ep-maintenance .page-content > .maint-grid > aside {
+    height: 100% !important;
+    max-height: none !important;
+  }
+}
+
+/* ==========================================================================
+   Maintenance panel: one glass box titled "Maintenance" with the report rows
+   inside. Each row leads with the photo, then the reference with the priority
+   and status badges on the right, and the name, description and date beneath
+   the reference.
+   ========================================================================== */
+html body.admin.ep-maintenance .page-content .maint-panel {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+/* Reclaim a little room at the top so the Report-an-issue form need not scroll. */
+html body.admin.ep-maintenance .page-content > .page-head {
+  margin-bottom: 6px !important;
+}
+html body.admin.ep-maintenance .page-content > .page-head h1 {
+  font-size: 1.6rem !important;
+}
+html body.admin.ep-maintenance .page-content > .maint-filters {
+  margin-bottom: 8px !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside {
+  padding-top: 6px !important;
+}
+html body.admin.ep-maintenance #main .maint-grid > aside h3 {
+  font-size: 1.02rem !important;
+}
+html body.admin.ep-maintenance .page-content .maint-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 !important;
+  padding: 5px 18px 11px !important;
+  font-size: 1.12rem !important;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  background: var(--glass-strong);
+}
+html body.admin.ep-maintenance .page-content .maint-panel-title-text {
+  min-width: 0;
+}
+html body.admin.ep-maintenance .page-content .maint-show-all {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  cursor: pointer;
+}
+html body.admin.ep-maintenance .page-content .maint-show-all:hover {
+  border-color: var(--primary);
+  color: var(--primary-ink, var(--primary));
+}
+html body.admin.ep-maintenance .page-content .maint-list {
+  display: grid;
+}
+html body.admin.ep-maintenance .page-content .maint-item {
+  padding: 16px 18px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html body.admin.ep-maintenance .page-content .maint-item:last-child {
+  border-bottom: 0 !important;
+}
+html body.admin.ep-maintenance .page-content .maint-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+html body.admin.ep-maintenance .page-content .maint-item-photo {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--muted);
+  text-decoration: none;
+}
+html body.admin.ep-maintenance .page-content .maint-item-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html body.admin.ep-maintenance .page-content .maint-item-photo.is-empty {
+  border-style: dashed;
+  opacity: .8;
+}
+html body.admin.ep-maintenance .page-content .maint-item-photo.is-empty .ic {
+  width: 30px;
+  height: 30px;
+  opacity: .55;
+}
+html body.admin.ep-maintenance .page-content .maint-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+html body.admin.ep-maintenance .page-content .maint-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html body.admin.ep-maintenance .page-content .maint-item-ref {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+html body.admin.ep-maintenance .page-content .maint-item-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-maintenance .page-content .maint-item-desc {
+  margin: 0 !important;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-maintenance .page-content .maint-item-date {
+  color: var(--muted);
+  font-size: .78rem;
+}
+html body.admin.ep-maintenance .page-content .maint-edit {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-left: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--muted);
+  cursor: pointer;
+}
+html body.admin.ep-maintenance .page-content .maint-edit:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+html body.admin.ep-maintenance .page-content .maint-edit.is-active {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--glass-strong);
+}
+html body.admin.ep-maintenance .page-content .maint-edit .ic {
+  width: 16px;
+  height: 16px;
+}
+html body.admin.ep-maintenance .page-content .maint-item-update {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+html body.admin.ep-maintenance .page-content .maint-item-update[hidden] {
+  display: none !important;
+}
+html body.admin.ep-maintenance .page-content .maint-showall-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(80vh, 820px);
+  padding: 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--glass-strong, var(--glass));
+  color: var(--text);
+  overflow: hidden;
+}
+html body.admin.ep-maintenance .page-content .maint-showall-dialog::backdrop {
+  background: rgba(8, 16, 28, .55);
+  backdrop-filter: blur(2px);
+}
+html body.admin.ep-maintenance .page-content .maint-showall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--glass);
+}
+html body.admin.ep-maintenance .page-content .maint-showall-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+html body.admin.ep-maintenance .page-content .maint-showall-close {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--muted);
+  cursor: pointer;
+}
+html body.admin.ep-maintenance .page-content .maint-showall-close:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+html body.admin.ep-maintenance .page-content .maint-showall-body {
+  max-height: min(68vh, 680px);
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+html body.admin.ep-maintenance .page-content .maint-popup-item:last-child {
+  border-bottom: 0;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-ref {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-name {
+  font-weight: 600;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-desc {
+  color: var(--text);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-date {
+  color: var(--muted);
+  font-size: .78rem;
+  margin-top: 2px;
+}
+html body.admin.ep-maintenance .page-content .maint-popup-photo {
+  display: block;
+  margin: 8px 0 4px;
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+html body.admin.ep-maintenance .page-content .maint-popup-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+html body.admin.ep-maintenance .page-content .maint-showall-body > .empty {
+  padding: 18px 0;
+}
+html body.admin.ep-maintenance .page-content .maint-panel > .empty {
+  padding: 18px;
+}
+@media (max-width: 560px) {
+  html body.admin.ep-maintenance .page-content .maint-item-head {
+    flex-direction: column;
+  }
+  html body.admin.ep-maintenance .page-content .maint-item-photo {
+    width: 100%;
+    height: 160px;
   }
 }
 
@@ -6391,7 +6722,8 @@ html:not([data-theme="dark"]) a.contact-link:hover { color: #16394f; }
 a[data-copy] { position: relative; }
 a[data-copy][data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none; }
 .lz-copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px); z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
-.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
 /* The calendar card is a single full-width column again: the weekday header
    row and the day columns must share the legend's width, so MON..SUN line up
    over the dates and the grid ends where Booked..Cancelled ends. The day

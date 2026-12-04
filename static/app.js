@@ -552,3 +552,45 @@
     if (e.ctrlKey || e.metaKey) { e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim()); }
   });
 })();
+
+/* Maintenance report rows: an edit icon next to the badges toggles the
+   "update this report" panel inside the same report. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-maint-edit]') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('aria-controls');
+    var panel = id ? document.getElementById(id) : null;
+    if (!panel) return;
+    var open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('is-active', open);
+  });
+})();
+
+/* "Show All" on the Maintenance Reports panel opens a popup listing every
+   maintenance report. Close via the button, backdrop, or Escape. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var openBtn = e.target && e.target.closest ? e.target.closest('[data-maint-showall]') : null;
+    if (openBtn) {
+      var id = openBtn.getAttribute('aria-controls');
+      var dlg = id ? document.getElementById(id) : null;
+      if (dlg) { if (dlg.showModal) { dlg.showModal(); } else { dlg.hidden = false; dlg.setAttribute('open', ''); } }
+      return;
+    }
+    var closeBtn = e.target && e.target.closest ? e.target.closest('[data-maint-showall-close]') : null;
+    if (closeBtn) {
+      var c = closeBtn.closest('dialog');
+      if (c) { if (c.close) { c.close(); } else { c.hidden = true; c.removeAttribute('open'); } }
+      return;
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var d = e.target;
+    if (d && d.tagName === 'DIALOG' && d.classList && d.classList.contains('maint-showall-dialog')) {
+      if (d.close) { d.close(); } else { d.hidden = true; d.removeAttribute('open'); }
+    }
+  });
+})();
