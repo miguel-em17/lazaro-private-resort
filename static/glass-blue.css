@@ -6471,7 +6471,7 @@ html body.admin.ep-dashboard .booking-cal .cal-grid .cal-day {
 
 /* Calendar: stretch rows to fill card. */
 html body.admin #main .dash-layout .booking-cal .cal-grid {
-  grid-auto-rows: minmax(58px, 1fr) !important;
+  grid-auto-rows: minmax(58.5px, 1fr) !important;
 }
 
 /* Calendar: larger month label. */
