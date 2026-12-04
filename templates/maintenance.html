@@ -23,54 +23,33 @@
     <div class="field"><label for="mt">Reported to</label><input class="input" type="date" id="mt" name="to" value="{{ f.get('to','') }}" placeholder="mm/dd/yyyy"></div>
     <div class="maint-filters-actions">
       <button class="btn btn-primary">Filter</button>
+      {% if can_manage %}<button class="btn btn-primary" type="submit" form="newIssueForm">Submit report</button>{% endif %}
     </div>
   </form>
 {% endif %}
 
 <div class="grid maint-grid">
-  {% if can_manage %}<aside class="card" id="newIssue" style="position:sticky;top:92px">
-    <h3>Report an issue</h3>
-    <form id="newIssueForm" method="post" action="{{ url_for('maintenance') }}" enctype="multipart/form-data">{{ csrf_input() }}
-      <div class="field"><label for="facility">Affected room, cottage, facility or equipment *</label><input class="input" id="facility" name="facility" required maxlength="120" placeholder="e.g. Pool pump, Cottage 2 aircon"></div>
-      <div class="field"><label for="macc">Linked accommodation</label><select class="select" id="macc" name="accommodation_id"><option value="">Not linked</option>{% for a in accs %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
-      <div class="form-grid">
-        <div class="field"><label for="mcat">Category</label><select class="select" id="mcat" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="mpri">Priority</label><select class="select" id="mpri" name="priority">{% for p in priorities %}<option {% if p=='Normal' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
-      </div>
-      <div class="field"><label for="mas">Assign to</label><select class="select" id="mas" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="mdesc">Description *</label><textarea class="input" id="mdesc" name="description" rows="3" required maxlength="1000"></textarea></div>
-      <div class="field"><label for="mphoto">Photo of the issue</label><input class="input" type="file" id="mphoto" name="photo" accept="image/png,image/jpeg,image/webp"><p class="hint">PNG, JPG or WEBP. Shown on the report card.</p></div>
-      <label class="check"><input type="checkbox" name="block" value="yes"> Mark the linked accommodation unavailable while under maintenance</label>
-      <div class="mt-1"><button class="btn btn-primary" type="submit">Submit report</button></div>
-    </form>
-  </aside>{% endif %}
-
   <section>
-    <div class="maint-panel glass">
-      <h2 class="maint-panel-title">
-        <span class="maint-panel-title-text">Maintenance Reports</span>
-        <button type="button" class="maint-show-all" data-maint-showall aria-haspopup="dialog" aria-controls="maintShowAll" aria-label="Show All maintenance reports">Show All</button>
-      </h2>
-      <div class="maint-list">
+    <div class="mt-2">
     {% for r in rows %}
-    <article class="issue maint-item" id="issue-{{ r.id }}">
-      <div class="maint-item-head">
-        {% if r.photo %}
-        <a class="maint-item-photo" href="{{ url_for('static', filename='uploads/' + r.photo) }}" target="_blank" rel="noopener" title="Open photo of {{ r.facility }}"><img src="{{ url_for('static', filename='uploads/' + r.photo) }}" alt="Photo of {{ r.facility }}" loading="lazy"></a>
-        {% else %}
-        <span class="maint-item-photo is-empty" aria-hidden="true">{{ icon('image') }}</span>
-        {% endif %}
-        <div class="maint-item-body">
-          <div class="maint-item-top">
-            <b class="maint-item-ref">{{ r.reference }}</b>
-            <div class="issue-badges row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}{% if can_manage or (focused and r.assigned_to == assigned_id) %}<button type="button" class="maint-edit" data-maint-edit aria-expanded="false" aria-controls="update-{{ r.id }}" aria-label="Update this report" title="Update this report">{{ icon('pencil','ic-sm') }}</button>{% endif %}</div>
-          </div>
-          <div class="maint-item-name">{{ r.facility }}</div>
-          <p class="maint-item-desc">{{ r.description }}</p>
-          <div class="maint-item-date">Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</div>
+    <article class="glass issue" id="issue-{{ r.id }}">
+      <div class="issue-top">
+        <div class="issue-identity">
+          <div class="issue-title"><b>{{ r.reference }}</b><span class="issue-dot" aria-hidden="true">·</span><strong>{{ r.facility }}</strong></div>
+          <small class="sub">{{ r.category }}{% if r.accommodation %} · {{ r.accommodation }}{% endif %} · Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</small>
         </div>
+        <div class="issue-badges row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
       </div>
-      {% if can_manage or (focused and r.assigned_to == assigned_id) %}<div class="maint-item-update" id="update-{{ r.id }}" hidden>
+      <p class="mt-1 issue-desc">{{ r.description }}</p>
+      <div class="detail-list small issue-meta">
+        <div><small>Assigned staff</small><b>{{ r.assignee or 'Unassigned' }}</b></div>
+        <div><small>Action taken</small><b>{{ r.resolution or '—' }}</b></div>
+        <div><small>Completion date</small><b>{{ r.resolved_at|pdate if r.resolved_at else '—' }}</b></div>
+        {% if r.accommodation %}<div><small>Accommodation availability</small><b>{{ 'Marked unavailable' if (r.blocks_accommodation and r.status!='Completed') else r.acc_status }}</b></div>{% endif %}
+        {% if r.updater %}<div><small>Last updated</small><b>{{ r.updater }} · {{ r.updated_at|pdt }}</b></div>{% endif %}
+      </div>
+      {% if can_manage or (focused and r.assigned_to == assigned_id) %}<details class="issue-update">
+        <summary>Update this report</summary>
         <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
           <div class="form-grid">
             <div class="field"><label for="st{{ r.id }}">Status</label><select class="select" id="st{{ r.id }}" name="status">{% for s in statuses %}<option {% if r.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
@@ -82,31 +61,25 @@
           </div>
           <button class="btn btn-primary btn-sm">Save update</button>
         </form>
-      </div>{% endif %}
+      </details>{% endif %}
     </article>
     {% else %}<div class="empty">No maintenance reports match your filters.</div>{% endfor %}
-      </div>
     </div>
-    <dialog class="maint-showall-dialog" id="maintShowAll" aria-label="Maintenance Reports">
-      <div class="maint-showall-head">
-        <h2>Maintenance Reports</h2>
-        <button type="button" class="maint-showall-close" data-maint-showall-close aria-label="Close">{{ icon('x','ic-sm') }}</button>
-      </div>
-      <div class="maint-showall-body">
-        {% for r in all_rows %}
-        <article class="maint-popup-item">
-          <div class="maint-popup-top">
-            <b class="maint-popup-ref">{{ r.reference }}</b>
-            <div class="issue-badges row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
-          </div>
-          {% if r.photo %}<a class="maint-popup-photo" href="{{ url_for('static', filename='uploads/' + r.photo) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename='uploads/' + r.photo) }}" alt="Photo of {{ r.facility }}" loading="lazy"></a>{% endif %}
-          <div class="maint-popup-name">{{ r.facility }}</div>
-          <div class="maint-popup-desc">{{ r.description }}</div>
-          <div class="maint-popup-date">Reported {{ r.reported_at|pdt }}{% if r.reporter %} by {{ r.reporter }}{% endif %}</div>
-        </article>
-        {% else %}<div class="empty">No maintenance reports.</div>{% endfor %}
-      </div>
-    </dialog>
   </section>
+
+  {% if can_manage %}<aside class="card" id="newIssue" style="position:sticky;top:92px">
+    <h3>Report an issue</h3>
+    <form id="newIssueForm" method="post" action="{{ url_for('maintenance') }}">{{ csrf_input() }}
+      <div class="field"><label for="facility">Affected room, cottage, facility or equipment *</label><input class="input" id="facility" name="facility" required maxlength="120" placeholder="e.g. Pool pump, Cottage 2 aircon"></div>
+      <div class="field"><label for="macc">Linked accommodation</label><select class="select" id="macc" name="accommodation_id"><option value="">Not linked</option>{% for a in accs %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
+      <div class="form-grid">
+        <div class="field"><label for="mcat">Category</label><select class="select" id="mcat" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="mpri">Priority</label><select class="select" id="mpri" name="priority">{% for p in priorities %}<option {% if p=='Normal' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label for="mas">Assign to</label><select class="select" id="mas" name="assigned_to"><option value="">Unassigned</option>{% for s in staff %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="mdesc">Description *</label><textarea class="input" id="mdesc" name="description" rows="3" required maxlength="1000"></textarea></div>
+      <label class="check"><input type="checkbox" name="block" value="yes"> Mark the linked accommodation unavailable while under maintenance</label>
+    </form>
+  </aside>{% endif %}
 </div>
 {% endblock %}

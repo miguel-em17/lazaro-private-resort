@@ -800,31 +800,27 @@ html body.admin .page-content .history-bubble.active {
 html body.admin .page-content .history-bubble.active::before {
   height: 4px; box-shadow: 0 0 12px var(--bubble-c);
 }
-/* Calendar: glass day boxes, larger dates, fill available space. */
-html body.admin .page-content .booking-cal .cal-grid { gap: 8px; }
+/* Calendar: airy grid, state dots and underlines instead of day boxes. */
+html body.admin .page-content .booking-cal .cal-grid { gap: 4px; }
 html body.admin .page-content .booking-cal .cal-dow {
-  padding: 8px 2px; background: var(--ui-glass, rgba(255,255,255,.08)) !important;
-  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
-  border-radius: 10px !important; box-shadow: none !important;
-  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  color: var(--muted); font-size: .7rem; font-weight: 800;
+  padding: 8px 2px; background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: var(--muted); font-size: .66rem; font-weight: 800;
   letter-spacing: .14em; text-align: center;
 }
 html body.admin .page-content .booking-cal .cal-day {
-  position: relative; min-height: 108px; padding: 10px 8px;
-  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
-  background-image: none !important;
-  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
-  border-radius: 14px !important; box-shadow: none !important;
-  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  position: relative; min-height: 72px; padding: 8px 3px;
+  background: none !important; background-image: none !important;
+  border: 0 !important; border-bottom: 1px solid var(--dash-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   animation: none !important; transform: none !important;
   transition: background .2s ease, box-shadow .2s ease;
 }
 html body.admin .page-content .booking-cal .cal-day.out { opacity: .42; }
 html body.admin .page-content .booking-cal .cal-day .d {
-  padding: 2px 0 3px; font-size: 1.6rem; font-weight: 800;
+  padding: 2px 0 3px; font-size: .92rem; font-weight: 800;
 }
 html body.admin .page-content .booking-cal .cal-day.has::after {
   content: ""; position: absolute; left: 50%; bottom: 5px;
@@ -1125,6 +1121,10 @@ html dialog.modal.analytics-detail {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+html dialog.modal.analytics-detail {
+  background: var(--bg, #eaf4fb) !important;
+  padding: 18px !important;
 }
 /* Final guest overrides: the compact home layout still uses older, more
    specific rules, so restate the same calm glass recipe here. */
@@ -3366,7 +3366,7 @@ html.rooms-page-shell body.guest .rooms-page .stay-img {
   border-radius: 16px !important;
   background: radial-gradient(circle at 50% 42%, rgba(143, 182, 236, .85) 0, rgba(58, 105, 181, .95) 72%) !important;
 }
-html.rooms-page-shell body.guest .rooms-page .stay-img img { display: none !important; }
+html.rooms-page-shell body.guest .rooms-page .stay-img img { display: block !important; width: 100% !important; height: 100% !important; object-fit: cover !important; visibility: visible !important; opacity: 1 !important; }
 html.rooms-page-shell body.guest .rooms-page .stay[data-room-kind="whole-resort"] .stay-img {
   background: radial-gradient(circle at 18% 22%, rgba(255, 214, 124, .85) 0, transparent 16%),
               radial-gradient(circle at 78% 32%, rgba(63, 169, 255, .55) 0, transparent 22%),
@@ -4322,6 +4322,7 @@ html body.admin .sb-rail {
   width: 30px !important; min-width: 30px !important; height: 66px !important;
   padding: 0 !important; border-radius: 0 13px 13px 0 !important;
 }
+html:not(.sb-open) body.admin .sb-rail { left: 0 !important; border-radius: 13px !important; }
 /* the class lives on <html>, so the closed state must be matched there */
 html body.admin .sb-rail { left: calc(var(--sidebar-w) + 14px) !important; border-radius: 0 13px 13px 0 !important; }
 html:not(.sb-open) body.admin .sb-rail { left: 0 !important; border-radius: 13px !important; }
@@ -4394,7 +4395,7 @@ html body.admin.ep-payments #revenue-dashboard .summary-card small { font-size: 
     background: #fff !important;
   }
 }
-html body.admin .page-content .booking-cal .cal-day .d { font-size: 1.6rem !important; line-height: 1.1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+html body.admin .page-content .booking-cal .cal-day .d { font-size: .95rem !important; line-height: 1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 html body.admin .page-content .booking-cal .cal-day { overflow: hidden !important; }
 /* ==========================================================================
    Owner polish: flat top titles, a search icon with its own gutter, and
@@ -6199,7 +6200,6 @@ a[data-copy] { position: relative; }
 a[data-copy][data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none; }
 .lz-copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px); z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-
 /* The calendar card is a single full-width column again: the weekday header
    row and the day columns must share the legend's width, so MON..SUN line up
    over the dates and the grid ends where Booked..Cancelled ends. The day
@@ -6269,11 +6269,10 @@ html:not(.sb-open) body.admin .topbar { margin-left: 32px; }
 
 /* hide sidebar: logo a bit smaller than inside the sidebar box */
 html body.admin .sidebar .brand-logo-fixed { transform-origin: left top; transition: transform .2s ease; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0) !important; }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(0.9); }
 
 /* lower the title (e.g. Calendar & Bookings) a bit; NOT the logo */
 html body.admin .crumb { margin-top: 8px; }
-
 
 /* Sidebar logo is the only toggle; arrow button removed; icons/logos never hidden. */
 html body.admin .sidebar .brand-fixed.sidebar-logo-toggle { cursor: pointer; display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
@@ -6294,40 +6293,26 @@ html body.admin .sb-rail, html body.admin .sb-toggle.sb-rail { display: none !im
    ========================================================================== */
 html body.admin .sidebar { transition: width .28s ease, transform .38s cubic-bezier(.2,.8,.2,1), margin .28s ease; }
 
-/* Open state: always show icons + sidebar nav. */
-html.sb-open body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
-html.sb-open body.admin .sidebar .nav-item { display: flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; }
-html.sb-open body.admin .sidebar .nav-item svg, html.sb-open body.admin .sidebar .nav-item .ic { display: block !important; flex: 0 0 auto !important; visibility: visible !important; opacity: 1 !important; }
+/* Always show icons + sidebar nav; never hide icons. */
+html body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .nav-item { display: flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; }
+html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic { display: block !important; flex: 0 0 auto !important; visibility: visible !important; opacity: 1 !important; }
 html body.admin .sidebar .nav-item span { transition: opacity .2s ease; }
 
-/* Closed (hidden): no icons on the side; nav hidden; titles + labels hidden. */
+/* Closed (hidden): narrow icon-only rail; titles + labels hidden; icons shown. */
 html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8px !important; }
-html:not(.sb-open) body.admin .sidebar .side-nav { display: none !important; visibility: hidden !important; }
-html:not(.sb-open) body.admin .sidebar .nav-item { display: none !important; visibility: hidden !important; }
-html:not(.sb-open) body.admin .sidebar .nav-item svg, html:not(.sb-open) body.admin .sidebar .nav-item .ic { display: none !important; visibility: hidden !important; }
-html:not(.sb-open) body.admin .sidebar .nav-item > span:not(.nav-dot),
+html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
+html:not(.sb-open) body.admin .sidebar .nav-item span,
 html:not(.sb-open) body.admin .sidebar .side-label,
-html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
-html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0) !important; }
-
-/* activity logs Show More popup: blurred backdrop + scrollable full list */
-html body.admin dialog.activity-full-modal { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; padding: 24px 26px; }
-html body.admin dialog.activity-full-modal:not([open]) { display: none; }
-html body.admin dialog.activity-full-modal .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-html body.admin dialog.activity-full-modal .activity-full-title { min-width: 0; }
-html body.admin dialog.activity-full-modal .activity-full-title .eyebrow { margin: 0 0 2px; }
-html body.admin dialog.activity-full-modal .activity-full-title h3 { margin: 0; }
-html body.admin dialog.activity-full-modal .activity-full-hint { margin: 4px 0 0; color: var(--muted); font-size: .78rem; }
-html body.admin dialog.activity-full-modal .activity-full-scroll { overflow: auto; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; max-height: none; }
-html body.admin dialog.activity-full-modal::backdrop { background: rgba(6, 24, 40, .52); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-@media (max-width: 700px) {
-  html body.admin dialog.activity-full-modal { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 18px 16px; }
-}
-
+html:not(.sb-open) body.admin .sidebar .side-palm,
 html:not(.sb-open) body.admin .sidebar .logout-btn span { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .logout-btn { justify-content: center !important; padding: 10px !important; }
 html:not(.sb-open) body.admin .main-area { margin-left: 72px !important; }
+/* icons stay visible */
+html:not(.sb-open) body.admin .sidebar .nav-item svg,
+html:not(.sb-open) body.admin .sidebar .nav-item .ic { display: block !important; visibility: visible !important; opacity: 1 !important; }
+html:not(.sb-open) body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+
 /* Open: icon + title; Workspace/Management labels + Log out restored. */
 html.sb-open body.admin .sidebar { width: var(--sidebar-w) !important; padding: 20px 14px 14px !important; }
 html.sb-open body.admin .sidebar .nav-item { justify-content: flex-start !important; }
@@ -6349,143 +6334,536 @@ html body.admin .sidebar .brand-logo-fixed { display: block !important; }
    ========================================================================== */
 html body button.update-password.update-password,
 html body button.btn-primary.update-password {
-  box-shadow: none !important;
   border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
   border-style: solid !important;
   border-width: 1px !important;
-}
-html body button.update-password::before,
-html body button.update-password::after {
-  box-shadow: none !important;
 }
 /* Sidebar nav must stay a vertical column; never a horizontal row. */
 html body.admin .sidebar .side-nav.side-nav { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
 html body.admin .sidebar .side-nav .nav-item { width: 100% !important; }
 
 /* ==========================================================================
-   Owner + Staff dashboards: remove ALL shadows. No box-shadow (incl. inset),
-   no text-shadow, no drop-shadow, no neumorphic, every element + pseudo.
-   Borders, layout and backdrop blur (glassmorphism) are kept.
+   ALL admin tables: full border, fit letters, SAME size + height + weight.
+   Applies to every <table> (.table, .act-table, .acc-table, #reservationTable, ...).
    ========================================================================== */
-html body.admin,
-html body.admin::before,
-html body.admin::after,
-html body.admin *,
-html body.admin *::before,
-html body.admin *::after,
-html body.admin *::backdrop {
-  box-shadow: none !important;
-  -webkit-box-shadow: none !important;
-  text-shadow: none !important;
+html body.admin table,
+html body.admin table.table {
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  font-size: .88rem !important;
+  line-height: 1.45 !important;
+  font-weight: 400 !important;
+  box-sizing: border-box !important;
+  word-wrap: break-word !important;
+  overflow-wrap: anywhere !important;
 }
-
-/* Highest-specificity no-shadow reset: nothing keeps box/text shadow. */
-html body.admin:not(#__nope__) *:not(#__nope__):not(#__nope__),
-html body.admin:not(#__nope__) body.admin:not(#__nope__):not(#__nope__),
-html body.admin:not(#__nope__) *::before,
-html body.admin:not(#__nope__) *::after,
-html body.admin:not(#__nope__) *::backdrop,
-html body.admin:not(#__nope__)::before,
-html body.admin:not(#__nope__)::after,
-html body.admin:not(#__nope__)::backdrop {
-  box-shadow: none !important;
-  -webkit-box-shadow: none !important;
-  text-shadow: none !important;
+html body.admin table th,
+html body.admin table td {
+  border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
+  padding: 10px 12px !important;
+  vertical-align: top !important;
+  text-align: left !important;
+  /* fit letters inside border + table */
+  white-space: normal !important;
+  word-wrap: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  hyphens: auto !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  /* SAME size + height + weight for header + body */
+  font-size: .88rem !important;
+  line-height: 1.45 !important;
+  font-weight: 400 !important;
+  height: auto !important;
 }
-
-/* ==========================================================================
-   Calendar & Bookings pending dot in the sidebar nav
-   ========================================================================== */
-html body.admin .sidebar .nav-item { position: relative; }
-html body.admin .sidebar .nav-dot {
-  display: inline-block;
-  margin-left: auto;
-  width: 9px; height: 9px;
-  border-radius: 50%;
-  background: #ff5a6a;
-  box-shadow: 0 0 0 2px rgba(255,255,255,.18);
-  flex: 0 0 auto;
+html body.admin table thead th {
+  border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
+  font-size: .88rem !important;
+  line-height: 1.45 !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
 }
-html body.admin .sidebar .nav-dot[hidden] { display: none !important; }
+html body.admin table td::before,
+html body.admin table td::after { font-size: inherit !important; line-height: inherit !important; font-weight: inherit !important; }
+html body.admin table .small,
+html body.admin table small { font-size: inherit !important; line-height: inherit !important; font-weight: inherit !important; }
+html body.admin .table-wrap { overflow-x: auto !important; }
 
-/* ==========================================================================
-   Email responsiveness in the owner dashboard
-   ========================================================================== */
-.contact-link.contact-email { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
-html body.admin table td, html body.admin table th { overflow-wrap: anywhere; word-break: break-word; }
-@media (max-width: 900px) {
-  html body.admin .grid.g2 { grid-template-columns: 1fr !important; }
+/* Stronger: ALL admin tables + table classes, max specificity. */
+html body.admin:not(#__nope__) :is(table, .table, .act-table, .acc-table, #reservationTable):not(#__nope__) { border-collapse: collapse !important; border-spacing: 0 !important; border: 1px solid var(--line, rgba(142,187,216,.24)) !important; }
+html body.admin:not(#__nope__) :is(table, .table, .act-table, .acc-table, #reservationTable):not(#__nope__) :is(th, td):not(#__nope__) {
+  border: 1px solid var(--line, rgba(142,187,216,.24)) !important;
+  font-size: .88rem !important;
+  line-height: 1.45 !important;
+  font-weight: 400 !important;
+  padding: 10px 12px !important;
+  vertical-align: top !important;
+  text-align: left !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
 }
+html body.admin:not(#__nope__) :is(table, .table, .act-table, .acc-table, #reservationTable):not(#__nope__) thead th:not(#__nope__) { font-size: .88rem !important; line-height: 1.45 !important; font-weight: 400 !important; text-transform: none !important; letter-spacing: normal !important; border: 1px solid var(--line, rgba(142,187,216,.24)) !important; }
 
-/* crumb icon in topbar */
-html body.admin .topbar .crumb-ic { display: inline-flex; align-items: center; color: var(--primary, #1877ad); }
-html body.admin .topbar .crumb-ic .ic { width: 20px; height: 20px; }
+/* Stays: show real accommodation images; never hide stay photos. */
+html body.guest.rooms-page-shell .rooms-page .stay-img img { display: block !important; width: 100% !important; height: 100% !important; object-fit: cover !important; visibility: visible !important; opacity: 1 !important; }
+html.rooms-page-shell body.guest .rooms-page .stay-img .ph { display: grid !important; }
 
-/* Collapsed sidebar: expand dashboard/content to use freed space */
-html:not(.sb-open) body.admin .page-content { max-width: none !important; }
-html:not(.sb-open) body.admin .dash-layout,
-html:not(.sb-open) body.admin .calendar-bookings-layout { max-width: none !important; }
-
-/* Calendar glass override: glassmorphism, larger dates, fill space. */
-html body.admin.ep-dashboard .booking-cal .cal-grid {
-  grid-auto-rows: minmax(0, 1fr) !important;
-}
-html body.admin.ep-dashboard .booking-cal .cal-dow {
-  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
-  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
-  border-radius: 10px !important;
-  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  box-shadow: none !important;
-}
-html body.admin.ep-dashboard .booking-cal .cal-day {
-  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
-  background-image: none !important;
-  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
+/* Guest menu: glassmorphic buttons applied to buttons that were not already glassmorphic. */
+html body.guest .guest-glass-btn {
+  background: rgba(255,255,255,.10) !important;
+  background-color: rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  border-style: solid !important;
+  border-width: 1px !important;
   border-radius: 14px !important;
-  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25) !important;
+  -webkit-box-shadow: 0 8px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
+html body.guest .guest-glass-btn:hover { background: rgba(255,255,255,.16) !important; }
+html[data-theme="dark"] body.guest .guest-glass-btn { background: rgba(255,255,255,.08) !important; background-color: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.16) !important; }
+
+/* guest-glass-btn: out-specify button blur resets. */
+html body.guest:not(#__nope__) .guest-glass-btn.guest-glass-btn:not(#__nope__):not(#__nope__) { background: rgba(255,255,255,.10) !important; background-color: rgba(255,255,255,.10) !important; -webkit-backdrop-filter: blur(12px) saturate(140%) !important; backdrop-filter: blur(12px) saturate(140%) !important; border: 1px solid rgba(255,255,255,.22) !important; box-shadow: 0 8px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25) !important; }
+
+/* All View Stay buttons: same color as Check Availability. */
+html body.guest .stay-actions a.btn-primary,
+html body.guest .stay-actions .btn-primary,
+html body.guest .stay-actions a.btn-block,
+html body.guest .stay-actions a {
+  background: rgba(14,165,233,.25) !important;
+  background-color: rgba(14,165,233,.25) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid rgba(125,211,252,.4) !important;
+}
+html body.guest:not(#__nope__) .stay-actions a.guest-glass-btn.guest-glass-btn,
+html body.guest:not(#__nope__) .stay-actions .btn-primary.guest-glass-btn.guest-glass-btn {
+  border-color: rgba(125,211,252,.4) !important;
+  border: 1px solid rgba(125,211,252,.4) !important;
+}
+html body.guest:not(#__nope__) .stay-actions a.btn-primary.guest-glass-btn.guest-glass-btn:not(#__nope__) { border-color: rgba(125,211,252,.4) !important; border: 1px solid rgba(125,211,252,.4) !important; }
+html body.guest.rooms-page-shell.rooms-page-shell .rooms-page.rooms-page .stay-actions a.btn-primary.guest-glass-btn.guest-glass-btn,
+html.rooms-page-shell body.guest .rooms-page .stay-actions a.btn-primary.guest-glass-btn.guest-glass-btn {
+  border: 1px solid rgba(125,211,252,.4) !important;
+  border-color: rgba(125,211,252,.4) !important;
+}
+html body.guest:not(#n).rooms-page-shell .rooms-page .stay-actions a.btn-primary.btn-block.guest-glass-btn { background: rgba(14,165,233,.25) !important; background-color: rgba(14,165,233,.25) !important; background-image: none !important; color: #fff !important; border: 1px solid rgba(125,211,252,.4) !important; border-color: rgba(125,211,252,.4) !important; }
+
+/* Activity table: compact, fit-to-viewport, keep Details readable. */
+html body.admin.ep-activity #main .activity-page .act-table,
+html body.admin.ep-activity #main .activity-page .activity-table,
+html body.admin.ep-activity #main .activity-page .table-wrap > table {
+  table-layout: fixed !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+html body.admin.ep-activity #main .activity-page .table-wrap table tbody { min-height: 0 !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(1),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(1) { width: 17% !important; white-space: nowrap !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(2),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(2) { width: 13% !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(3),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(3) { width: 18% !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(4),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(4) { width: 16% !important; white-space: nowrap !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th:nth-child(5),
+html body.admin.ep-activity #main .activity-page .table-wrap table td:nth-child(5) { width: 36% !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+html body.admin.ep-activity #main .activity-page .table-wrap table th,
+html body.admin.ep-activity #main .activity-page .table-wrap table td {
+  padding: 10px 12px !important;
+  vertical-align: middle !important;
+  line-height: 1.4 !important;
+}
+@media (max-width: 900px) {
+  html body.admin.ep-activity #main .activity-page .act-table,
+  html body.admin.ep-activity #main .activity-page .table-wrap > table {
+    table-layout: fixed !important;
+    min-width: 0 !important;
+    font-size: .78rem !important;
+  }
+  html body.admin.ep-activity #main .activity-page .table-wrap table th,
+  html body.admin.ep-activity #main .activity-page .table-wrap table td {
+    padding: 7px 6px !important;
+    line-height: 1.35 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+}
+
+/* Reservation detail: split guest/stay cards and compact payment summary. */
+html body.admin .page-content .res-detail-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px 18px !important;
+}
+html body.admin .page-content .res-detail-fields > div {
+  min-width: 0;
+}
+html body.admin .page-content .res-detail-fields b {
+  overflow-wrap: anywhere;
+}
+html body.admin .page-content .res-detail-side > .card {
+  margin-top: 0;
+}
+html body.admin .page-content .res-detail-side > .card + .card {
+  margin-top: 12px;
+}
+html body.admin .page-content .res-detail-grid .sum-line {
+  align-items: center;
+}
+html body.admin .page-content .res-detail-grid .sum-line .pay-type {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  html body.admin .page-content .res-detail-fields {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Payment status badges: refunds stay visually distinct from unpaid/paid. */
+html .badge-refunded,
+html .badge-partially-refunded {
+  --c: var(--c-declined);
+}
+
+/* Maintenance report card: dedicated header, description box, 2-column facts
+   and a separated update footer. These rules sit last so they win over the
+   earlier compact-spacing pass. */
+html body.admin.ep-maintenance .page-content .issue {
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+  border: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  border-radius: 16px !important;
+  background: var(--glass-strong) !important;
+  box-shadow: 0 18px 38px -32px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  overflow: hidden !important;
+}
+html body.admin.ep-maintenance .page-content .issue-top {
+  margin: 0 !important;
+  padding: 18px 22px 15px !important;
+  border-bottom: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  gap: 14px !important;
+  align-items: flex-start !important;
+}
+html body.admin.ep-maintenance .page-content .issue-title b,
+html body.admin.ep-maintenance .page-content .issue-title strong {
+  font-size: 1rem !important;
+}
+html body.admin.ep-maintenance .page-content .issue .sub {
+  margin-top: 5px !important;
+  font-size: .79rem !important;
+  line-height: 1.45 !important;
+}
+html body.admin.ep-maintenance .page-content .issue .issue-desc {
+  margin: 16px 22px 0 !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--glass) 72%, transparent) !important;
+  color: var(--text) !important;
+  font-size: .89rem !important;
+  line-height: 1.55 !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  margin: 16px 22px 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--glass) 42%, transparent) !important;
+  overflow: hidden !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta > div {
+  padding: 12px 14px !important;
+  min-width: 0 !important;
+  border-bottom: 1px solid var(--line, rgba(142, 187, 216, .18)) !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta > div:nth-child(odd) {
+  border-right: 1px solid var(--line, rgba(142, 187, 216, .18)) !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta > div:last-child {
+  border-bottom: 0 !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta small {
+  display: block !important;
+  margin-bottom: 4px !important;
+  font-size: .68rem !important;
+  letter-spacing: .08em !important;
+  color: var(--muted) !important;
+}
+html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta b {
+  display: block !important;
+  font-size: .86rem !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere !important;
+}
+html body.admin.ep-maintenance .page-content .issue details.issue-update {
+  margin: 0 22px !important;
+  padding: 0 0 18px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html body.admin.ep-maintenance .page-content .issue details.issue-update > summary {
+  margin: 14px 0 0 !important;
+  padding: 10px 14px !important;
+  border: 1px solid var(--line, rgba(142, 187, 216, .24)) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--glass) 55%, transparent) !important;
+  font-size: .86rem !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  list-style-position: inside !important;
+}
+html body.admin.ep-maintenance .page-content .issue details.issue-update[open] > summary {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--line)) !important;
+}
+html body.admin.ep-maintenance .page-content .issue details.issue-update > form {
+  margin-top: 12px !important;
+}
+@media (max-width: 720px) {
+  html body.admin.ep-maintenance .page-content .issue-top {
+    padding: 14px 16px 12px !important;
+  }
+  html body.admin.ep-maintenance .page-content .issue .issue-desc,
+  html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta {
+    margin-left: 16px !important;
+    margin-right: 16px !important;
+  }
+  html body.admin.ep-maintenance .page-content .issue details.issue-update {
+    margin-left: 16px !important;
+    margin-right: 16px !important;
+  }
+}
+@media (max-width: 560px) {
+  html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html body.admin.ep-maintenance .page-content .issue .detail-list.issue-meta > div:nth-child(odd) {
+    border-right: 0 !important;
+  }
+}
+
+/* The shared .glass spacing rule carries an :not(#id) specificity boost, so
+   repeat the report-card padding reset with an ID above it. */
+html body.admin.ep-maintenance #main.page-content .issue {
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+}
+/* The compact pass earlier sets `p.mt-1 { margin: 4px 0 0 }`; restore the
+   inset for the tinted description box. */
+html body.admin.ep-maintenance #main.page-content .issue .issue-desc {
+  margin: 16px 22px 0 !important;
+}
+@media (max-width: 720px) {
+  html body.admin.ep-maintenance #main.page-content .issue .issue-desc {
+    margin: 16px 16px 0 !important;
+  }
+}
+
+/* ==========================================================================
+   Owner + staff surface polish.
+   Every bordered surface gets breathing room, curved corners and an outline
+   that stays visible on both the light canvas and the navy dark canvas.
+   Data tables keep a clear frame, spaced rows and readable separators.
+   ========================================================================== */
+html body.admin {
+  --adm-edge: rgba(21, 94, 145, .30);
+  --adm-edge-soft: rgba(21, 94, 145, .17);
+  --adm-head: rgba(21, 94, 145, .10);
+  --adm-row: rgba(255, 255, 255, .62);
+  --adm-row-alt: rgba(21, 94, 145, .055);
+  --adm-well: rgba(21, 94, 145, .05);
+}
+html[data-theme="dark"] body.admin {
+  --adm-edge: rgba(150, 202, 234, .30);
+  --adm-edge-soft: rgba(150, 202, 234, .17);
+  --adm-head: rgba(150, 202, 234, .10);
+  --adm-row: rgba(255, 255, 255, .025);
+  --adm-row-alt: rgba(150, 202, 234, .06);
+  --adm-well: rgba(2, 9, 16, .22);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) body.admin {
+    --adm-edge: rgba(150, 202, 234, .30);
+    --adm-edge-soft: rgba(150, 202, 234, .17);
+    --adm-head: rgba(150, 202, 234, .10);
+    --adm-row: rgba(255, 255, 255, .025);
+    --adm-row-alt: rgba(150, 202, 234, .06);
+    --adm-well: rgba(2, 9, 16, .22);
+  }
+}
+
+/* Rounded outlines on every framed surface. */
+html body.admin .page-content :is(.card, .filters, .summary-card, .summary-box,
+  .pay-panel, .booking-cal, .chart-box, .analytics-tile, .day-results,
+  .history-bubble, .dialog-intro, .receipt-attachment, .note, .empty, .alert,
+  .stat, .kpi) {
+  border: 1px solid var(--adm-edge) !important;
+  border-radius: 18px !important;
+}
+html body.admin .page-content .card { padding: 22px 24px !important; }
+html body.admin .page-content .filters {
+  padding: 16px 18px !important;
+  margin-bottom: 18px !important;
+  gap: 14px 16px !important;
+  border-radius: 18px !important;
+}
+html body.admin .page-content :is(.summary-card, .summary-box) {
+  padding: 16px 18px !important;
+}
+html body.admin .page-content .chart-box {
+  padding: 14px !important;
+  border-radius: 16px !important;
+}
+html body.admin .page-content .card-head {
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid var(--adm-edge-soft) !important;
+}
+html body.admin .page-content .field label { margin-bottom: 7px !important; }
+html body.admin .page-content > .card + .card { margin-top: 20px !important; }
+
+/* Roomier controls - keep the inline padding that makes space for icons. */
+html body.admin .page-content :is(.input, .select, textarea.input) {
+  border: 1px solid var(--adm-edge-soft) !important;
+  border-radius: 12px !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  min-height: 42px !important;
+}
+html body.admin #main.page-content .search-box .input:not(#__nope__),
+html body.admin #main.page-content .filters :is(.input, .select):not(#__nope__) {
+  border: 1px solid var(--adm-edge-soft) !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  min-height: 42px !important;
+}
+html body.admin .page-content textarea.input { min-height: 96px !important; }
+html body.admin .page-content .issue {
+  border: 1px solid var(--adm-edge) !important;
+  border-radius: 18px !important;
+}
+html body.admin #main > .maint-filters.card.card-tight {
+  border: 1px solid var(--adm-edge) !important;
+  border-radius: 18px !important;
+  padding: 18px 20px !important;
+}
+html body.admin .page-content .btn {
+  border-radius: 12px !important;
+  padding: 9px 18px !important;
+  min-height: 40px !important;
+}
+html body.admin .page-content .btn:not(.btn-primary):not(.btn-danger) {
+  border: 1px solid var(--adm-edge-soft) !important;
+}
+html body.admin .page-content .icon-btn { border-radius: 12px !important; }
+html body.admin dialog.modal,
+html body.admin .modal {
+  border: 1px solid var(--adm-edge) !important;
+  border-radius: 22px !important;
+  padding: 26px 28px !important;
+}
+
+/* Tables: framed, softly spaced rows, clear on both themes. */
+html body.admin .page-content .table-wrap {
+  border: 1px solid var(--adm-edge) !important;
+  border-radius: 18px !important;
+  background: var(--adm-well) !important;
+  background-image: none !important;
+  padding: 10px !important;
+  box-shadow: var(--neu-panel) !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) {
+  border: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 6px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
-  padding: 10px 8px !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  align-self: stretch !important;
+  width: 100% !important;
 }
-html body.admin.ep-dashboard .booking-cal .cal-day .d {
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) :is(th, td):not(#__nope__) {
+  border: 1px solid var(--adm-edge-soft) !important;
+  background: var(--adm-row) !important;
+  background-image: none !important;
+  color: var(--text, var(--neu-ink)) !important;
+  padding: 12px 15px !important;
+  font-size: .86rem !important;
+  line-height: 1.5 !important;
+  font-weight: 400 !important;
+  vertical-align: middle !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  box-shadow: none !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) :is(th, td) + :is(th, td) {
+  border-left: 0 !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) thead th:not(#__nope__) {
+  background: var(--adm-head) !important;
+  color: var(--muted) !important;
+  font-size: .76rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .06em !important;
+  text-transform: uppercase !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) thead th:first-child {
+  border-radius: 10px 0 0 10px !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) thead th:last-child {
+  border-radius: 0 10px 10px 0 !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) tbody td:first-child {
+  border-radius: 10px 0 0 10px !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) tbody td:last-child {
+  border-radius: 0 10px 10px 0 !important;
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) tbody tr:nth-child(even) {
+  --adm-row: var(--adm-row-alt);
+}
+html body.admin:not(#__nope__) #main.page-content :is(.table, table.table, .act-table, .acc-table, #reservationTable):not(#__nope__) tbody tr:hover {
+  --adm-row: var(--adm-head);
+}
+html body.admin .page-content .table small,
+html body.admin .page-content .table .sub { color: var(--muted) !important; }
+
+/* Re-applied owner tweaks after merge. */
+html body.admin .page-content .booking-cal .cal-day .d {
   font-size: 1.6rem !important;
   line-height: 1.1 !important;
-  font-weight: 800 !important;
 }
-
-/* Calendar: force large glass dates in the owner dashboard. */
-html body.admin #main .booking-cal .cal-grid .cal-day .d {
-  font-size: 1.6rem !important;
-  line-height: 1.1 !important;
-}
-
-/* Calendar: fill vertical space. */
-html body.admin.ep-dashboard .booking-cal .cal-grid .cal-day {
-  height: 100% !important;
-  min-height: 0 !important;
-}
-
-/* Calendar: stretch rows to fill card. */
-html body.admin #main .dash-layout .booking-cal .cal-grid {
-  grid-auto-rows: minmax(50px, 1fr) !important;
-}
-
-/* Calendar: larger month label. */
 html body.admin.ep-dashboard .booking-cal .cal-nav b {
   font-size: 1.5rem !important;
   font-weight: 700 !important;
 }
-
-/* Calendar: align bottom border with top of logout button. */
+html body.admin #main .dash-layout .booking-cal .cal-grid {
+  grid-auto-rows: minmax(58.5px, 1fr) !important;
+}
 html body.admin.ep-dashboard .booking-cal {
   max-height: 593px !important;
 }
-
-/* Reports & Exports: make data visible in print preview. */
 @media print {
   html body.admin.ep-reports .page-content,
   html body.admin.ep-reports .page-content * {

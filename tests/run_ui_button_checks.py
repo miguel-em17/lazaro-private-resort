@@ -392,10 +392,10 @@ check('Payment history has an inline Print action',
 check('Payment history Filter button is present',
       '<button class="btn btn-primary">Filter</button>' in hub)
 
-check('Analytics dashboard exposes compact detail tiles, dialog and print action',
+check('Analytics dashboard exposes compact detail tiles and dialog',
       all('data-analytics-view="%s"' % view in analytics for view in ('occ', 'pay', 'meth', 'perf')) and
       'id="analyticsDetailDialog"' in analytics and 'data-analytics-close' in analytics and
-      'id="printAnalytics"' in analytics and 'onclick="window.print()"' in analytics)
+      'id="printAnalytics"' not in analytics)
 
 check('Refund panel Record refund button is present',
       'id="refunds-panel"' in hub and 'Record refund' in hub)
@@ -542,9 +542,9 @@ check('Amount suggestions open only after typing and remember usage',
       'data-suggest-apply="toggle"' in (ROOT / 'templates' / 'accommodations.html').read_text(encoding='utf-8') and
       'data-suggest-apply="size"' in (ROOT / 'templates' / 'guest_book.html').read_text(encoding='utf-8') and
       'document.querySelectorAll(\'[data-suggest-target]\')' in app_js)
-check('Period pickers start on the left',
-      'row wrap analytics-head-actions' in headless_pages['/analytics'] and
-      'class="row wrap end analytics-head-actions"' not in headless_pages['/analytics'] and
+check('Period pickers and print action are removed from analytics',
+      'analytics-head-actions' not in headless_pages['/analytics'] and
+      'id="rangeForm"' not in headless_pages['/analytics'] and
       'html body.admin .page-content .analytics-head-actions {' in glass_css and
       'html body.admin .page-content #revenue-dashboard form.filters {' in glass_css and
       'justify-content: flex-start !important;' in glass_css)
@@ -552,7 +552,7 @@ check('Pay-through stays off owner pages',
       'Pay through:' not in headless_pages['/reservations'] and
       'Pay through:' not in owner.get('/reservation/%d' % RESERVATION_ID).get_data(as_text=True))
 check('Header controls remain on analytics, reports and maintenance',
-      'id="rangeForm"' in headless_pages['/analytics'] and
+      'id="rangeForm"' not in headless_pages['/analytics'] and
       'Export CSV' in headless_pages['/reports'] and
       'onclick="window.print()"' in headless_pages['/reports'])
 

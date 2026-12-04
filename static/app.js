@@ -557,6 +557,26 @@
     /* Ctrl/Cmd-click copies instead of opening */
     if (e.ctrlKey || e.metaKey) { e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim()); }
   });
+
+  /* ---- Guest menu: glassmorphism for ALL buttons; skip already-glassmorphic. ---- */
+  function applyGuestGlassButtons() {
+    if (!document.body || !document.body.classList.contains('guest')) return;
+    var sel = 'button, .btn, a.btn, .icon-btn, .g-link, .cal-btn, .home-action, .home-action-primary, .nav-btn, .stay-actions a, .track-btn, .contact-btn, [data-track], [data-contact], .btn-primary, .btn-ghost, .btn-block';
+    document.querySelectorAll(sel).forEach(function (btn) {
+      if (btn.classList.contains('guest-glass-btn')) return;
+      if (/glass/i.test(btn.className)) return; /* already glassmorphic: don't touch */
+      var cs;
+      try { cs = getComputedStyle(btn); } catch (e) { cs = null; }
+      var back = '';
+      if (cs) {
+        back = cs.backdropFilter || cs.webkitBackdropFilter || cs.getPropertyValue('-webkit-backdrop-filter') || '';
+        if (cs.backdropFilter === 'none' && (cs.webkitBackdropFilter === 'none' || !cs.webkitBackdropFilter)) back = '';
+      }
+      if (back && back !== 'none') return; /* already glassmorphic: don't touch */
+      btn.classList.add('guest-glass-btn');
+    });
+  }
+  applyGuestGlassButtons();
 })();
 
 /* Maintenance report rows: an edit icon next to the badges toggles the
