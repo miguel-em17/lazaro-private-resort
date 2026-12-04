@@ -6304,7 +6304,7 @@ html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8
 html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
 html:not(.sb-open) body.admin .sidebar .nav-item span,
 html:not(.sb-open) body.admin .sidebar .side-label,
-html:not(.sb-open) body.admin .sidebar .side-palm,
+html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
 html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }
 
@@ -6392,4 +6392,27 @@ html body.admin:not(#__nope__)::backdrop {
   box-shadow: none !important;
   -webkit-box-shadow: none !important;
   text-shadow: none !important;
+}
+
+/* ==========================================================================
+   Calendar & Bookings pending dot in the sidebar nav
+   ========================================================================== */
+html body.admin .sidebar .nav-item { position: relative; }
+html body.admin .sidebar .nav-dot {
+  margin-left: auto;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #ff5a6a;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.18);
+  flex: 0 0 auto;
+}
+html body.admin .sidebar .nav-dot[hidden] { display: none !important; }
+
+/* ==========================================================================
+   Email responsiveness in the owner dashboard
+   ========================================================================== */
+.contact-link.contact-email { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+html body.admin table td, html body.admin table th { overflow-wrap: anywhere; word-break: break-word; }
+@media (max-width: 900px) {
+  html body.admin .grid.g2 { grid-template-columns: 1fr !important; }
 }

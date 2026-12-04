@@ -1742,13 +1742,16 @@ def inject_globals():
                'address': (site['address'] or '').strip() or 'Lazaro Private Resort'}
     ctx = {'user': u, 'today': today().isoformat(), 'site': site, 'contact': contact,
            'pay_options': payment_options(site),
-           'unread_count': 0, 'recent_notifications': []}
+           'unread_count': 0, 'recent_notifications': [], 'pending_bookings': 0}
     if u:
         conn = db()
         ctx['unread_count'] = conn.execute(
             'SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
         ctx['recent_notifications'] = conn.execute(
             'SELECT * FROM notifications WHERE recipient_id=? ORDER BY created_at DESC, id DESC LIMIT 6', (u['id'],)).fetchall()
+        if can('bookings'):
+            ctx['pending_bookings'] = conn.execute(
+                "SELECT COUNT(*) n FROM reservations WHERE status='Pending'").fetchone()['n']
     return ctx
 
 
@@ -4459,8 +4462,14 @@ def notifications():
 def notifications_summary():
     """Tiny JSON used by the bell to refresh its badge without a page reload."""
     u = current_user()
-    n = db().execute('SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
-    resp = jsonify(unread=n)
+    n = 0
+    pending = 0
+    if u:
+        conn = db()
+        n = conn.execute('SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
+        if can('bookings'):
+            pending = conn.execute("SELECT COUNT(*) n FROM reservations WHERE status='Pending'").fetchone()['n']
+    resp = jsonify(unread=n, pending=pending)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
