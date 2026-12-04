@@ -15,6 +15,7 @@ import secrets
 import smtplib
 import sqlite3
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -91,6 +92,45 @@ UPLOAD_DIR = os.path.join(BASE_DIR, 'static', 'uploads')
 PAYMENT_UPLOAD_DIR = os.path.join(DATA_DIR, 'payment_uploads')
 for _d in (BACKUP_DIR, INSTANCE_DIR, UPLOAD_DIR, PAYMENT_UPLOAD_DIR):
     os.makedirs(_d, exist_ok=True)
+def _resolve_safe_backup_dir():
+    """Return a snapshot folder that lives outside the project folder.
+
+    The project folder is sometimes replaced wholesale (re-extracting the
+    download deletes `.git`, `backups/` and the database along with it), so a
+    copy kept inside it is not a real backup. Snapshots therefore go to the
+    user's local application data folder, which no extraction touches.
+    Override the location with LAZARO_SAFE_BACKUP_DIR.
+    """
+    candidates = []
+    override = (os.environ.get('LAZARO_SAFE_BACKUP_DIR') or '').strip()
+    if override:
+        candidates.append(override)
+    if os.name == 'nt':
+        for root in (os.environ.get('LOCALAPPDATA'), os.environ.get('USERPROFILE')):
+            if root:
+                candidates.append(os.path.join(root, 'LazaroResort', 'db-backups'))
+    else:
+        candidates.append(os.path.join(os.path.expanduser('~'), '.lazaro-resort', 'db-backups'))
+    candidates.append(os.path.join(os.path.expanduser('~'), 'LazaroResort-db-backups'))
+    base = os.path.normcase(BASE_DIR)
+    for path in candidates:
+        path = os.path.abspath(os.path.expanduser(path))
+        if os.path.normcase(path) == base or os.path.normcase(path).startswith(base + os.sep):
+            continue  # never inside the folder that gets replaced
+        try:
+            os.makedirs(path, exist_ok=True)
+            return path
+        except OSError:
+            continue
+    return os.path.join(os.path.expanduser('~'), 'LazaroResort-db-backups')
+
+
+SAFE_BACKUP_DIR = _resolve_safe_backup_dir()
+try:
+    SAFE_BACKUP_KEEP = max(3, int(os.environ.get('LAZARO_BACKUP_KEEP', '40')))
+except (TypeError, ValueError):
+    SAFE_BACKUP_KEEP = 40
+
 for _legacy in os.listdir(UPLOAD_DIR):
     if _legacy.startswith('ref-') and os.path.isfile(os.path.join(UPLOAD_DIR, _legacy)):
         _target = os.path.join(PAYMENT_UPLOAD_DIR, _legacy)
@@ -309,18 +349,135 @@ def today():
     return datetime.now(APP_TZ).date()
 
 
-def backup_db(label='manual'):
-    """Copy the live database using SQLite's online backup API."""
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
-    dest = os.path.join(BACKUP_DIR, name)
-    src = sqlite3.connect(DB_PATH)
+def _copy_database(dest):
+    """Consistent copy of the live database using SQLite's online backup API."""
+    folder = os.path.dirname(dest)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    src = sqlite3.connect(DB_PATH, timeout=10)
     dst = sqlite3.connect(dest)
     try:
         src.backup(dst)
     finally:
         dst.close()
         src.close()
+    return dest
+
+
+def _db_signature():
+    """Row counts used to skip a snapshot when nothing changed since the last one."""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            counts = []
+            for table in ('reservations', 'guests', 'payments', 'activity_logs',
+                          'accommodations', 'users', 'maintenance'):
+                try:
+                    counts.append(conn.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0])
+                except sqlite3.Error:
+                    counts.append(-1)
+            return counts
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return None
+
+
+def _data_weight(path):
+    """Row total used to decide which copy deserves the stable 'latest' name."""
+    try:
+        conn = sqlite3.connect(path)
+        try:
+            total = 0
+            for table in ('reservations', 'guests', 'payments'):
+                try:
+                    total += conn.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0]
+                except sqlite3.Error:
+                    pass
+            return total
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return 0
+
+
+def _rotate_safe_backups():
+    """Keep the newest SAFE_BACKUP_KEEP dated snapshots; the latest copy always stays."""
+    try:
+        files = [f for f in os.listdir(SAFE_BACKUP_DIR)
+                 if f.startswith('lazaro_resort_') and f.endswith('.db')
+                 and f != 'lazaro_resort_latest.db']
+        files.sort(key=lambda f: os.path.getmtime(os.path.join(SAFE_BACKUP_DIR, f)), reverse=True)
+        for stale in files[SAFE_BACKUP_KEEP:]:
+            try:
+                os.remove(os.path.join(SAFE_BACKUP_DIR, stale))
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
+def safe_backup(label='auto', force=False):
+    """Snapshot the database outside the project folder.
+
+    Writes a dated copy plus `lazaro_resort_latest.db` (a stable name that can
+    be copied back at any time) so losing the project folder never loses the
+    bookings. Identical snapshots are skipped unless force=True.
+    Returns the new file name, or None when nothing was written.
+    """
+    if not (os.path.exists(DB_PATH) and os.path.getsize(DB_PATH) > 0):
+        return None
+    try:
+        os.makedirs(SAFE_BACKUP_DIR, exist_ok=True)
+    except OSError:
+        return None
+    marker = os.path.join(SAFE_BACKUP_DIR, 'last_backup.json')
+    signature = _db_signature()
+    if not force and signature is not None:
+        try:
+            with open(marker, encoding='utf-8') as fh:
+                last = json.load(fh)
+        except (OSError, ValueError):
+            last = {}
+        if (last.get('signature') == signature and last.get('file')
+                and os.path.exists(os.path.join(SAFE_BACKUP_DIR, last['file']))):
+            return None
+    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
+    try:
+        _copy_database(os.path.join(SAFE_BACKUP_DIR, name))
+    except (OSError, sqlite3.Error):
+        return None
+    latest = os.path.join(SAFE_BACKUP_DIR, 'lazaro_resort_latest.db')
+    try:
+        # An empty or freshly seeded database must never replace a fuller copy.
+        if not os.path.exists(latest) or _data_weight(DB_PATH) >= _data_weight(latest):
+            _copy_database(latest)
+    except (OSError, sqlite3.Error):
+        pass
+    try:
+        with open(marker, 'w', encoding='utf-8') as fh:
+            json.dump({'file': name, 'signature': signature or [], 'saved_at': now()}, fh)
+    except OSError:
+        pass
+    _rotate_safe_backups()
+    return name
+
+
+def _auto_backup_loop(interval_hours=6.0):
+    """Keep snapshotting while the server runs, so a long uptime still gets copies."""
+    while True:
+        time.sleep(interval_hours * 3600)
+        try:
+            safe_backup('periodic')
+        except Exception:  # never let a backup problem stop the app
+            app.logger.exception('Automatic database backup failed')
+
+
+def backup_db(label='manual'):
+    """Copy the live database into backups/ and the outside-the-project folder."""
+    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
+    _copy_database(os.path.join(BACKUP_DIR, name))
+    safe_backup(label, force=True)
     return name
 
 
@@ -441,6 +598,8 @@ def init_db():
 
 
 init_db()
+# A copy that survives the project folder being replaced by a re-extract.
+safe_backup('startup')
 enhance.register(app, sys.modules[__name__])
 
 
@@ -2550,6 +2709,11 @@ def verify_scan():
     # for missing/uncertain OCR fields, unreadable labels, or an OCR timeout.
     # Retain the existing portrait/face matching and specimen checks.
     reasons = []
+    # Reject only when the upload carries no information at all (blank/blurred
+    # image and no QR). Partial or uncertain OCR still goes to manual review.
+    if (not v['is_demo'] and not ocr_text.strip() and not qr_text.strip()
+            and not any(fields.get(k) for k in ('full_name', 'dob', 'id_number'))):
+        reasons.append('no recognizable ID information was found')
     if descriptor is None:
         reasons.append('the portrait on the ID could not be detected')
     if not v['is_demo'] and (re.search(r'\bSPECIMEN\b', ocr_text, re.I) or
@@ -4371,4 +4535,7 @@ def server_error(e):
 
 
 if __name__ == '__main__':
+    if os.environ.get('LAZARO_AUTO_BACKUP', '1') != '0':
+        threading.Thread(target=_auto_backup_loop, name='db-auto-backup', daemon=True).start()
+    print(f'Database snapshots: {SAFE_BACKUP_DIR}')
     app.run(host='127.0.0.1', port=int(os.environ.get('PORT', 5000)), debug=os.environ.get('FLASK_DEBUG') == '1')

@@ -23,6 +23,19 @@
 - I-verify ang restore procedure sa staging bago ang production migration.
 - Ang SQLite legacy backup ay nasa `backups/`; para sa MySQL gamitin ang `mysqldump` o katumbas na tool ng hosting provider.
 
+### Automatic na backup sa labas ng project folder
+
+- Kapag nag-start ang app, gumagawa ito ng snapshot ng database sa labas ng project folder:
+  `%LOCALAPPDATA%\LazaroResort\db-backups` sa Windows, `~/.lazaro-resort/db-backups` sa macOS/Linux.
+  Hindi ito nabubura kapag ni-extract muli ang project zip.
+- Bawat snapshot ay may petsa (`lazaro_resort_startup_*.db`); may `lazaro_resort_latest.db` din
+  na laging pinakabago at madaling kopyahin pabalik. 40 ang itinatago (baguhin sa `LAZARO_BACKUP_KEEP`).
+- Habang tumatakbo ang server, may snapshot kada 6 oras kung may nabago sa data.
+  I-off sa `LAZARO_AUTO_BACKUP=0`, at palitan ang lokasyon sa `LAZARO_SAFE_BACKUP_DIR`.
+- Bago mag-restore, patayin ang server: `python tools/restore_safe_backup.py` (listahan),
+  tapos `python tools/restore_safe_backup.py latest` (o index/name). Awtomatikong naka-backup
+  ang kasalukuyang database bago ito palitan.
+
 ## Verification incidents
 
 - Kung maraming false reject: i-check ang lighting, camera permissions, OCR text quality, at `failure_reason` sa verification record.
