@@ -6302,7 +6302,7 @@ html body.admin .sidebar .nav-item span { transition: opacity .2s ease; }
 /* Closed (hidden): narrow icon-only rail; titles + labels hidden; icons shown. */
 html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8px !important; }
 html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
-html:not(.sb-open) body.admin .sidebar .nav-item span,
+html:not(.sb-open) body.admin .sidebar .nav-item > span:not(.nav-dot),
 html:not(.sb-open) body.admin .sidebar .side-label,
 html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
@@ -6399,6 +6399,7 @@ html body.admin:not(#__nope__)::backdrop {
    ========================================================================== */
 html body.admin .sidebar .nav-item { position: relative; }
 html body.admin .sidebar .nav-dot {
+  display: inline-block;
   margin-left: auto;
   width: 9px; height: 9px;
   border-radius: 50%;
