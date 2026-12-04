@@ -141,11 +141,12 @@
     modal.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
   }
 
-  // Preselect today (or the next booking day) without popping a modal on load.
+  // Preselect today (or the next booking day) for highlighting only. The Summary
+  // panel already lists every reservation in this month automatically, so we
+  // do not overwrite it with a single date on load.
   var start = document.querySelector('.cal-day.today:not(.out)') || document.querySelector('.cal-day.has:not(.out)');
   if (start) {
     start.classList.add('selected');
     start.setAttribute('aria-pressed', 'true');
-    show(start.getAttribute('data-date'));
   }
 })();

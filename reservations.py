@@ -410,7 +410,21 @@ def dashboard():
     hour = datetime.now().hour
     kpi = {'greeting': 'Good morning' if hour < 12 else ('Good afternoon' if hour < 18 else 'Good evening')}
     day_data = {d['date']: d['items'] for w in cal['weeks'] for d in w if d['items']}
+    # Unique reservations in the viewed month, so the Summary panel can display
+    # all of them automatically (without having to click a date first).
+    _seen = set()
+    month_summary = []
+    for _w in cal['weeks']:
+        for _d in _w:
+            if _d.get('empty'):
+                continue
+            for _it in (_d.get('items') or []):
+                if _it['id'] not in _seen:
+                    _seen.add(_it['id'])
+                    month_summary.append(_it)
+    month_summary.sort(key=lambda r: (str(r.get('checkin') or ''), r.get('id') or 0))
     return render_template('dashboard.html', kpi=kpi, calendar_data=cal, day_data=day_data,
+                           month_summary=month_summary,
                            accs=conn.execute('SELECT id,name FROM accommodations ORDER BY name').fetchall(),
                            f={'acc': acc_id or '', 'month': cal['month_value']})
 

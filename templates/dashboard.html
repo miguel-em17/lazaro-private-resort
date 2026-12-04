@@ -46,7 +46,16 @@
       </dialog>
       </section>
       <aside class="day-summary" id="daySummary" aria-live="polite" aria-label="Selected date summary">
-        <div class="day-summary-head"><b>Summary</b><small>Select a date</small></div>
+        <div class="day-summary-head"><b>Summary</b><small>{{ month_summary|length }} reservation{{ '' if month_summary|length == 1 else 's' }} this month</small></div>
+        {% for r in month_summary %}
+        <article class="day-summary-item status-{{ (r.status or 'Other')|lower|replace(' ', '-') }}" data-status="{{ r.status }}">
+          <b class="day-summary-guest">{{ r.guest_name }}</b>
+          <span class="day-summary-date">{{ r.checkin|pdate }}</span>
+          <span class="day-summary-type">{{ r.booking_type or 'Overnight' }}</span>
+          <small class="day-summary-meta"><span class="badge badge-{{ (r.status or 'Other')|lower|replace(' ', '-') }}">{{ r.status }}</span> {{ r.accommodation or '' }}</small>
+        </article>
+        {% endfor %}
+        {% if not month_summary %}<p class="day-summary-empty">No bookings this month.</p>{% endif %}
       </aside>
     </div>
   </div>
