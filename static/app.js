@@ -61,7 +61,7 @@
   function closeSidebar() { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); }
   if (burger && sidebar) {
     syncSidebar();
-    burger.addEventListener('click', function (e) { e.stopPropagation(); setSidebar(!root.classList.contains('sb-open')); });
+    burger.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setSidebar(!root.classList.contains('sb-open')); });
     window.addEventListener('resize', function () { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); });
   }
   if (scrim) scrim.addEventListener('click', function () { setSidebar(false, false); });
@@ -71,6 +71,12 @@
   document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
     var input = document.getElementById(btn.getAttribute('data-toggle-password'));
     if (!input) return;
+    /* Password stays hidden while typing; only reveal when eye is pressed. */
+    input.type = 'password';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Show password');
+    var iShow = btn.querySelector('.i-show'); if (iShow) iShow.classList.remove('hidden');
+    var iHide = btn.querySelector('.i-hide'); if (iHide) iHide.classList.add('hidden');
     btn.addEventListener('click', function () {
       var show = input.type === 'password';
       input.type = show ? 'text' : 'password';
@@ -231,6 +237,342 @@
         f.dataset.confirmed = '1'; f.submit();
       });
   }, true);
+})();
+
+// Amount suggestions: show only after the linked money field is typed in.
+// They behave like a search: filter as you type, order by how often an amount
+// was picked, then by most recent, and never block typing a custom value.
+(function () {
+  var KEY = 'lazaro_quickpick_history';
+  var FALLBACK = ['100', '500', '1000', '2000', '5000', '8000'];
+
+  function history() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function remember(value, picked) {
+    if (!/^\d+(\.\d+)?$/.test(value)) return;
+    var data = history(), row = data[value] || { likes: 0, at: 0 };
+    row.likes = (row.likes || 0) + (picked ? 1 : 0);
+    row.at = Date.now();
+    data[value] = row;
+    store(data);
+  }
+  function suggestions(wrap) {
+    var data = history();
+    var list = (wrap.getAttribute('data-amt-values') || '').split(',').filter(Boolean);
+    if (!list.length) list = FALLBACK.slice();
+    Object.keys(data).forEach(function (v) { if (list.indexOf(v) === -1) list.push(v); });
+    return list.map(function (v) {
+      var row = data[v] || { likes: 0, at: 0 };
+      return { value: v, likes: row.likes || 0, at: row.at || 0 };
+    }).sort(function (a, b) {
+      return b.likes - a.likes || b.at - a.at || Number(a.value) - Number(b.value);
+    });
+  }
+  function render(wrap, input) {
+    var list = wrap.querySelector('.amt-presets-list');
+    if (!list) return;
+    var typed = input.value.replace(/[^0-9]/g, '');
+    list.innerHTML = '';
+    suggestions(wrap).forEach(function (item) {
+      if (typed && item.value.indexOf(typed) === -1) return;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('role', 'option');
+      chip.setAttribute('data-amt', item.value);
+      chip.textContent = '₱' + Number(item.value).toLocaleString('en-PH');
+      if (item.likes) chip.title = 'Picked ' + item.likes + ' time' + (item.likes === 1 ? '' : 's');
+      list.appendChild(chip);
+    });
+    wrap.hidden = !list.children.length;
+  }
+  document.querySelectorAll('[data-amt-target]').forEach(function (wrap) {
+    var input = document.getElementById(wrap.getAttribute('data-amt-target'));
+    if (!input) return;
+    var picked = false;
+    wrap.hidden = true;
+    input.addEventListener('input', function () { render(wrap, input); });
+    input.addEventListener('change', function () {
+      if (picked) { picked = false; return; }
+      if (input.value.trim()) { remember(input.value.trim(), false); render(wrap, input); }
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') wrap.hidden = true;
+    });
+    input.addEventListener('blur', function () {
+      setTimeout(function () { wrap.hidden = true; }, 140);
+    });
+    wrap.addEventListener('mousedown', function (e) {
+      if (e.target.closest('[data-amt]')) e.preventDefault();
+    });
+    wrap.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-amt]');
+      if (!chip) return;
+      var value = chip.getAttribute('data-amt');
+      input.value = value;
+      remember(value, true);
+      picked = true;
+      render(wrap, input);
+      ['input', 'change'].forEach(function (type) {
+        if (typeof Event === 'function') input.dispatchEvent(new Event(type, { bubbles: true }));
+      });
+      input.focus();
+    });
+  });
+})();
+
+// The same search-like treatment for every other quick-pick: maintenance
+// searches, rates, description starters, amenities and guest group sizes.
+(function () {
+  var KEY = 'lazaro_quickpick_history';
+
+  function history() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function remember(value, picked) {
+    if (!value) return;
+    var data = history(), row = data[value] || { likes: 0, at: 0 };
+    row.likes = (row.likes || 0) + (picked ? 1 : 0);
+    row.at = Date.now();
+    data[value] = row;
+    store(data);
+  }
+  function items(wrap) {
+    var values = (wrap.getAttribute('data-suggest-values') || '').split('|').filter(Boolean);
+    var labels = (wrap.getAttribute('data-suggest-labels') || '').split('|');
+    var data = history();
+    return values.map(function (v, i) {
+      var row = data[v] || { likes: 0, at: 0 };
+      return { value: v, label: labels[i] || v, likes: row.likes || 0, at: row.at || 0 };
+    }).sort(function (a, b) {
+      return b.likes - a.likes || b.at - a.at || a.label.localeCompare(b.label);
+    });
+  }
+  function render(wrap, input) {
+    var list = wrap.querySelector('.amt-presets-list');
+    if (!list) return;
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    var typed = input.value.trim().toLowerCase();
+    var chosen = mode === 'toggle'
+      ? input.value.split(',').map(function (s) { return s.trim().toLowerCase(); }) : [];
+    list.innerHTML = '';
+    items(wrap).forEach(function (item) {
+      if (typed && item.label.toLowerCase().indexOf(typed) === -1 &&
+          item.value.toLowerCase().indexOf(typed) === -1) return;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip-btn';
+      chip.setAttribute('role', 'option');
+      chip.setAttribute('data-suggest-value', item.value);
+      chip.textContent = item.label;
+      if (item.likes) chip.title = 'Picked ' + item.likes + ' time' + (item.likes === 1 ? '' : 's');
+      if (mode === 'toggle') chip.setAttribute('aria-pressed',
+        chosen.indexOf(item.value.toLowerCase()) >= 0 ? 'true' : 'false');
+      if (mode === 'size' && input.max && Number(item.value) > Number(input.max)) {
+        chip.disabled = true;
+        chip.setAttribute('aria-disabled', 'true');
+      }
+      list.appendChild(chip);
+    });
+    wrap.hidden = !list.children.length;
+  }
+  function apply(wrap, input, value) {
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    if (mode === 'submit') {
+      input.value = value;
+      var form = input.closest('form');
+      if (form) form.submit();
+      return;
+    }
+    if (mode === 'append') {
+      var current = input.value.trim();
+      input.value = current ? current + (/\.$/.test(current) ? ' ' : ', ') + value : value;
+    } else if (mode === 'toggle') {
+      var list = input.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      var at = -1;
+      list.forEach(function (x, i) { if (x.toLowerCase() === value.toLowerCase()) at = i; });
+      if (at >= 0) list.splice(at, 1); else list.push(value);
+      input.value = list.join(', ');
+    } else {
+      input.value = value;
+    }
+    ['input', 'change'].forEach(function (type) {
+      if (typeof Event === 'function') input.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+    input.focus();
+  }
+  document.querySelectorAll('[data-suggest-target]').forEach(function (wrap) {
+    var input = document.getElementById(wrap.getAttribute('data-suggest-target'));
+    if (!input) return;
+    var mode = wrap.getAttribute('data-suggest-apply') || 'set';
+    var picked = false;
+    wrap.hidden = true;
+    input.addEventListener('input', function () { render(wrap, input); });
+    input.addEventListener('change', function () {
+      if (picked) { picked = false; return; }
+      if (mode === 'toggle') return;
+      if (input.value.trim()) { remember(input.value.trim(), false); render(wrap, input); }
+    });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') wrap.hidden = true; });
+    input.addEventListener('blur', function () {
+      setTimeout(function () { wrap.hidden = true; }, 140);
+    });
+    wrap.addEventListener('mousedown', function (e) {
+      if (e.target.closest('[data-suggest-value]')) e.preventDefault();
+    });
+    wrap.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-suggest-value]');
+      if (!chip || chip.disabled) return;
+      var value = chip.getAttribute('data-suggest-value');
+      remember(value, true);
+      picked = true;
+      apply(wrap, input, value);
+      render(wrap, input);
+    });
+  });
+})();
+
+// Password-reset helpers: a quiet countdown for the emailed code and a small
+// chooser for people who already have a code but want to use their phone.
+(function () {
+  document.querySelectorAll('[data-auth-timer]').forEach(function (el) {
+    var total = parseInt(el.getAttribute('data-auth-timer'), 10);
+    var left = total;
+    var clock = el.querySelector('.auth-timer-clock');
+    if (!clock || !isFinite(left) || left < 0) return;
+    var timer = null;
+    var waiting = el.hasAttribute('data-auth-timer-wait-start') || el.getAttribute('data-auth-timer-wait-start') === '1';
+    function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(paint, 1000); }
+    function paint() {
+      clock.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+      el.classList.toggle('is-done', left === 0);
+      if (!waiting && left > 0) { left -= 1; schedule(); }
+    }
+    function start() {
+      if (!waiting) return;
+      waiting = false;
+      left = total;
+      paint();
+    }
+    paint();
+    if (waiting) {
+      var form = el.closest('form');
+      if (form) form.addEventListener('submit', start);
+    }
+  });
+
+  // Six-digit reset codes and 11-digit phone numbers accept digits only.
+  document.querySelectorAll('.code-input').forEach(function (input) {
+    function digitsOnly() {
+      var clean = input.value.replace(/\D/g, '').slice(0, 6);
+      if (input.value !== clean) input.value = clean;
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key && e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+    });
+    input.addEventListener('input', digitsOnly);
+    input.addEventListener('paste', function () { setTimeout(digitsOnly, 0); });
+  });
+
+  var phone = document.getElementById('reset-phone');
+  if (phone) {
+    phone.addEventListener('keydown', function (e) {
+      if (e.key && e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+    });
+    phone.addEventListener('input', function () {
+      var clean = phone.value.replace(/\D/g, '').slice(0, 11);
+      if (phone.value !== clean) phone.value = clean;
+    });
+    phone.addEventListener('paste', function () { setTimeout(function () {
+      var clean = phone.value.replace(/\D/g, '').slice(0, 11);
+      if (phone.value !== clean) phone.value = clean;
+    }, 0); });
+  }
+
+  // Strict visible 60-second resend cooldown; backend also enforces it.
+  document.querySelectorAll('[data-resend-form]').forEach(function (form) {
+    var btn = form.querySelector('[data-resend-button]');
+    if (!btn) return;
+    var seconds = parseInt(form.getAttribute('data-resend-seconds'), 10) || 60;
+    var label = btn.textContent || 'Resend Code';
+    btn.disabled = true; btn.textContent = 'Resend code in ' + seconds + 's...';
+    var tick = setInterval(function () {
+      seconds -= 1;
+      if (seconds > 0) { btn.textContent = 'Resend code in ' + seconds + 's...'; return; }
+      clearInterval(tick); btn.disabled = false; btn.textContent = 'Resend Code';
+    }, 1000);
+  });
+
+  var chooser = document.getElementById('codeChoiceDialog');
+  var opener = document.querySelector('[data-code-choice]');
+  if (!chooser || !opener || !chooser.showModal) return;
+  opener.addEventListener('click', function (e) {
+    e.preventDefault();
+    chooser.showModal();
+  });
+  chooser.addEventListener('click', function (e) {
+    if (e.target === chooser) chooser.close();
+  });
+})();
+
+/* Copy-to-clipboard fallback for contact links (tel:/mailto:/Facebook).
+   Primary click still runs the native action; Right-click or Ctrl/Cmd-click
+   copies the value. Shows a small toast/tooltip. */
+(function () {
+  function flash(msg) {
+    var t = document.getElementById('lzCopyToast');
+    if (!t) { t = document.createElement('div'); t.id = 'lzCopyToast'; t.className = 'lz-copy-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._timer); t._timer = setTimeout(function () { t.classList.remove('on'); }, 1400);
+  }
+  function copy(text) {
+    text = (text || '').trim();
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash('Copied'); }).catch(function () { legacyCopy(text); });
+    } else { legacyCopy(text); }
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); flash('Copied'); } catch (e) { flash(text); }
+    ta.remove();
+  }
+  document.addEventListener('contextmenu', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-copy]');
+    if (!a) return;
+    e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim());
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-copy]');
+    if (!a) return;
+    /* Ctrl/Cmd-click copies instead of opening */
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim()); }
+  });
+})();
+
+/* Maintenance report rows: an edit icon next to the badges toggles the
+   "update this report" panel inside the same report. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-maint-edit]') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('aria-controls');
+    var panel = id ? document.getElementById(id) : null;
+    if (!panel) return;
+    var open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('is-active', open);
+  });
 })();
 
 // Amount suggestions: show only after the linked money field is typed in.
@@ -538,5 +880,31 @@
     if (!a) return;
     /* Ctrl/Cmd-click copies instead of opening */
     if (e.ctrlKey || e.metaKey) { e.preventDefault(); copy(a.getAttribute('data-copy') || a.textContent.trim()); }
+  });
+})();
+
+/* "Show All" on the Maintenance Reports panel opens a popup listing every
+   maintenance report. Close via the button, backdrop, or Escape. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var openBtn = e.target && e.target.closest ? e.target.closest('[data-maint-showall]') : null;
+    if (openBtn) {
+      var id = openBtn.getAttribute('aria-controls');
+      var dlg = id ? document.getElementById(id) : null;
+      if (dlg) { if (dlg.showModal) { dlg.showModal(); } else { dlg.hidden = false; dlg.setAttribute('open', ''); } }
+      return;
+    }
+    var closeBtn = e.target && e.target.closest ? e.target.closest('[data-maint-showall-close]') : null;
+    if (closeBtn) {
+      var c = closeBtn.closest('dialog');
+      if (c) { if (c.close) { c.close(); } else { c.hidden = true; c.removeAttribute('open'); } }
+      return;
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var d = e.target;
+    if (d && d.tagName === 'DIALOG' && d.classList && d.classList.contains('maint-showall-dialog')) {
+      if (d.close) { d.close(); } else { d.hidden = true; d.removeAttribute('open'); }
+    }
   });
 })();

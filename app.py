@@ -8,6 +8,7 @@ if __name__ == '__main__':
 # Feature imports register routes and hooks on the shared Flask application.
 # Selected exports keep the existing enhancement module and test tools compatible.
 from config import (
+    SAFE_BACKUP_DIR,
     BACKUP_DIR,
     BASE_DIR,
     BLOCKING,
@@ -24,7 +25,7 @@ from config import (
     app,
     status_label,
 )
-from database import backup_db, db, init_db, now, tx
+from database import safe_backup, _auto_backup_loop, backup_db, db, init_db, now, tx
 from auth import can, current_user, login
 from web_helpers import deliverable_email, notify_resort_by_email, pdate, resort_row
 from notifications import _booking_email_details, mail_configured, notify, send_booking_emails, send_email
@@ -90,7 +91,12 @@ import re
 import hashlib
 
 init_db()
+if os.environ.get("LAZARO_AUTO_BACKUP", "1") != "0":
+    safe_backup("startup")
 enhance.register(app, sys.modules[__name__])
 
 if __name__ == '__main__':
+    import threading
+    if os.environ.get("LAZARO_AUTO_BACKUP", "1") != "0":
+        threading.Thread(target=_auto_backup_loop, name="db-auto-backup", daemon=True).start()
     app.run(host='127.0.0.1', port=int(os.environ.get('PORT', 5000)), debug=os.environ.get('FLASK_DEBUG') == '1')

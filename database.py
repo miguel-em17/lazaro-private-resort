@@ -2,9 +2,11 @@
 import lazaro_enhancements as enhance
 import lazaro_rooms as rooms
 import os
+import json
+import time
 import re
 import sqlite3
-from config import BACKUP_DIR, DB_PATH, SCHEMA_VERSION, app
+from config import SAFE_BACKUP_DIR, SAFE_BACKUP_KEEP, BACKUP_DIR, DB_PATH, SCHEMA_VERSION, app
 from contextlib import contextmanager
 from datetime import datetime
 from flask import g
@@ -20,7 +22,7 @@ CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, e
 CREATE TABLE IF NOT EXISTS identity_verifications (id INTEGER PRIMARY KEY, verify_key TEXT UNIQUE NOT NULL, guest_id INTEGER REFERENCES guests(id), status TEXT NOT NULL DEFAULT 'Started', stage TEXT NOT NULL DEFAULT 'upload', id_type TEXT DEFAULT '', full_name TEXT DEFAULT '', dob TEXT DEFAULT '', address TEXT DEFAULT '', id_number TEXT DEFAULT '', expiry TEXT DEFAULT '', age INTEGER DEFAULT 0, id_descriptor TEXT DEFAULT '', selfie_descriptor TEXT DEFAULT '', match_score REAL DEFAULT 0, consent INTEGER DEFAULT 0, is_demo INTEGER DEFAULT 0, scan_attempts INTEGER DEFAULT 0, face_attempts INTEGER DEFAULT 0, failure_reason TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, verified_at TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', reference_image TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0, photo TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY, recipient_id INTEGER REFERENCES users(id), category TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), target_type TEXT NOT NULL, target_id INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,target_type,target_id));
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
@@ -45,18 +47,135 @@ def now():
     return datetime.now(APP_TZ).strftime('%Y-%m-%d %H:%M:%S')
 
 
-def backup_db(label='manual'):
-    """Copy the live database using SQLite's online backup API."""
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
-    dest = os.path.join(BACKUP_DIR, name)
-    src = sqlite3.connect(DB_PATH)
+def _copy_database(dest):
+    """Consistent copy of the live database using SQLite's online backup API."""
+    folder = os.path.dirname(dest)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    src = sqlite3.connect(DB_PATH, timeout=10)
     dst = sqlite3.connect(dest)
     try:
         src.backup(dst)
     finally:
         dst.close()
         src.close()
+    return dest
+
+
+def _db_signature():
+    """Row counts used to skip a snapshot when nothing changed since the last one."""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            counts = []
+            for table in ('reservations', 'guests', 'payments', 'activity_logs',
+                          'accommodations', 'users', 'maintenance'):
+                try:
+                    counts.append(conn.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0])
+                except sqlite3.Error:
+                    counts.append(-1)
+            return counts
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return None
+
+
+def _data_weight(path):
+    """Row total used to decide which copy deserves the stable 'latest' name."""
+    try:
+        conn = sqlite3.connect(path)
+        try:
+            total = 0
+            for table in ('reservations', 'guests', 'payments'):
+                try:
+                    total += conn.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0]
+                except sqlite3.Error:
+                    pass
+            return total
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return 0
+
+
+def _rotate_safe_backups():
+    """Keep the newest SAFE_BACKUP_KEEP dated snapshots; the latest copy always stays."""
+    try:
+        files = [f for f in os.listdir(SAFE_BACKUP_DIR)
+                 if f.startswith('lazaro_resort_') and f.endswith('.db')
+                 and f != 'lazaro_resort_latest.db']
+        files.sort(key=lambda f: os.path.getmtime(os.path.join(SAFE_BACKUP_DIR, f)), reverse=True)
+        for stale in files[SAFE_BACKUP_KEEP:]:
+            try:
+                os.remove(os.path.join(SAFE_BACKUP_DIR, stale))
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
+def safe_backup(label='auto', force=False):
+    """Snapshot the database outside the project folder.
+
+    Writes a dated copy plus `lazaro_resort_latest.db` (a stable name that can
+    be copied back at any time) so losing the project folder never loses the
+    bookings. Identical snapshots are skipped unless force=True.
+    Returns the new file name, or None when nothing was written.
+    """
+    if not (os.path.exists(DB_PATH) and os.path.getsize(DB_PATH) > 0):
+        return None
+    try:
+        os.makedirs(SAFE_BACKUP_DIR, exist_ok=True)
+    except OSError:
+        return None
+    marker = os.path.join(SAFE_BACKUP_DIR, 'last_backup.json')
+    signature = _db_signature()
+    if not force and signature is not None:
+        try:
+            with open(marker, encoding='utf-8') as fh:
+                last = json.load(fh)
+        except (OSError, ValueError):
+            last = {}
+        if (last.get('signature') == signature and last.get('file')
+                and os.path.exists(os.path.join(SAFE_BACKUP_DIR, last['file']))):
+            return None
+    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
+    try:
+        _copy_database(os.path.join(SAFE_BACKUP_DIR, name))
+    except (OSError, sqlite3.Error):
+        return None
+    latest = os.path.join(SAFE_BACKUP_DIR, 'lazaro_resort_latest.db')
+    try:
+        # An empty or freshly seeded database must never replace a fuller copy.
+        if not os.path.exists(latest) or _data_weight(DB_PATH) >= _data_weight(latest):
+            _copy_database(latest)
+    except (OSError, sqlite3.Error):
+        pass
+    try:
+        with open(marker, 'w', encoding='utf-8') as fh:
+            json.dump({'file': name, 'signature': signature or [], 'saved_at': now()}, fh)
+    except OSError:
+        pass
+    _rotate_safe_backups()
+    return name
+
+
+def _auto_backup_loop(interval_hours=6.0):
+    """Keep snapshotting while the server runs, so a long uptime still gets copies."""
+    while True:
+        time.sleep(interval_hours * 3600)
+        try:
+            safe_backup('periodic')
+        except Exception:  # never let a backup problem stop the app
+            app.logger.exception('Automatic database backup failed')
+
+
+def backup_db(label='manual'):
+    """Copy the live database into backups/ and the outside-the-project folder."""
+    name = f"lazaro_resort_{label}_{datetime.now():%Y%m%d_%H%M%S}.db"
+    _copy_database(os.path.join(BACKUP_DIR, name))
+    safe_backup(label, force=True)
     return name
 
 
@@ -151,6 +270,7 @@ def init_db():
         _add_column(conn, 'maintenance', 'updated_by', 'INTEGER')
         _add_column(conn, 'maintenance', 'updated_at', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'blocks_accommodation', 'INTEGER NOT NULL DEFAULT 0')
+        _add_column(conn, 'maintenance', 'photo', "TEXT DEFAULT ''")
         # v7: guest identity data prefilled from the OCR/face verification wizard.
         for key in ('dob', 'address', 'id_number', 'id_type', 'id_expiry', 'identity_verified_at'):
             _add_column(conn, 'guests', key, "TEXT DEFAULT ''")

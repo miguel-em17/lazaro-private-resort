@@ -19,6 +19,8 @@ TMP = pathlib.Path(tempfile.gettempdir()) / 'lazaro_compact_views_test.db'
 shutil.copy2(ROOT / 'lazaro_resort.db', TMP)
 
 os.environ['LAZARO_DB'] = str(TMP)
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'compact-views-test-key'
 os.environ['MAIL_SERVER'] = ''
 os.environ['MAIL_USERNAME'] = ''
@@ -160,22 +162,22 @@ check('Default activity view shows only the current month',
       CURRENT_FIXTURE in hub_default and OLD_FIXTURE not in hub_default,
       {'current': CURRENT_FIXTURE in hub_default, 'old': OLD_FIXTURE in hub_default})
 
-check('Activity log shows five rows and six after Show all',
+check('Activity log shows five rows and six after Show More',
       activity_rows(hub_default) == 5 and activity_rows(hub_activity_all) == 6 and
-      '>Show all<' in hub_default and 'Show all 72' not in hub_default and
+      '>Show More<' in hub_default and 'Show all 72' not in hub_default and
       'Show less' in hub_activity_all and
       'Show Activity Logs' not in hub_default and 'Hide records' not in hub_default and
       'records · page' not in hub_default and '>Next<' not in hub_default and
       'html body.admin .page-content .act-reveal {' in glass and
       'margin-left: auto !important;' in glass,
       {'default': activity_rows(hub_default), 'all': activity_rows(hub_activity_all),
-       'showall': '>Show all<' in hub_default, 'less': 'Show less' in hub_activity_all,
+       'showmore': '>Show More<' in hub_default, 'less': 'Show less' in hub_activity_all,
        'css': 'html body.admin .page-content .act-reveal {' in glass,
        'mlauto': 'margin-left: auto !important;' in glass})
 
 check('Activity log defaults to five rows with no filter controls',
       'id="aQ"' not in hub_default and activity_rows(hub_default) == 5 and
-      '>Show all<' in hub_default and 'Show less' not in hub_default)
+      '>Show More<' in hub_default and 'Show less' not in hub_default)
 
 check('Selecting another month swaps the record list',
       OLD_FIXTURE in hub_old and CURRENT_FIXTURE not in hub_old,
@@ -185,7 +187,8 @@ check('Focused /activity uses the same compact month-scoped view',
       'class="activity-page"' in focused and 'id="am"' in focused and
       'name="month"' in focused and 'act-month-note' not in focused and
       'Show Activity Logs' not in focused and 'Hide records' not in focused and
-      table_rows(focused) == 5 and '>Show all<' in focused and
+      table_rows(focused) == 5 and '>Show More<' in focused and
+      'data-open-dialog="activityFullModal"' in focused and
       (CURRENT_FIXTURE in focused or OLD_FIXTURE in focused))
 
 check('Staff still has no activity month selector',

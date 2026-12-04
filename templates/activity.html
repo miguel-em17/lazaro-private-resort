@@ -26,9 +26,10 @@
   {% if page.total > 3 %}
   <div class="reveal-bar act-reveal">
     {% if show_all %}<a class="btn btn-ghost" href="{{ show_less_url }}">Show Less</a>
-    {% else %}<a class="btn btn-primary" href="{{ show_all_url }}">Show More</a>{% endif %}
+    {% else %}<button type="button" class="btn btn-primary" data-open-dialog="activityFullModal">Show More</button>{% endif %}
   </div>
   {% endif %}
+  {% include '_activity_full_modal.html' %}
 </section>
 {% endif %}
 </div>

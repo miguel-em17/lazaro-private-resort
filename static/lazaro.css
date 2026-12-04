@@ -528,7 +528,7 @@ html .page-head.compact { margin: 22px 0 18px; } html .page-head.compact h1 { fo
 @media (max-width: 980px) { .form-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .form-grid.cols-4 { grid-template-columns: 1fr; } }
 .acc-form .field.full, .acc-form textarea { width: 100%; }
-.maint-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
+.maint-grid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.7fr); gap: 22px; align-items: start; }
 .maint-grid #newIssue { position: sticky; top: 108px; }
 @media (max-width: 1100px) { .maint-grid { grid-template-columns: 1fr; } .maint-grid #newIssue { position: static; } }
 .gold-text { color: var(--gold-soft); font-weight: 600; }

@@ -5,7 +5,7 @@ import os
 import re
 import secrets
 import sqlite3
-from auth import current_user, login_required, owner_required, password_fingerprint, safe_next
+from auth import can, current_user, login_required, owner_required, password_fingerprint, safe_next
 from config import (
     ACC_KINDS,
     ALLOWED_EXTENSIONS,
@@ -330,8 +330,14 @@ def notifications():
 def notifications_summary():
     """Tiny JSON used by the bell to refresh its badge without a page reload."""
     u = current_user()
-    n = db().execute('SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
-    resp = jsonify(unread=n)
+    n = 0
+    pending = 0
+    if u:
+        conn = db()
+        n = conn.execute('SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
+        if can('bookings'):
+            pending = conn.execute("SELECT COUNT(*) n FROM reservations WHERE status='Pending'").fetchone()['n']
+    resp = jsonify(unread=n, pending=pending)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

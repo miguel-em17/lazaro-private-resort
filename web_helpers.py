@@ -1,6 +1,7 @@
 """Web helpers for Lazaro Private Resort."""
 import lazaro_rooms as rooms
 import os
+from urllib.parse import urlencode
 import re
 from auth import can, csrf_token, current_user
 from config import (
@@ -103,6 +104,11 @@ def mailto_href(e):
     return 'mailto:' + e if e else ''
 
 
+def gmail_href(e):
+    """Open Gmail web compose directly with this email as recipient; empty -> ''."""
+    e = (e or '').strip()
+    return 'https://mail.google.com/mail/?view=cm&fs=1&' + urlencode({'to': e}) if e else ''
+
 def facebook_url(v):
     """Resolve a Facebook profile URL, handle, or page name to a full URL."""
     v = (v or '').strip()
@@ -139,9 +145,11 @@ def show_email(e):
 
 app.jinja_env.globals['tel_href'] = tel_href
 app.jinja_env.globals['mailto_href'] = mailto_href
+app.jinja_env.globals['gmail_href'] = gmail_href
 app.jinja_env.globals['facebook_url'] = facebook_url
 app.jinja_env.filters['tel_href'] = tel_href
 app.jinja_env.filters['mailto_href'] = mailto_href
+app.jinja_env.filters['gmail_href'] = gmail_href
 app.jinja_env.filters['facebook_url'] = facebook_url
 
 
@@ -256,11 +264,14 @@ def inject_globals():
                'address': (site['address'] or '').strip() or 'Lazaro Private Resort'}
     ctx = {'user': u, 'today': today().isoformat(), 'site': site, 'contact': contact,
            'pay_options': payment_options(site),
-           'unread_count': 0, 'recent_notifications': []}
+           'unread_count': 0, 'recent_notifications': [], 'pending_bookings': 0}
     if u:
         conn = db()
         ctx['unread_count'] = conn.execute(
             'SELECT COUNT(*) n FROM notifications WHERE recipient_id=? AND is_read=0', (u['id'],)).fetchone()['n']
         ctx['recent_notifications'] = conn.execute(
             'SELECT * FROM notifications WHERE recipient_id=? ORDER BY created_at DESC, id DESC LIMIT 6', (u['id'],)).fetchall()
+        if can('bookings'):
+            ctx['pending_bookings'] = conn.execute(
+                "SELECT COUNT(*) n FROM reservations WHERE status='Pending'").fetchone()['n']
     return ctx

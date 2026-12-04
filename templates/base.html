@@ -26,7 +26,7 @@
   </a>
   <nav class="side-nav">
     <div class="side-label">Workspace</div>
-    <a class="nav-item {% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">{{ icon('calendar') }}<span>Calendar &amp; Bookings</span></a>
+    <a class="nav-item {% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">{{ icon('calendar') }}<span>Calendar &amp; Bookings</span><span class="nav-dot" id="calBookingsDot"{% if not pending_bookings %} hidden{% endif %} aria-hidden="true"></span><span class="sr-only">{% if pending_bookings %}{{ pending_bookings }} pending bookings{% endif %}</span></a>
     <a class="nav-item {% if ep in ('reservations','reservation_detail') %}active{% endif %}" href="{{ url_for('reservations') }}">{{ icon('bed') }}<span>Reservations</span></a>
     <a class="nav-item {% if ep=='analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">{{ icon('chart') }}<span>Analytics</span></a>
     {% if can('maintenance') %}<a class="nav-item {% if ep in ('maintenance','maintenance_update') %}active{% endif %}" href="{{ url_for('maintenance') }}">{{ icon('wrench') }}<span>Maintenance</span></a>{% endif %}

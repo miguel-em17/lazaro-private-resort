@@ -17,6 +17,8 @@ TMP = pathlib.Path(tempfile.gettempdir()) / 'lazaro_history_hub_test.db'
 shutil.copy2(ROOT / 'lazaro_resort.db', TMP)
 
 os.environ['LAZARO_DB'] = str(TMP)
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'history-hub-test-key'
 os.environ['MAIL_SERVER'] = ''
 os.environ['MAIL_USERNAME'] = ''
@@ -167,7 +169,8 @@ check('Activity tab is active server-side when requested',
 
 check('Activity records render inside the hub on demand',
       FIXTURE in activity_full and '<th>Time</th>' in activity_full and
-      'class="card"' in activity_full and '>Show all<' in activity_full,
+      'class="card"' in activity_full and '>Show More<' in activity_full and
+      'data-open-dialog="activityFullModal"' in activity_full,
       FIXTURE in activity_full)
 
 check('Booking records still render on demand',

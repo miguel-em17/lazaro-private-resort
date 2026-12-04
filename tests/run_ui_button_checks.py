@@ -18,6 +18,8 @@ TMP = pathlib.Path(tempfile.gettempdir()) / 'lazaro_ui_button_test.db'
 shutil.copy2(ROOT / 'lazaro_resort.db', TMP)
 
 os.environ['LAZARO_DB'] = str(TMP)
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'ui-button-test-key'
 os.environ['MAIL_SERVER'] = ''
 os.environ['MAIL_USERNAME'] = ''

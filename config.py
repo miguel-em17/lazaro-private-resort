@@ -60,6 +60,45 @@ for _d in (BACKUP_DIR, INSTANCE_DIR, UPLOAD_DIR, PAYMENT_UPLOAD_DIR):
     os.makedirs(_d, exist_ok=True)
 
 
+def _resolve_safe_backup_dir():
+    """Return a snapshot folder that lives outside the project folder.
+
+    The project folder is sometimes replaced wholesale (re-extracting the
+    download deletes `.git`, `backups/` and the database along with it), so a
+    copy kept inside it is not a real backup. Snapshots therefore go to the
+    user's local application data folder, which no extraction touches.
+    Override the location with LAZARO_SAFE_BACKUP_DIR.
+    """
+    candidates = []
+    override = (os.environ.get('LAZARO_SAFE_BACKUP_DIR') or '').strip()
+    if override:
+        candidates.append(override)
+    if os.name == 'nt':
+        for root in (os.environ.get('LOCALAPPDATA'), os.environ.get('USERPROFILE')):
+            if root:
+                candidates.append(os.path.join(root, 'LazaroResort', 'db-backups'))
+    else:
+        candidates.append(os.path.join(os.path.expanduser('~'), '.lazaro-resort', 'db-backups'))
+    candidates.append(os.path.join(os.path.expanduser('~'), 'LazaroResort-db-backups'))
+    base = os.path.normcase(BASE_DIR)
+    for path in candidates:
+        path = os.path.abspath(os.path.expanduser(path))
+        if os.path.normcase(path) == base or os.path.normcase(path).startswith(base + os.sep):
+            continue  # never inside the folder that gets replaced
+        try:
+            os.makedirs(path, exist_ok=True)
+            return path
+        except OSError:
+            continue
+    return os.path.join(os.path.expanduser('~'), 'LazaroResort-db-backups')
+
+
+SAFE_BACKUP_DIR = _resolve_safe_backup_dir()
+try:
+    SAFE_BACKUP_KEEP = max(3, int(os.environ.get('LAZARO_BACKUP_KEEP', '40')))
+except (TypeError, ValueError):
+    SAFE_BACKUP_KEEP = 40
+
 for _legacy in os.listdir(UPLOAD_DIR):
     if _legacy.startswith('ref-') and os.path.isfile(os.path.join(UPLOAD_DIR, _legacy)):
         _target = os.path.join(PAYMENT_UPLOAD_DIR, _legacy)

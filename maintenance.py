@@ -1,5 +1,8 @@
 """Maintenance for Lazaro Private Resort."""
 import re
+import os
+from config import UPLOAD_DIR
+from payments import reference_image_ext
 import secrets
 from auth import can, current_user, login_required
 from config import MAINT_CATEGORIES, MAINT_STATUSES, PRIORITIES, app
@@ -38,6 +41,11 @@ def maintenance():
         priority = request.form.get('priority') if request.form.get('priority') in PRIORITIES else 'Normal'
         aid = request.form.get('accommodation_id', type=int)
         assigned = request.form.get('assigned_to', type=int)
+        photo_file = request.files.get('photo')
+        photo_ext = reference_image_ext(photo_file) if photo_file and photo_file.filename else ''
+        if photo_file and photo_file.filename and not photo_ext:
+            flash('Issue photo must be a PNG, JPG or WEBP file.', 'danger')
+            return redirect(url_for('maintenance'))
         if not facility or not desc:
             flash('Please enter the affected item and a description of the issue.', 'danger')
             return redirect(url_for('maintenance'))
@@ -65,13 +73,17 @@ def maintenance():
             # Only the checkbox submits a value; the last value wins if a
             # client sends duplicates. An unchecked box means no block.
             block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0
+            photo = ''
+            if photo_ext:
+                photo = 'maint-' + secrets.token_hex(10) + '.' + photo_ext
+                photo_file.save(os.path.join(UPLOAD_DIR, photo))
             for _ in range(10):
                 ref = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(5))
                 try:
                     mid = c.execute(
-                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
-                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?)""",
-                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block)).lastrowid
+                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation,photo)
+                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?,?)""",
+                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block, photo)).lastrowid
                     break
                 except Exception:
                     mid = None
@@ -124,7 +136,13 @@ def maintenance():
     counts = {s: 0 for s in MAINT_STATUSES}
     for r in conn.execute('SELECT status,COUNT(*) n FROM maintenance GROUP BY status'):
         counts[r['status']] = r['n']
-    return render_template('maintenance.html', rows=rows, counts=counts,
+    # Unfiltered copy for the "Show All" popup so it always lists every report.
+    all_rows = conn.execute(
+        """SELECT m.*,acc.name accommodation,acc.status acc_status,rep.name reporter,asg.name assignee,upd.name updater FROM maintenance m
+        LEFT JOIN accommodations acc ON acc.id=m.accommodation_id LEFT JOIN users rep ON rep.id=m.reporter_id
+        LEFT JOIN users asg ON asg.id=m.assigned_to LEFT JOIN users upd ON upd.id=m.updated_by
+        ORDER BY (m.status='Completed'), CASE m.priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END, m.reported_at DESC""").fetchall() if can("maintenance") else rows
+    return render_template('maintenance.html', rows=rows, counts=counts, all_rows=all_rows,
                            accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
                            categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,
