@@ -807,7 +807,7 @@ font_templates = ('guest_base.html', 'base.html', 'login.html', 'forgot_password
                   'reset_password.html', 'error.html', 'receipt.html')
 font_texts = [(ROOT / 'templates' / name).read_text(encoding='utf-8') for name in font_templates]
 font_css = {name: (ROOT / 'static' / name).read_text(encoding='utf-8') for name in
-            ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'refine.css', 'azure.css', 'glass-blue.css')}
+            ('style.css', 'lazaro.css', 'azure.css', 'glass-blue.css')}
 charts_js = (ROOT / 'static' / 'charts.js').read_text(encoding='utf-8')
 old_families = ('Montserrat', 'Cormorant Garamond', 'Great Vibes', 'Enchanted Land')
 check('Website and system share the Inter + Playfair Display font pair',

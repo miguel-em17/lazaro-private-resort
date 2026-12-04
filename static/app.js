@@ -238,7 +238,6 @@
 // was picked, then by most recent, and never block typing a custom value.
 (function () {
   var KEY = 'lazaro_quickpick_history';
-  var FALLBACK = ['100', '500', '1000', '2000', '5000', '8000'];
 
   function history() {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
@@ -248,12 +247,17 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
   function remember(value, picked) {
-    if (!/^\d+(\.\d+)?$/.test(value)) return;
+    if (!value) return;
     var data = history(), row = data[value] || { likes: 0, at: 0 };
     row.likes = (row.likes || 0) + (picked ? 1 : 0);
     row.at = Date.now();
     data[value] = row;
     store(data);
+  }
+  (function () {
+  var FALLBACK = ['100', '500', '1000', '2000', '5000', '8000'];
+  function rememberAmount(value, picked) {
+    if (/^\d+(\.\d+)?$/.test(value)) remember(value, picked);
   }
   function suggestions(wrap) {
     var data = history();
@@ -292,7 +296,7 @@
     input.addEventListener('input', function () { render(wrap, input); });
     input.addEventListener('change', function () {
       if (picked) { picked = false; return; }
-      if (input.value.trim()) { remember(input.value.trim(), false); render(wrap, input); }
+      if (input.value.trim()) { rememberAmount(input.value.trim(), false); render(wrap, input); }
     });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') wrap.hidden = true;
@@ -308,7 +312,7 @@
       if (!chip) return;
       var value = chip.getAttribute('data-amt');
       input.value = value;
-      remember(value, true);
+      rememberAmount(value, true);
       picked = true;
       render(wrap, input);
       ['input', 'change'].forEach(function (type) {
@@ -322,23 +326,6 @@
 // The same search-like treatment for every other quick-pick: maintenance
 // searches, rates, description starters, amenities and guest group sizes.
 (function () {
-  var KEY = 'lazaro_quickpick_history';
-
-  function history() {
-    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
-    catch (e) { return {}; }
-  }
-  function store(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
-  }
-  function remember(value, picked) {
-    if (!value) return;
-    var data = history(), row = data[value] || { likes: 0, at: 0 };
-    row.likes = (row.likes || 0) + (picked ? 1 : 0);
-    row.at = Date.now();
-    data[value] = row;
-    store(data);
-  }
   function items(wrap) {
     var values = (wrap.getAttribute('data-suggest-values') || '').split('|').filter(Boolean);
     var labels = (wrap.getAttribute('data-suggest-labels') || '').split('|');
@@ -432,6 +419,7 @@
       render(wrap, input);
     });
   });
+})();
 })();
 
 // Password-reset helpers: a quiet countdown for the emailed code and a small

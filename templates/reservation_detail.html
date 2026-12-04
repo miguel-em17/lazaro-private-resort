@@ -1,6 +1,26 @@
 {% extends 'base.html' %}{% from '_macros.html' import icon, badge, res_actions %}
 {% block title %}Reservations{% endblock %}{% block crumb %}<span>Reservations</span>{% endblock %}
 {% block content %}
+{% if review %}
+<section class="card">
+<h3>Manual ID Review — {{ review.status }}</h3>
+<div class="grid g2">
+<div><a href="{{ url_for('manual_id_image',rid=r.id,side='front') }}" target="_blank" rel="noopener"><img style="max-width:100%" src="{{ url_for('manual_id_image',rid=r.id,side='front') }}" alt="Submitted ID front"></a>
+{% if review.has_back %}<a href="{{ url_for('manual_id_image',rid=r.id,side='back') }}" target="_blank" rel="noopener"><img style="max-width:100%" src="{{ url_for('manual_id_image',rid=r.id,side='back') }}" alt="Submitted ID back"></a>{% endif %}</div>
+<div>{% for key,value in review_fields.items() %}<p><b>{{ key|replace('_',' ')|title }}:</b> {{ value }}</p>{% endfor %}</div>
+</div>
+<form method="post" action="{{ url_for('manual_id_review',rid=r.id) }}">{{ csrf_input() }}
+<label>Review findings (required)<textarea class="input" name="remarks" required maxlength="500">{{ review.remarks }}</textarea></label>
+<details><summary>Correct extracted information</summary>
+{% for key in ['last_name','given_name','middle_name','suffix','dob','address','id_number','id_expiry'] %}<label>{{ key|replace('_',' ')|title }}<input class="input" name="{{ key }}" value="{{ review_fields.get(key,'') }}"></label>{% endfor %}
+<button class="btn btn-ghost" name="decision" value="correct">Save corrections</button></details>
+<label><input type="checkbox" name="review_confirmed" value="1"> I checked the document, information, authenticity and holder identity.</label>
+<p>Compare the ID and information; verify authenticity and holder identity separately before confirming.</p>
+<button class="btn btn-primary" name="decision" value="confirm">Confirm ID</button>
+<button class="btn btn-ghost" name="decision" value="request">Request New ID</button>
+<button class="btn btn-ghost" name="decision" value="reject">Reject ID</button>
+</form></section>
+{% endif %}
 <div class="page-head">
   <div><p class="eyebrow">Booking details</p><h1><span class="ref-code">{{ r.reference }}</span></h1></div>
   <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a></div>
@@ -10,6 +30,7 @@
   <div>
     <section class="card">
       <h3>Guest &amp; stay information</h3>
+      {% if review %}<p><b>Identity status:</b> {{ review.status }}</p>{% endif %}
       <div class="detail-list">
         <div><small>Reservation created</small><b>{{ r.created_at|pdt }}</b></div>
         <div><small>Guest name</small><b>{{ r.guest_name }}</b></div>

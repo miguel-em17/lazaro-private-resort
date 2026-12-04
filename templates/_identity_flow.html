@@ -5,6 +5,7 @@
   <button class="icon-btn idv-close" type="button" id="idvClose" data-close-dialog aria-label="Close">&times;</button>
   <div class="dialog-intro"><p class="eyebrow" id="idvDialogTitle">Quick identity check</p></div>
 {% endif %}
+  <div class="row end"><button type="button" class="btn btn-ghost" id="manualFallback" hidden>Continue with manual ID review</button></div>
   <small class="muted">ID reader {{ identity_build }}</small>
   <div id="idvMessage" class="alert hidden" role="status" aria-live="polite"><span class="alert-body"></span></div>
 
@@ -13,10 +14,11 @@
     <div class="idv-upload-row">
       <div class="field"><label for="idType">ID type (auto-detected when readable)</label>
         <select class="select idv-select" id="idType" required>{% for t in id_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="idFile">Upload ID</label>
+      <div class="field"><label for="idFile">Upload ID (front)</label>
         <input class="input" id="idFile" type="file" accept="image/png,image/jpeg,image/webp" required></div>
     </div>
-    <div class="idv-notice"><p>Your ID and selfie images stay in this browser. Recognized ID text is sent securely for field parsing and discarded after the check; only extracted fields and numeric face descriptors are retained. No raw image is uploaded or stored.</p></div>
+    <div class="field"><label for="idBackFile">ID back (optional — upload if the QR code is on the back)</label><input class="input" id="idBackFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+    <div class="idv-notice"><p>Your ID and selfie images stay in this browser. Decoded QR data and recognized ID text are sent for field parsing and discarded after the check; only extracted fields and numeric face descriptors are retained. No raw image is uploaded or stored.</p></div>
     <div class="row end wrap mt-2 idv-actions">
       <button class="btn btn-primary" type="button" id="scanBtn">Proceed</button>
     </div>
@@ -25,14 +27,23 @@
   <section class="card idv-card" data-idv-step="scan" hidden>
     <p class="eyebrow">Identity check</p><h3>Review your ID</h3>
     <p class="idv-detected" id="detectedIdType" hidden></p>
-    <p class="muted" id="scanStatus">Reading the printed ID information…</p>
+    <p class="muted" id="scanStatus">Checking machine-readable ID information…</p>
     <div class="idv-progress"><i id="scanBar"></i></div>
+    <details id="idPreview" hidden><summary>View original ID (zoom / rotate)</summary>
+      <div style="overflow:auto;max-height:55vh"><img id="idPreviewImage" alt="Your uploaded ID" style="display:block;width:100%;max-width:none;transform-origin:center"></div>
+      <button type="button" class="btn btn-ghost" id="idZoom">Zoom</button>
+      <button type="button" class="btn btn-ghost" id="idRotate">Rotate</button>
+    </details>
+    <p id="qrStatus" class="muted" role="status"></p>
     <div class="idv-readout" id="scanReadout">
-      <div class="field"><label for="scanName">Full Name</label><input class="input" id="scanName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div>
-      <div class="field"><label for="scanDob">Date of Birth</label><input class="input" id="scanDob" type="date" placeholder="Date of birth"></div>
-      <div class="field full" id="scanAddressField"><label for="scanAddress">Address</label><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address" maxlength="180"><div class="hint idv-passport-address-hint" id="passportAddressHint" hidden>Passport does not include address — please enter your current address.</div></div>
-      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="Enter number exactly as printed" maxlength="40"></div>
-      <div class="field"><label for="scanExpiry">Expiration <small class="muted">(optional)</small></label><input class="input" id="scanExpiry" type="date"></div>
+      <input type="hidden" id="scanName">
+      {% for key,label in [('last_name','Last Name'),('given_name','Given Name(s)'),('middle_name','Middle Name (optional)'),('suffix','Suffix (optional)')] %}
+      <div class="field"><label for="field_{{ key }}">{{ label }}</label><input class="input" id="field_{{ key }}" readonly><button type="button" class="btn btn-ghost" data-rescan-field="{{ key }}">Rescan field</button></div>
+      {% endfor %}
+      <div class="field"><label for="scanDob">Date of Birth</label><input class="input" id="scanDob" type="date" placeholder="Date of birth" readonly><button type="button" class="btn btn-ghost" data-rescan-field="dob">Rescan field</button></div>
+      <div class="field full" id="scanAddressField"><label for="scanAddress">Address</label><input class="input" id="scanAddress" type="text" autocomplete="street-address" placeholder="Address" maxlength="180" readonly><button type="button" class="btn btn-ghost" data-rescan-field="address">Rescan field</button><div class="hint idv-passport-address-hint" id="passportAddressHint" hidden>Passport does not include address — manual review is required if address is unavailable.</div></div>
+      <div class="field"><label for="scanId">ID Number</label><input class="input" id="scanId" type="text" placeholder="Enter number exactly as printed" maxlength="40" readonly><button type="button" class="btn btn-ghost" data-rescan-field="id_number">Rescan field</button></div>
+      <div class="field"><label for="scanExpiry">Expiration <small class="muted">(optional)</small></label><input class="input" id="scanExpiry" type="date" readonly><button type="button" class="btn btn-ghost" data-rescan-field="expiry">Rescan field</button></div>
     </div>
     <div class="row end wrap mt-2 idv-actions">
       <button class="btn btn-ghost" type="button" id="scanRetryBtn">Scan a different photo</button>
@@ -57,24 +68,24 @@
 
   <section class="card idv-card" data-idv-step="personal" hidden>
     <p class="eyebrow">Identity check</p><h3>Review your personal information</h3>
-    <p class="muted">Review and correct any extracted details before completing verification.</p>
+    <p class="muted">Review the extracted details before completing verification.</p>
     <form id="personalForm" novalidate>
       <div class="form-grid">
-        <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}"></div>
-        <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}"><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
-        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}"></div>
-        <div class="field full"><label for="pfAddress">Current Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}"></div>
-        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}"></div>
+        <div class="field full"><label for="pfName">Full Name *</label><input class="input" id="pfName" name="full_name" required maxlength="80" value="{{ fields.full_name }}" readonly></div>
+        <div class="field"><label for="pfDob">Date of Birth *</label><input class="input" id="pfDob" name="dob" type="date" required value="{{ fields.dob }}" readonly><div class="hint">Age: <b id="pfAge">{{ fields.age or '—' }}</b></div></div>
+        <div class="field"><label for="pfId">ID Number *</label><input class="input" id="pfId" name="id_number" required maxlength="40" value="{{ fields.id_number }}" readonly></div>
+        <div class="field full"><label for="pfAddress">Current Address *</label><input class="input" id="pfAddress" name="address" required maxlength="180" value="{{ fields.address }}" readonly></div>
+        <div class="field"><label for="pfExpiry">Expiration date (if applicable)</label><input class="input" id="pfExpiry" name="expiry" type="date" value="{{ fields.expiry }}" readonly></div>
       </div>
       <label class="check idv-consent"><input type="checkbox" id="pfConsent" name="consent" value="1" required>
-        I consent to local OCR and face-similarity processing, and understand that this check does not prove ID authenticity.</label>
+        I consent to local QR, OCR and face-similarity processing, and understand that this check does not prove ID authenticity.</label>
       <div class="row end wrap mt-2 idv-actions"><button class="btn btn-primary" type="submit" id="finalBtn">Complete final verification</button></div>
     </form>
   </section>
 
   <section class="card idv-card idv-done" data-idv-step="done" hidden>
     <p class="eyebrow">Identity check</p><h3>Verification complete</h3>
-    <div class="idv-success" role="status">Identity verified</div>
+    <div class="idv-success" role="status">Identity check completed</div>
     <div class="idv-readout">
       <div><span>Record</span><b id="doneRecord">#{{ v.id }}</b></div>
       <div><span>Name</span><b id="doneName">{{ fields.full_name }}</b></div>
@@ -107,6 +118,8 @@
     faceApi: {{ url_for('static', filename='vendor/face-api')|tojson }}
   },
   urls: {
+    manual: {{ url_for("verify_manual")|tojson }},
+    rescanField: {{ url_for("verify_rescan_field")|tojson }},
     scan: {{ url_for('verify_scan')|tojson }},
     updateFields: {{ url_for('verify_update_fields')|tojson }},
     register: {{ url_for('verify_register')|tojson }},

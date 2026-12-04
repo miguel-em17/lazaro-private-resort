@@ -357,9 +357,12 @@ check('10. Sidebar has no duplicate Account items (Profile/Settings live in the 
 check('10. Edit Profile / Resort Information merged into one page', 'Edit Profile' not in sidebar and 'Saved Info' not in sidebar)
 css = open(os.path.join(lz.BASE_DIR, 'static', 'style.css')).read()
 check('10. Dark and light theme variables defined', 'html[data-theme="dark"]' in css and 'backdrop-filter' in css)
-check('10. HUD theme file defines dark + light variables', 'theme.css' in open('static/theme.css').name and 'html[data-theme="dark"]' in open('static/theme.css').read())
-mysql_sql = open(os.path.join(lz.BASE_DIR, 'lazaro_resort_mysql.sql')).read()
-check('10. MySQL schema includes the accommodation_photos table', 'CREATE TABLE IF NOT EXISTS accommodation_photos' in mysql_sql)
+check('10. HUD theme file defines dark + light variables', 'style.css' in open('static/style.css').name and 'html[data-theme="dark"]' in open('static/style.css').read())
+mysql_path = ROOT / 'lazaro_resort_mysql.sql'
+if mysql_path.exists():
+    check('10. MySQL schema includes the accommodation_photos table', 'CREATE TABLE IF NOT EXISTS accommodation_photos' in mysql_path.read_text())
+else:
+    print('SKIP  Legacy MySQL export is not included in the SQLite submission')
 azure_css = open(os.path.join(lz.BASE_DIR, 'static', 'azure.css')).read()
 base_tpl = open(os.path.join(lz.BASE_DIR, 'templates', 'base.html')).read()
 check('10. Azure design layer loaded after the other stylesheets', 'azure.css' in base_tpl and 'html[data-theme="dark"]' in azure_css)
@@ -370,7 +373,7 @@ def read_tpl(name):
 for tpl in ('base.html', 'guest_base.html', 'login.html', 'error.html'):
     body = read_tpl(tpl)
     check(f'10. {tpl} loads the full CSS stack including azure.css', all(x in body for x in
-          ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'polish.css', 'refine.css', 'enhancements.css', 'azure.css')))
+          ('style.css', 'lazaro.css', 'enhancements.css', 'azure.css')))
 check('10. Login and error pages default to light mode',
       "getItem('lazaro-theme')==='dark'" in read_tpl('login.html') and
       "getItem('lazaro-theme')==='dark'" in read_tpl('error.html'))
@@ -525,7 +528,7 @@ try:
 finally:
     lz.send_email = original_send_email
 
-app_src = (ROOT / 'app.py').read_text(encoding='utf-8')
+app_src = '\n'.join((ROOT / name).read_text(encoding='utf-8') for name in ('config.py', 'notifications.py'))
 startup_ps = (ROOT / 'scripts' / 'start_lazaro_tailscale.ps1').read_text(encoding='utf-8')
 startup_bat = (ROOT / 'scripts' / 'start_lazaro_tailscale.bat').read_text(encoding='utf-8')
 check('Mail settings refresh from .env without restarting Flask',
