@@ -6269,7 +6269,7 @@ html:not(.sb-open) body.admin .topbar { margin-left: 32px; }
 
 /* hide sidebar: logo a bit smaller than inside the sidebar box */
 html body.admin .sidebar .brand-logo-fixed { transform-origin: left top; transition: transform .2s ease; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(0.9); }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0); }
 
 /* lower the title (e.g. Calendar & Bookings) a bit; NOT the logo */
 html body.admin .crumb { margin-top: 8px; }
@@ -6306,7 +6306,7 @@ html:not(.sb-open) body.admin .sidebar .nav-item > span:not(.nav-dot),
 html:not(.sb-open) body.admin .sidebar .side-label,
 html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0) !important; }
 
 /* activity logs Show More popup: blurred backdrop + scrollable full list */
 html body.admin dialog.activity-full-modal { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; padding: 24px 26px; }
@@ -6417,3 +6417,12 @@ html body.admin table td, html body.admin table th { overflow-wrap: anywhere; wo
 @media (max-width: 900px) {
   html body.admin .grid.g2 { grid-template-columns: 1fr !important; }
 }
+
+/* crumb icon in topbar */
+html body.admin .topbar .crumb-ic { display: inline-flex; align-items: center; color: var(--primary, #1877ad); }
+html body.admin .topbar .crumb-ic .ic { width: 20px; height: 20px; }
+
+/* Collapsed sidebar: expand dashboard/content to use freed space */
+html:not(.sb-open) body.admin .page-content { max-width: none !important; }
+html:not(.sb-open) body.admin .dash-layout,
+html:not(.sb-open) body.admin .calendar-bookings-layout { max-width: none !important; }

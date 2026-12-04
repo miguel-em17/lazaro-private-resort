@@ -59,7 +59,17 @@
 <div class="main-area">
   <header class="topbar">
     <div class="row" style="min-width:0">
-      {% block topbar_head %}<span class="crumb-sep" aria-hidden="true"></span><div class="crumb"><b>{% block crumb %}Workspace{% endblock %}</b></div>{% endblock %}
+      {% set _crumb_ic = 'calendar' %}
+      {% if ep in ('reservations','reservation_detail') %}{% set _crumb_ic = 'bed' %}
+      {% elif ep == 'analytics' %}{% set _crumb_ic = 'chart' %}
+      {% elif ep in ('maintenance','maintenance_update') %}{% set _crumb_ic = 'wrench' %}
+      {% elif ep == 'activity' %}{% set _crumb_ic = 'clock' %}
+      {% elif ep == 'accommodations' %}{% set _crumb_ic = 'home' %}
+      {% elif ep in ('payments','enh.payment_history','enh.revenue') %}{% set _crumb_ic = 'wallet' %}
+      {% elif ep == 'staff' %}{% set _crumb_ic = 'users' %}
+      {% elif ep == 'reports' %}{% set _crumb_ic = 'file' %}
+      {% endif %}
+      {% block topbar_head %}<span class="crumb-sep" aria-hidden="true"></span><span class="crumb-ic" aria-hidden="true">{{ icon(_crumb_ic) }}</span><div class="crumb"><b>{% block crumb %}Workspace{% endblock %}</b></div>{% endblock %}
     </div>
     <div class="top-actions">
       <span class="role-pill" title="Signed in as {{ user.role }}">{{ user.role }}</span>

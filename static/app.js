@@ -65,7 +65,7 @@
     window.addEventListener('resize', function () { if (isMobile() && root.classList.contains('sb-open')) setSidebar(false, false); });
   }
   if (scrim) scrim.addEventListener('click', function () { setSidebar(false, false); });
-  sidebar && sidebar.querySelectorAll('a.nav-item').forEach(function (a) { a.addEventListener('click', closeSidebar); });
+  sidebar && sidebar.querySelectorAll('a.nav-item').forEach(function (a) { a.addEventListener('click', function () { setSidebar(false, !isMobile()); }); });
 
   /* ---- show / hide password ---- */
   document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
