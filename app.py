@@ -1421,6 +1421,12 @@ def mailto_href(e):
     return 'mailto:' + e if e else ''
 
 
+def gmail_href(e):
+    """Open Gmail web compose directly with this email as recipient; empty -> ''."""
+    e = (e or '').strip()
+    return 'https://mail.google.com/mail/?view=cm&fs=1&' + urlencode({'to': e}) if e else ''
+
+
 def facebook_url(v):
     """Resolve a Facebook profile URL, handle, or page name to a full URL."""
     v = (v or '').strip()
@@ -1458,9 +1464,11 @@ def show_email(e):
 # Contact-link helpers available in every template (Owner + Staff + Guest).
 app.jinja_env.globals['tel_href'] = tel_href
 app.jinja_env.globals['mailto_href'] = mailto_href
+app.jinja_env.globals['gmail_href'] = gmail_href
 app.jinja_env.globals['facebook_url'] = facebook_url
 app.jinja_env.filters['tel_href'] = tel_href
 app.jinja_env.filters['mailto_href'] = mailto_href
+app.jinja_env.filters['gmail_href'] = gmail_href
 app.jinja_env.filters['facebook_url'] = facebook_url
 
 
