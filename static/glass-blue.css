@@ -6304,7 +6304,7 @@ html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8
 html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
 html:not(.sb-open) body.admin .sidebar .nav-item span,
 html:not(.sb-open) body.admin .sidebar .side-label,
-html:not(.sb-open) body.admin .sidebar .side-palm,
+html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
 html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }
 
