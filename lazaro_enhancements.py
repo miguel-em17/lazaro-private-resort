@@ -632,7 +632,7 @@ def activity_context(args, show_key='show', all_key='all', collapsed_limit=5, ma
     }
     show = args.get(show_key, '1') == '1'
     show_all = args.get(all_key) == '1'
-    rows, page = [], {}
+    rows, page, all_rows = [], {}, []
     if show:
         clause = ' AND '.join(where)
         total = conn.execute('SELECT COUNT(*) FROM activity_logs l WHERE ' + clause, params).fetchone()[0]
@@ -651,7 +651,10 @@ def activity_context(args, show_key='show', all_key='all', collapsed_limit=5, ma
             'WHERE ' + clause + ' ORDER BY l.id DESC LIMIT ? OFFSET ?',
             [*params, limit, offset]).fetchall()
         page = {'page': pg, 'pages': pages, 'total': display_total, 'per_page': limit}
-    return {'summary': summary, 'rows': rows, 'page': page, 'show': show, 'show_all': show_all,
+        all_rows = conn.execute(
+            'SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id '
+            'WHERE ' + clause + ' ORDER BY l.id DESC', params).fetchall()
+    return {'summary': summary, 'rows': rows, 'all_rows': all_rows, 'page': page, 'show': show, 'show_all': show_all,
             'users': conn.execute('SELECT id,name FROM users ORDER BY name').fetchall(), 'f': args,
             'month': month, 'month_label': month_label(month), 'months': months}
 
@@ -730,6 +733,7 @@ def booking_history():
     if can_activity:
         act = activity_context(request.args, show_key='ashow', all_key='aall')
         ctx.update({'activity_summary': act['summary'], 'activity_rows': act['rows'],
+                    'activity_all_rows': act['all_rows'],
                     'activity_page': act['page'], 'activity_show': act['show'],
                     'activity_show_all': act['show_all'], 'activity_users': act['users'],
                     'activity_f': act['f'], 'activity_month': act['month'],

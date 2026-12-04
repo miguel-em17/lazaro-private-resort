@@ -6293,3 +6293,17 @@ html:not(.sb-open) body.admin .sidebar .side-label,
 html:not(.sb-open) body.admin .sidebar .side-palm,
 html:not(.sb-open) body.admin .sidebar .sidebar-bottom { display: revert !important; visibility: visible !important; opacity: 1 !important; }
 html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: none !important; }
+
+/* activity logs Show More popup: blurred backdrop + scrollable full list */
+html body.admin dialog.activity-full-modal { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; padding: 24px 26px; }
+html body.admin dialog.activity-full-modal:not([open]) { display: none; }
+html body.admin dialog.activity-full-modal .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+html body.admin dialog.activity-full-modal .activity-full-title { min-width: 0; }
+html body.admin dialog.activity-full-modal .activity-full-title .eyebrow { margin: 0 0 2px; }
+html body.admin dialog.activity-full-modal .activity-full-title h3 { margin: 0; }
+html body.admin dialog.activity-full-modal .activity-full-hint { margin: 4px 0 0; color: var(--muted); font-size: .78rem; }
+html body.admin dialog.activity-full-modal .activity-full-scroll { overflow: auto; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; max-height: none; }
+html body.admin dialog.activity-full-modal::backdrop { background: rgba(6, 24, 40, .52); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (max-width: 700px) {
+  html body.admin dialog.activity-full-modal { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 18px 16px; }
+}

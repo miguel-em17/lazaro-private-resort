@@ -4,7 +4,7 @@
   'use strict';
   var cfg = window.LZ_VERIFY;
   if (!cfg) return;
-  var BUILD = 'extract-review-v11';
+  var BUILD = 'hybrid-reader-v21';
   if (cfg.build !== BUILD) {
     var warning = document.querySelector('#idvMessage');
     if (warning) { warning.hidden = false; warning.querySelector('span').textContent = 'Identity scanner versions do not match. Restart Flask and reload this page.'; }
@@ -63,7 +63,7 @@
     var active = $$('[data-idv-step]').filter(function (s) { return !s.hidden; })[0];
     if (active) active.classList.toggle('idv-invalid', kind === 'danger');
     var uploadInvalid = active && active.getAttribute('data-idv-step') === 'upload' && kind === 'danger';
-    ['#idType', '#idFile'].forEach(function (sel) {
+    ['#idType', '#idFile', '#idBackFile'].forEach(function (sel) {
       var el = $(sel);
       if (!el) return;
       if (uploadInvalid) el.setAttribute('aria-invalid', 'true');
@@ -728,7 +728,7 @@
   }
 
   function readQRCode(image) {
-    var source = resizedCanvas(image, MAX_DIM);
+    var source = resizedCanvas(image, 2200);
     var angles = [0];
     function detectWithJsQR(index) {
       if (index >= angles.length) return Promise.resolve(null);
@@ -755,7 +755,7 @@
       return Promise.resolve().then(function () { return detector.detect(candidate); })
         .then(function (codes) {
           var value = (codes || []).map(function (code) { return code.rawValue || ''; })
-            .filter(Boolean).join('\n');
+            .filter(Boolean)[0];
           return value || detectNative(index + 1);
         }).catch(function () { return detectNative(index + 1); });
     }
@@ -772,6 +772,35 @@
         function (v) { clearTimeout(t); resolve(v); },
         function (e) { clearTimeout(t); reject(e); }
       );
+    });
+  }
+
+  function usableQR(value) {
+    if (!value || value.length > 4000) return false;
+    try { var parsed = JSON.parse(value); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false; var keys = Object.keys(parsed); ['subject','data','demographics'].forEach(function(k){ if(parsed[k] && typeof parsed[k] === 'object') keys = keys.concat(Object.keys(parsed[k])); }); return keys.some(function(k){ return /^(firstname|givenname|givennames|lastname|surname|familyname|birthdate|dateofbirth|dob|pcn|idnumber|digitalidnumber|address|residentialaddress)$/.test(k.toLowerCase().replace(/[^a-z0-9]/g,'')); }); }
+    catch (e) { return false; }
+  }
+  var previewUrl = '', previewAngle = 0, previewZoom = false;
+  function clearIdPreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = ''; $('#idPreviewImage').removeAttribute('src'); $('#idPreview').hidden = true;
+  }
+  function showIdPreview(file) {
+    clearIdPreview(); previewAngle = 0; previewZoom = false;
+    previewUrl = URL.createObjectURL(file); $('#idPreviewImage').src = previewUrl;
+    $('#idPreviewImage').style.width = '100%'; $('#idPreviewImage').style.transform = 'none';
+    $('#idPreview').hidden = false;
+  }
+  $('#idZoom').addEventListener('click', function () { previewZoom = !previewZoom; $('#idPreviewImage').style.width = previewZoom ? '200%' : '100%'; });
+  $('#idRotate').addEventListener('click', function () { previewAngle = (previewAngle + 90) % 360; $('#idPreviewImage').style.transform = 'rotate(' + previewAngle + 'deg)'; });
+  window.addEventListener('pagehide', clearIdPreview);
+  function showSources(sources) {
+    var ids = {full_name:'scanName', dob:'scanDob', address:'scanAddress', id_number:'scanId', expiry:'scanExpiry'};
+    Object.keys(ids).forEach(function (key) {
+      var input = $('#' + ids[key]), field = input.closest('.field'), hint = field.querySelector('.idv-source');
+      if (!hint) { hint = document.createElement('small'); hint.className = 'muted idv-source'; field.appendChild(hint); }
+      hint.textContent = (sources || {})[key] || '';
+      input.oninput = function () { hint.textContent = 'Edited by guest — check printed ID'; };
     });
   }
 
@@ -803,19 +832,25 @@
             checkIdImage(obj);
             // Keep the color canvas for face matching; OCR processes a grayscale copy.
             var canvas = resizedCanvas(obj.img, MAX_DIM);
-            // Independent, bounded tasks; missing OCR fields are reviewed manually.
-            $('#scanStatus').textContent = 'Reading ID text and portrait…';
-            return Promise.all([
-              Promise.resolve().then(function () { return ocrImage(resizedCanvas(obj.img, 1800)); }).catch(function () { return { text: '', incomplete: true }; }),
-              Promise.resolve().then(function () { return withTimeout(readQRCode(obj.img), 5000); }).catch(function () { return null; }),
-              Promise.resolve().then(function () { return withTimeout(descriptorFromOrientations(canvas), 18000); }).catch(function () { return null; })
-            ])            .then(function (parts) {
-              var ocr = parts[0] || {}, qrText = parts[1] || '', text = String(ocr.text || '');
-              return {
-                fields: {}, descriptor: parts[2], ocr_text: text,
-                qr_text: qrText, detected_type: $('#idType').value,
-                incomplete: !!ocr.incomplete
-              };
+            // QR first; keep printed OCR for cross-checks and specimen detection.
+            showIdPreview(file);
+            $('#scanStatus').textContent = 'Looking for an optional QR code…';
+            var faceTask = Promise.resolve().then(function () { return withTimeout(descriptorFromOrientations(canvas), 35000); }).catch(function () { return null; });
+            var qrTask = withTimeout(readQRCode(obj.img), 5000).catch(function () { return null; });
+            return qrTask.then(function (qrText) {
+              var back = $('#idBackFile').files[0];
+              if (!back || usableQR(qrText)) return qrText;
+              return withTimeout(loadImage(back), 15000).then(function (backObj) {
+                return withTimeout(readQRCode(backObj.img), 5000).then(function (value) {
+                  URL.revokeObjectURL(backObj.url); return usableQR(value) ? value : qrText;
+                }, function () { URL.revokeObjectURL(backObj.url); return qrText; });
+              }).catch(function () { return qrText; });
+            }).then(function (qrText) {
+              qrText = usableQR(qrText) ? qrText : '';
+              $('#qrStatus').textContent = qrText ? 'Structured QR found; checking printed details.' : 'No supported QR data; reading printed details.';
+              return Promise.all([ocrImage(resizedCanvas(obj.img, 2200)), faceTask]).then(function (parts) {
+                return {fields: {}, descriptor: parts[1], ocr_text: parts[0].text || '', qr_text: qrText, detected_type: $('#idType').value};
+              });
             });
           });
         })();
@@ -833,6 +868,7 @@
         qr_text: result.qr_text || ''
       }).then(function (data) {
         state.fields = data.fields || {};
+        showSources(data.sources);
         if (state.fields.id_type) $('#idType').value = state.fields.id_type;
         state.ocr_text = ''; // Do not retain the raw OCR text after the server has parsed it.
         cfg.stage = data.stage || cfg.stage;
@@ -1131,6 +1167,7 @@
       expiry: $('#scanExpiry').value
     }).then(function (data) {
       state.fields = data.fields || state.fields;
+      clearIdPreview();
       setStep('face');
       showMessage('ID details saved. Continue to face verification.', 'info');
     }).catch(function (err) {
@@ -1152,6 +1189,7 @@
       state.sample = false;
       var input = $('#idFile');
       if (input) input.value = '';
+      $('#idBackFile').value = ''; clearIdPreview(); showSources({}); $('#qrStatus').textContent = '';
       fillScanReadout({});
       var badge = $('#detectedIdType');
       if (badge) badge.hidden = true;

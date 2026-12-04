@@ -164,7 +164,7 @@ RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
 RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
 PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
-IDENTITY_BUILD = 'extract-review-v11'
+IDENTITY_BUILD = 'hybrid-reader-v21'
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
 # are local, heuristic checks - they cannot confirm that a document is genuine.
@@ -275,7 +275,7 @@ CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY, name TEXT NOT NULL, e
 CREATE TABLE IF NOT EXISTS identity_verifications (id INTEGER PRIMARY KEY, verify_key TEXT UNIQUE NOT NULL, guest_id INTEGER REFERENCES guests(id), status TEXT NOT NULL DEFAULT 'Started', stage TEXT NOT NULL DEFAULT 'upload', id_type TEXT DEFAULT '', full_name TEXT DEFAULT '', dob TEXT DEFAULT '', address TEXT DEFAULT '', id_number TEXT DEFAULT '', expiry TEXT DEFAULT '', age INTEGER DEFAULT 0, id_descriptor TEXT DEFAULT '', selfie_descriptor TEXT DEFAULT '', match_score REAL DEFAULT 0, consent INTEGER DEFAULT 0, is_demo INTEGER DEFAULT 0, scan_attempts INTEGER DEFAULT 0, face_attempts INTEGER DEFAULT 0, failure_reason TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, verified_at TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, guest_id INTEGER NOT NULL REFERENCES guests(id), accommodation_id INTEGER NOT NULL REFERENCES accommodations(id), checkin TEXT NOT NULL, checkout TEXT DEFAULT '', booking_type TEXT DEFAULT 'Overnight', guests_count INTEGER NOT NULL, amount REAL NOT NULL DEFAULT 0, down_payment REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Pending', payment_status TEXT NOT NULL DEFAULT 'Unpaid', message TEXT DEFAULT '', decline_reason TEXT DEFAULT '', internal_note TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, reservation_id INTEGER NOT NULL REFERENCES reservations(id), amount REAL NOT NULL, method TEXT NOT NULL, reference_note TEXT DEFAULT '', reference_image TEXT DEFAULT '', payment_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Verified', verified_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS maintenance (id INTEGER PRIMARY KEY, reference TEXT UNIQUE NOT NULL, accommodation_id INTEGER REFERENCES accommodations(id), facility TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Normal', status TEXT NOT NULL DEFAULT 'Pending', reporter_id INTEGER REFERENCES users(id), assigned_to INTEGER REFERENCES users(id), resolution TEXT DEFAULT '', reported_at TEXT NOT NULL, resolved_at TEXT DEFAULT '', updated_by INTEGER REFERENCES users(id), updated_at TEXT DEFAULT '', blocks_accommodation INTEGER NOT NULL DEFAULT 0, photo TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY, recipient_id INTEGER REFERENCES users(id), category TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS favorites (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), target_type TEXT NOT NULL, target_id INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,target_type,target_id));
 CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), action TEXT NOT NULL, related_type TEXT DEFAULT '', related_id INTEGER DEFAULT 0, details TEXT DEFAULT '', created_at TEXT NOT NULL);
@@ -409,6 +409,7 @@ def init_db():
         _add_column(conn, 'maintenance', 'updated_by', 'INTEGER')
         _add_column(conn, 'maintenance', 'updated_at', "TEXT DEFAULT ''")
         _add_column(conn, 'maintenance', 'blocks_accommodation', 'INTEGER NOT NULL DEFAULT 0')
+        _add_column(conn, 'maintenance', 'photo', "TEXT DEFAULT ''")
         # v7: guest identity data prefilled from the OCR/face verification wizard.
         _add_column(conn, 'guests', 'dob', "TEXT DEFAULT ''")
         _add_column(conn, 'guests', 'address', "TEXT DEFAULT ''")
@@ -579,7 +580,7 @@ OCR_UI_NOISE = re.compile(
 
 def extract_national_number(text, qr_number=''):
     """Extract a PCN or explicitly labeled digital code; reject ambiguous candidates."""
-    raw = str(text or '').upper().translate(str.maketrans('–—−‑', '----'))
+    raw = str(text or '').upper().translate(str.maketrans({0x2013: '-', 0x2014: '-', 0x2212: '-', 0x2011: '-'}))
     qr = re.sub(r'[\s.\-]', '', str(qr_number or '').upper())
     def format_pcn(value):
         return '-'.join(value[i:i+4] for i in range(0, 16, 4))
@@ -820,7 +821,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                     if name != 'address')):
             return ''
         if re.fullmatch(r'[A-Z0-9-]{5,}', value, re.I) and (
-                re.search(r'\d', value) or len(value) < 8):
+                re.search(r'\d', value) or len(value) < 3):
             return ''
         return value
 
@@ -839,7 +840,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
             continue
         fragments = []
         inline = address_fragment(value_after_label(line, pattern))
-        if inline and looks_like_address(inline):
+        if inline:
             fragments.append(inline)
         interleaved = False
         for candidate in lines[index + 1:index + 9]:
@@ -849,7 +850,7 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
                 if fragments:
                     break
                 continue
-            other_label = (OCR_NAME_COMPONENTS.search(candidate) or
+            other_label = (re.match(r'^(?:nationality|sex|gender|blood type|height|weight|restrictions|conditions)\s*[:.]', candidate, re.I) or OCR_NAME_COMPONENTS.search(candidate) or
                            any(other.search(candidate) for name, other in OCR_LABEL_PATTERNS.items()
                                if name != 'address'))
             if other_label:
@@ -916,6 +917,38 @@ def parse_identity_ocr(text, id_type='', qr_text=''):
     }
 
 
+def hybrid_identity_fields(text, id_type, qr_text):
+    """Merge structured QR suggestions with printed OCR; conflicts require review."""
+    printed = parse_identity_ocr(text, id_type, '')
+    qr = {key: '' for key in printed}
+    try:
+        payload = json.loads(qr_text or '')
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        # Existing parser understands structured PhilSys-style demographic fields.
+        qr = parse_identity_ocr('', id_type, qr_text)
+    sources, conflicts = {}, []
+    for key in printed:
+        a, b = printed[key], qr[key]
+        if key == 'id_number':
+            if a and not valid_identity_number(a, id_type): a = ''
+            if b and not valid_identity_number(b, id_type): b = ''
+        def comparable(value):
+            return re.sub(r'[^\w]', '', value.casefold())
+        if a and b and comparable(a) != comparable(b):
+            conflicts.append(key)
+            printed[key] = ''
+            sources[key] = 'Conflict — enter printed value'
+        elif b:
+            printed[key] = b
+            sources[key] = 'QR + OCR' if a else 'QR (unverified)'
+        else:
+            printed[key] = a
+            sources[key] = 'OCR' if a else 'Needs input'
+    return printed, sources, conflicts
+
+
 def age_from_dob(dob):
     try:
         born = date.fromisoformat(dob)
@@ -963,7 +996,7 @@ def identity_ocr_problems(text, id_type, id_number='', qr_fields=None):
 
 def normalize_identity_number(value, id_type):
     """Preserve printed characters; normalise common separators, never guess digits."""
-    value = identity_clean(value, 40).upper().translate(str.maketrans('–—−‑', '----'))
+    value = identity_clean(value, 40).upper().translate(str.maketrans({0x2013: '-', 0x2014: '-', 0x2212: '-', 0x2011: '-'}))
     compact = re.sub(r'[\s.\-/]+', '', value)
     if id_type == 'Philippine National ID' and re.fullmatch(r'[0-9]{16}', compact):
         return '-'.join(compact[i:i+4] for i in range(0, 16, 4))
@@ -1389,6 +1422,12 @@ def mailto_href(e):
     return 'mailto:' + e if e else ''
 
 
+def gmail_href(e):
+    """Open Gmail web compose directly with this email as recipient; empty -> ''."""
+    e = (e or '').strip()
+    return 'https://mail.google.com/mail/?view=cm&fs=1&' + urlencode({'to': e}) if e else ''
+
+
 def facebook_url(v):
     """Resolve a Facebook profile URL, handle, or page name to a full URL."""
     v = (v or '').strip()
@@ -1426,9 +1465,11 @@ def show_email(e):
 # Contact-link helpers available in every template (Owner + Staff + Guest).
 app.jinja_env.globals['tel_href'] = tel_href
 app.jinja_env.globals['mailto_href'] = mailto_href
+app.jinja_env.globals['gmail_href'] = gmail_href
 app.jinja_env.globals['facebook_url'] = facebook_url
 app.jinja_env.filters['tel_href'] = tel_href
 app.jinja_env.filters['mailto_href'] = mailto_href
+app.jinja_env.filters['gmail_href'] = gmail_href
 app.jinja_env.filters['facebook_url'] = facebook_url
 
 
@@ -2495,13 +2536,13 @@ def verify_scan():
     ocr_text = str(data.get('ocr_text') or '')[:8000].replace('\x00', '')
     qr_text = str(data.get('qr_text') or '')[:4000].replace('\x00', '')
     submitted_type = identity_clean(data.get('id_type'), 40)
-    qr_id_type = detect_identity_type(qr_text)
+    qr_id_type = ''  # A QR payload must not override the printed document type.
     ocr_id_type = detect_identity_type(ocr_text)
     id_type = (qr_id_type if qr_id_type == 'Philippine National ID' else
                ocr_id_type or qr_id_type or submitted_type)
     if id_type not in ID_TYPES:
         return verify_json_error('Choose the correct supported ID type.', 422, stage='upload')
-    fields = parse_identity_ocr(ocr_text, id_type, qr_text)
+    fields, sources, conflicts = hybrid_identity_fields(ocr_text, id_type, qr_text)
     fields['id_type'] = id_type
     fields['id_number'] = normalize_identity_number(fields.get('id_number'), id_type)
     descriptor = parse_descriptor(data.get('id_descriptor'))
@@ -2521,7 +2562,7 @@ def verify_scan():
         fields['id_number'] = ''
     if fields['dob'] and (fields['dob'] > today().isoformat() or age_from_dob(fields['dob']) > 120):
         fields['dob'] = ''
-    manual_review = bool(identity_field_problems(fields, demo=bool(v['is_demo'])) or not fields['address'])
+    manual_review = bool(conflicts or identity_field_problems(fields, demo=bool(v['is_demo'])) or not fields['address'])
 
     attempts = int(v['scan_attempts'] or 0) + 1
     if reasons:
@@ -2540,7 +2581,7 @@ def verify_scan():
     update_identity_record(v['id'], stage='scan', status='Scanned', scan_attempts=attempts,
                            failure_reason='', **fields, age=age_from_dob(fields['dob']),
                            id_descriptor=json.dumps(descriptor))
-    return jsonify(ok=True, stage='scan', fields=fields, manual_review=manual_review,
+    return jsonify(ok=True, stage='scan', fields=fields, manual_review=manual_review, sources=sources, conflicts=conflicts,
                    message='Review ID details and complete any missing fields.' if manual_review else 'ID scanned. Review the extracted information.')
 
 
@@ -3625,6 +3666,11 @@ def maintenance():
         priority = request.form.get('priority') if request.form.get('priority') in PRIORITIES else 'Normal'
         aid = request.form.get('accommodation_id', type=int)
         assigned = request.form.get('assigned_to', type=int)
+        photo_file = request.files.get('photo')
+        photo_ext = reference_image_ext(photo_file) if photo_file and photo_file.filename else ''
+        if photo_file and photo_file.filename and not photo_ext:
+            flash('Issue photo must be a PNG, JPG or WEBP file.', 'danger')
+            return redirect(url_for('maintenance'))
         if not facility or not desc:
             flash('Please enter the affected item and a description of the issue.', 'danger')
             return redirect(url_for('maintenance'))
@@ -3652,13 +3698,17 @@ def maintenance():
             # Only the checkbox submits a value; the last value wins if a
             # client sends duplicates. An unchecked box means no block.
             block = 1 if (aid and request.form.getlist('block')[-1:] == ['yes']) else 0
+            photo = ''
+            if photo_ext:
+                photo = 'maint-' + secrets.token_hex(10) + '.' + photo_ext
+                photo_file.save(os.path.join(UPLOAD_DIR, photo))
             for _ in range(10):
                 ref = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(5))
                 try:
                     mid = c.execute(
-                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation)
-                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?)""",
-                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block)).lastrowid
+                        """INSERT INTO maintenance(reference,accommodation_id,facility,category,description,priority,status,reporter_id,assigned_to,reported_at,updated_by,updated_at,blocks_accommodation,photo)
+                        VALUES(?,?,?,?,?,?,'Pending',?,?,?,?,?,?,?)""",
+                        (ref, aid, facility, category, desc, priority, current_user()['id'], assigned, now(), current_user()['id'], now(), block, photo)).lastrowid
                     break
                 except Exception:
                     mid = None
@@ -3711,7 +3761,13 @@ def maintenance():
     counts = {s: 0 for s in MAINT_STATUSES}
     for r in conn.execute('SELECT status,COUNT(*) n FROM maintenance GROUP BY status'):
         counts[r['status']] = r['n']
-    return render_template('maintenance.html', rows=rows, counts=counts,
+    # Unfiltered copy for the "Show All" popup so it always lists every report.
+    all_rows = conn.execute(
+        """SELECT m.*,acc.name accommodation,acc.status acc_status,rep.name reporter,asg.name assignee,upd.name updater FROM maintenance m
+        LEFT JOIN accommodations acc ON acc.id=m.accommodation_id LEFT JOIN users rep ON rep.id=m.reporter_id
+        LEFT JOIN users asg ON asg.id=m.assigned_to LEFT JOIN users upd ON upd.id=m.updated_by
+        ORDER BY (m.status='Completed'), CASE m.priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END, m.reported_at DESC""").fetchall()
+    return render_template('maintenance.html', rows=rows, counts=counts, all_rows=all_rows,
                            accs=conn.execute('SELECT id,name,status FROM accommodations ORDER BY name').fetchall(),
                            staff=conn.execute('SELECT id,name,role FROM users WHERE active=1 ORDER BY name').fetchall(), f=a,
                            categories=MAINT_CATEGORIES, priorities=PRIORITIES, statuses=MAINT_STATUSES,
