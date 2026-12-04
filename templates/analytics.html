@@ -10,20 +10,12 @@
 <div class="analytics-page" data-show-money="{{ '1' if show_money else '0' }}">
 <div class="page-head compact analytics-head headless">
   <div><p class="eyebrow">Business overview</p><h1>Resort <span class="hl">analytics</span></h1><p class="greeting">Live from your database · {{ start|pdate }} to {{ end|pdate }}</p></div>
-  <div class="row wrap analytics-head-actions no-print">
-    <form class="filters range-form" method="get" action="{{ url_for('analytics') }}" id="rangeForm">
-      <div class="field"><label for="rangeSelect">Period</label>
-        <select class="select" id="rangeSelect" name="range">
-          {% for v, l in [('30d','Last 30 days'),('3m','Last 3 months'),('6m','Last 6 months'),('12m','Last 12 months'),('all','All time'),('custom','Custom range')] %}<option value="{{ v }}" {% if rng==v %}selected{% endif %}>{{ l }}</option>{% endfor %}
-        </select></div>
-      <div class="row" id="customDates">
-        <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ start }}"></div>
-        <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ end }}"></div>
-      </div>
-      <button class="btn btn-primary" type="submit">Apply</button>
-    </form>
-    <button class="btn btn-ghost" type="button" onclick="window.print()" data-tip="Print or save this report as PDF" id="printAnalytics">{{ icon('file','ic-sm') }} Print report</button>
-  </div>
+</div>
+
+<div class="analytics-kpi-row mt-2" aria-label="Key performance indicators">
+  <section class="card kpi-card"><p class="eyebrow">Total Bookings</p><h3 class="kpi-value">{{ metrics.total }}</h3><small>Reservation requests in period</small></section>
+  <section class="card kpi-card analytics-tile" type="button" data-analytics-view="occ" aria-haspopup="dialog" aria-controls="analyticsDetailDialog"><p class="eyebrow">Occupancy Rate</p><h3 class="kpi-value">{% if metrics.occupancy %}{{ metrics.occupancy['pct']|round(1) }}%{% else %}—{% endif %}</h3><small>Room-nights occupied</small></section>
+  <section class="card kpi-card"><p class="eyebrow">Pending Reservations</p><h3 class="kpi-value">{{ metrics.pending }}</h3><small>Awaiting review</small></section>
 </div>
 
 <div class="chart-grid analytics-top-grid mt-2" data-analytics-top>
@@ -46,12 +38,7 @@
   </section>
 </div>
 
-<div class="analytics-tiles mt-2" aria-label="Detailed analytics views">
-  <button class="analytics-tile" type="button" data-analytics-view="occ" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
-    <span class="tile-head"><span class="tile-ic">{{ icon('chart','ic-sm') }}</span><span class="tile-name">Occupancy</span></span>
-    <span class="tile-mini" id="miniOcc" aria-hidden="true"></span>
-    <span class="tile-foot"><span class="tile-cap">{% if insights.busiest_month %}Peak in {{ insights.busiest_month.label }}{% else %}No occupancy data yet{% endif %}</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
-  </button>
+<div class="analytics-tiles mt-2 analytics-bottom-row" aria-label="Detailed analytics views">
   {% if show_money %}
   <button class="analytics-tile" type="button" data-analytics-view="pay" aria-haspopup="dialog" aria-controls="analyticsDetailDialog"
           data-collected="{{ '%.2f'|format(metrics.collected) }}" data-outstanding="{{ '%.2f'|format(metrics.outstanding) }}">
@@ -60,13 +47,13 @@
     <span class="tile-foot"><span class="tile-cap">{% if metrics.collected %}Collected {{ metrics.collected|peso }}{% else %}No payments recorded yet{% endif %}</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
   <button class="analytics-tile" type="button" data-analytics-view="meth" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
-    <span class="tile-head"><span class="tile-ic">{{ icon('shield','ic-sm') }}</span><span class="tile-name">Payment Method</span></span>
+    <span class="tile-head"><span class="tile-ic">{{ icon('shield','ic-sm') }}</span><span class="tile-name">Payment Methods</span></span>
     <span class="tile-mini" id="miniMeth" aria-hidden="true"></span>
     <span class="tile-foot"><span class="tile-cap">Breakdown by method</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
   {% endif %}
   <button class="analytics-tile" type="button" data-analytics-view="perf" aria-haspopup="dialog" aria-controls="analyticsDetailDialog">
-    <span class="tile-head"><span class="tile-ic">{{ icon('home','ic-sm') }}</span><span class="tile-name">Accommodation</span></span>
+    <span class="tile-head"><span class="tile-ic">{{ icon('home','ic-sm') }}</span><span class="tile-name">Accommodation Performance</span></span>
     <span class="tile-mini" id="miniPerf" aria-hidden="true"></span>
     <span class="tile-foot"><span class="tile-cap">Bookings per room type</span><span class="tile-link">Detailed view {{ icon('arrow','ic-sm') }}</span></span>
   </button>
@@ -203,7 +190,7 @@
             <h4>Most reserved rooms &amp; cottages</h4>
             <p>Reservation requests created in this period, with each accommodation&rsquo;s share of all bookings</p>
           </div>
-          <div class="an-stat"><b>{{ metrics.total }}</b><small>reservation request{{ '' if metrics.total == 1 else 's' }}</small></div>
+
         </div>
         <div class="an-meta">
           <div class="an-meta-card"><span class="an-meta-ic an-ic-gold">{{ icon('home','ic-sm') }}</span><div><b>{{ insights.top_room.name if insights.top_room else '—' }}</b><small>Most reserved</small></div></div>

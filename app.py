@@ -163,7 +163,7 @@ RESET_CODE_ATTEMPTS = 5   # wrong guesses allowed before a new code is needed
 RESET_RESEND_SECONDS = 60  # strict per-account resend cooldown
 RESET_SMS_HOURLY_LIMIT = 3  # anti-SMS-pumping per account/IP
 RESET_VERIFIED_MINUTES = 10  # time to choose a new password after the code checks out
-PAYMENT_METHODS = ('Cash', 'GCash', 'Bank Transfer', 'E-wallet', 'Other')
+PAYMENT_METHODS = ('Cash', 'GCash', 'Maya', 'Bank Transfer', 'E-wallet', 'Other')
 IDENTITY_BUILD = 'extract-review-v11'
 ID_TYPES = ('Philippine National ID', "Driver's License", 'Passport', 'UMID')
 # The OCR text must actually look like the ID type the guest selected. These
@@ -3296,10 +3296,13 @@ def reservation_detail(rid):
         abort(404)
     payments_ = conn.execute('SELECT p.*,u.name verifier FROM payments p LEFT JOIN users u ON u.id=p.verified_by WHERE p.reservation_id=? ORDER BY p.payment_date DESC,p.id DESC', (rid,)).fetchall()
     paid = sum(p['amount'] for p in payments_ if p['status'] == 'Verified')
+    payment_methods = []
+    for p in payments_:
+        if p['method'] and p['method'] not in payment_methods:
+            payment_methods.append(p['method'])
     conflicts = find_resort_conflicts(conn, r['checkin'], r['stay_end'], BLOCKING + ('Pending',), rid) if r['status'] == 'Pending' else []
-    history = conn.execute("SELECT l.*,u.name username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id WHERE l.related_type='reservation' AND l.related_id=? ORDER BY l.id DESC", (rid,)).fetchall()
     return render_template('reservation_detail.html', r=r, payments=payments_, paid=paid, balance=max(0, r['amount'] - paid),
-                           conflicts=conflicts, history=history)
+                           payment_type=', '.join(payment_methods), conflicts=conflicts)
 
 
 TRANSITIONS = {  # action -> (allowed current statuses, new status)

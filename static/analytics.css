@@ -911,33 +911,188 @@ html dialog.modal.analytics-detail .an-bar-out small { font-size: .68rem; font-w
   html body.admin .page-content .analytics-page { position: static !important; }
 }
 
+/* Analytics three-row grid. */
+.analytics-page .analytics-kpi-row { display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)) !important; gap: 12px !important; }
+.analytics-page .analytics-kpi-row .kpi-card { margin: 0 !important; }
+.analytics-page .analytics-kpi-row .kpi-value { font-size: 1.7rem !important; line-height: 1.1 !important; margin: 4px 0 !important; }
+.analytics-page .analytics-top-grid { display: grid !important; grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap: 12px !important; }
+.analytics-page .analytics-bottom-row { display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)) !important; gap: 12px !important; }
+@media (max-width: 980px) { .analytics-page .analytics-kpi-row, .analytics-page .analytics-bottom-row, .analytics-page .analytics-top-grid { grid-template-columns: minmax(0,1fr) !important; } }
+@media (max-width: 980px) { .analytics-page .analytics-kpi-row, .analytics-page .analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; } .analytics-page .analytics-top-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; } }
+.analytics-page .analytics-tiles.analytics-bottom-row { display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+.analytics-page .analytics-top-grid { display: grid !important; grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+@media (max-width: 980px) { .analytics-page .analytics-tiles.analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; } .analytics-page .analytics-top-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; } }
+html body.admin .page-content .analytics-page .analytics-tiles.analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+html body.admin .page-content .analytics-page .analytics-top-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+@media (max-width: 1180px) { html body.admin .page-content .analytics-page .analytics-tiles.analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; } }
+@media (max-width: 980px) { html body.admin .page-content .analytics-page .analytics-tiles.analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; } html body.admin .page-content .analytics-page .analytics-top-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; } }
+@media (max-width: 640px) { html body.admin .page-content .analytics-page .analytics-tiles.analytics-bottom-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; } }
+
+/* Responsive fit: any window/device; borders + sizing contained. */
+html body.admin .analytics-page, html body.admin .analytics-page * { box-sizing: border-box !important; }
+html body.admin .analytics-page { width: 100% !important; max-width: 100% !important; overflow-x: hidden; }
+html body.admin .analytics-page .card, html body.admin .analytics-page .analytics-tile, html body.admin .analytics-page .kpi-card, html body.admin .analytics-page .an-panel { min-width: 0 !important; max-width: 100% !important; border-width: 1px !important; border-style: solid !important; }
+html body.admin .analytics-page .analytics-kpi-row, html body.admin .analytics-page .analytics-top-grid, html body.admin .analytics-page .analytics-tiles.analytics-bottom-row { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+html body.admin .analytics-page .chart-box { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+html body.admin .analytics-page .card, html body.admin .analytics-page .analytics-tile { overflow: hidden !important; }
+@media (max-width: 980px) { html body.admin .analytics-page .analytics-kpi-row, html body.admin .analytics-page .analytics-top-grid, html body.admin .analytics-page .analytics-tiles.analytics-bottom-row { gap: 8px !important; } }
+@media (max-width: 640px) { html body.admin .analytics-page .analytics-kpi-row, html body.admin .analytics-page .analytics-top-grid, html body.admin .analytics-page .analytics-tiles.analytics-bottom-row { gap: 6px !important; } html body.admin .analytics-page { padding: 0 !important; } }
+
 /* ==========================================================================
-   Owner + Staff dashboards: remove ALL shadows. No box-shadow (incl. inset),
-   no text-shadow, no drop-shadow, no neumorphic, every element + pseudo.
-   Borders, layout and backdrop blur (glassmorphism) are kept.
+   Neumorphic skin for Analytics.
+   Cards are soft raised plates, charts and stats are recessed wells, and every
+   frame uses the same paired light/dark shadow in both themes. Gutters and
+   inner padding are widened so the dashboard never looks cramped.
    ========================================================================== */
-html body.admin,
-html body.admin::before,
-html body.admin::after,
-html body.admin *,
-html body.admin *::before,
-html body.admin *::after,
-html body.admin *::backdrop {
-  box-shadow: none !important;
-  -webkit-box-shadow: none !important;
-  text-shadow: none !important;
+html {
+  --an-neu-base: #e8f2fa;
+  --an-neu-card: linear-gradient(145deg, #ffffff, #e8f2fa);
+  --an-neu-line: rgba(24, 119, 173, .16);
+  --an-neu-raised: 8px 8px 18px rgba(148, 177, 196, .46), -8px -8px 18px rgba(255, 255, 255, .92);
+  --an-neu-raised-sm: 5px 5px 12px rgba(148, 177, 196, .38), -5px -5px 12px rgba(255, 255, 255, .90);
+  --an-neu-inset: inset 4px 4px 9px rgba(148, 177, 196, .40), inset -4px -4px 9px rgba(255, 255, 255, .92);
+}
+html[data-theme="dark"] {
+  --an-neu-base: #16293d;
+  --an-neu-card: linear-gradient(145deg, #1a3046, #13263a);
+  --an-neu-line: rgba(150, 202, 234, .20);
+  --an-neu-raised: 8px 8px 20px rgba(2, 9, 16, .62), -8px -8px 20px rgba(84, 140, 178, .14);
+  --an-neu-raised-sm: 5px 5px 14px rgba(2, 9, 16, .58), -5px -5px 14px rgba(84, 140, 178, .12);
+  --an-neu-inset: inset 4px 4px 10px rgba(2, 9, 16, .55), inset -4px -4px 10px rgba(84, 140, 178, .10);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --an-neu-base: #16293d;
+    --an-neu-card: linear-gradient(145deg, #1a3046, #13263a);
+    --an-neu-line: rgba(150, 202, 234, .20);
+    --an-neu-raised: 8px 8px 20px rgba(2, 9, 16, .62), -8px -8px 20px rgba(84, 140, 178, .14);
+    --an-neu-raised-sm: 5px 5px 14px rgba(2, 9, 16, .58), -5px -5px 14px rgba(84, 140, 178, .12);
+    --an-neu-inset: inset 4px 4px 10px rgba(2, 9, 16, .55), inset -4px -4px 10px rgba(84, 140, 178, .10);
+  }
 }
 
-/* Highest-specificity no-shadow reset: nothing keeps box/text shadow. */
-html body.admin:not(#__nope__) *:not(#__nope__):not(#__nope__),
-html body.admin:not(#__nope__) body.admin:not(#__nope__):not(#__nope__),
-html body.admin:not(#__nope__) *::before,
-html body.admin:not(#__nope__) *::after,
-html body.admin:not(#__nope__) *::backdrop,
-html body.admin:not(#__nope__)::before,
-html body.admin:not(#__nope__)::after,
-html body.admin:not(#__nope__)::backdrop {
+/* Raised plates. */
+html body.admin .page-content .analytics-page .card,
+html body.admin .page-content .analytics-page .analytics-tile,
+html body.admin .page-content .analytics-page .neu-status-card {
+  background: var(--an-neu-card) !important;
+  background-image: var(--an-neu-card) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--an-neu-raised) !important;
+  padding: 22px 24px !important;
+}
+html body.admin .page-content .analytics-page .analytics-tile {
+  border-radius: 18px !important;
+  padding: 18px 20px !important;
+}
+html body.admin .page-content .analytics-page .analytics-kpi-row .kpi-card {
+  border-radius: 18px !important;
+  padding: 18px 20px !important;
+  min-height: 104px !important;
+}
+html body.admin .page-content .analytics-page .analytics-tile:hover {
+  transform: none !important;
+  border-color: color-mix(in srgb, var(--tile-c) 55%, var(--an-neu-line)) !important;
+  box-shadow: var(--an-neu-raised) !important;
+}
+
+/* Wider gutters between the dashboard plates. */
+html body.admin .page-content .analytics-page .analytics-kpi-row { gap: 18px !important; }
+html body.admin .page-content .analytics-page .analytics-top-grid {
+  gap: 20px !important;
+  margin-bottom: 20px !important;
+}
+html body.admin .page-content .analytics-page .analytics-tiles.analytics-bottom-row {
+  gap: 18px !important;
+  margin-top: 20px !important;
+}
+html body.admin .page-content .analytics-page .card-head {
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid var(--an-neu-line) !important;
+}
+
+/* Recessed chart wells and mini charts. */
+html body.admin .page-content .analytics-page .chart-box {
+  background: var(--an-neu-base) !important;
+  background-image: none !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--an-neu-inset) !important;
+  padding: 14px 12px 8px !important;
+}
+html body.admin .page-content .analytics-page .tile-mini {
+  background: var(--an-neu-base) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--an-neu-inset) !important;
+}
+html body.admin .page-content .analytics-page .neu-donut-plate,
+html body.admin .page-content .analytics-page .neu-donut-groove,
+html body.admin .page-content .analytics-page .neu-donut-groove .chart-box {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
   box-shadow: none !important;
-  -webkit-box-shadow: none !important;
-  text-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Legend rows become small raised chips with more air between them. */
+html body.admin .page-content .analytics-page .neu-status-legend { gap: 8px !important; }
+html body.admin .page-content .analytics-page .neu-status-legend .neu-legend-row {
+  background: var(--an-neu-base) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--an-neu-raised-sm) !important;
+  padding: 8px 10px !important;
+}
+
+/* Detail + status dialogs use the same soft construction. */
+html dialog.modal.analytics-detail,
+html body.admin dialog.an-status-dialog {
+  background: var(--an-neu-base) !important;
+  background-image: none !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .55), var(--an-neu-raised-sm) !important;
+}
+html dialog.modal.analytics-detail .an-panel {
+  background: var(--an-neu-card) !important;
+  background-image: var(--an-neu-card) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--an-neu-raised-sm) !important;
+  padding: 22px 24px !important;
+}
+html dialog.modal.analytics-detail .chart-box {
+  background: var(--an-neu-base) !important;
+  background-image: none !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--an-neu-inset) !important;
+  padding: 14px 12px 8px !important;
+}
+html dialog.modal.analytics-detail .an-stat,
+html dialog.modal.analytics-detail .an-meta-card {
+  background: var(--an-neu-base) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--an-neu-inset) !important;
+  padding: 12px 16px !important;
+}
+html dialog.modal.analytics-detail .an-meta-ic { border-radius: 12px !important; }
+html body.admin dialog.an-status-dialog .an-status-list { padding: 0 16px 20px !important; }
+html body.admin dialog.an-status-dialog .an-status-row {
+  background: var(--an-neu-base) !important;
+  border: 1px solid var(--an-neu-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--an-neu-raised-sm) !important;
+  padding: 11px 14px !important;
+  margin-bottom: 8px;
+}
+html body.admin dialog.an-status-dialog .an-status-row:hover {
+  background: var(--an-neu-card) !important;
+  border-color: var(--an-neu-line) !important;
+  box-shadow: var(--an-neu-raised-sm) !important;
 }

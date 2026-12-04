@@ -39,22 +39,25 @@ def check(name, cond, extra=''):
 
 conn = sqlite3.connect(TMP)
 conn.row_factory = sqlite3.Row
-OWNER_ID = conn.execute("SELECT id FROM users WHERE role='Owner' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
-STAFF_ID = conn.execute("SELECT id FROM users WHERE role='Staff' AND active=1 ORDER BY id LIMIT 1").fetchone()['id']
+OWNER = conn.execute("SELECT * FROM users WHERE role='Owner' AND active=1 ORDER BY id LIMIT 1").fetchone()
+STAFF = conn.execute("SELECT * FROM users WHERE role='Staff' AND active=1 ORDER BY id LIMIT 1").fetchone()
 conn.close()
+OWNER_ID, STAFF_ID = OWNER['id'], STAFF['id']
+OWNER_FP, STAFF_FP = lz.password_fingerprint(OWNER), lz.password_fingerprint(STAFF)
 
 
-def client(user_id):
+def client(user_id, fingerprint):
     c = lz.app.test_client()
     with c.session_transaction() as s:
         s.clear()
         s['_csrf'] = TOKEN
         s['user_id'] = user_id
+        s['fp'] = fingerprint
     return c
 
 
-owner = client(OWNER_ID)
-staff = client(STAFF_ID)
+owner = client(OWNER_ID, OWNER_FP)
+staff = client(STAFF_ID, STAFF_FP)
 owner_page = owner.get('/analytics').get_data(as_text=True)
 staff_page = staff.get('/analytics').get_data(as_text=True)
 
@@ -98,9 +101,12 @@ check('KPI strip, highlights, stage bar, collapsibles and summaries are gone',
       all(token not in owner_page for token in removed),
       [token for token in removed if token in owner_page])
 
-minis = ('id="miniOcc"', 'id="miniPay"', 'id="miniMeth"', 'id="miniPerf"')
-check('Each tile pairs its feature name with a small graph',
-      all(token in owner_page for token in minis) and owner_page.count('class="tile-mini"') == 4)
+minis = ('id="miniPay"', 'id="miniMeth"', 'id="miniPerf"')
+check('Occupancy KPI keeps its drill-down and each bottom tile pairs a small graph',
+      'data-analytics-view="occ"' in owner_page and
+      all(token in owner_page for token in minis) and
+      'id="miniOcc"' not in owner_page and
+      owner_page.count('class="tile-mini"') == 3)
 
 check('Large detail view has one Close button and no redundant X',
       'id="analyticsDetailDialog"' in owner_page and
@@ -120,9 +126,10 @@ check('Accommodation rank badges and share bars render in the detail panel',
       'class="rank"' in owner_page and 'perf-bar' in owner_page and
       all(r['name'] in owner_page for r in captured['perf']))
 
-check('Print report control is wired to the browser print dialog',
-      'id="printAnalytics"' in owner_page and 'onclick="window.print()"' in owner_page and
-      'Print report' in owner_page)
+check('Analytics page has no period picker or print control (removed)',
+      'id="printAnalytics"' not in owner_page and
+      'id="rangeForm"' not in owner_page and
+      'Print report' not in owner_page)
 chart_json = json.loads(re.search(r'id="chartData">(.*?)</script>', owner_page, re.S).group(1))
 labels = [x['label'] for x in chart_json['status']]
 check('Approved chart labels are preserved',
@@ -132,10 +139,11 @@ check('Chart JSON still carries the trend and occupancy series',
       len(chart_json['counts']) == len(chart_json['months']) == len(chart_json['occupancy']) and
       sum(chart_json['counts']) == metrics['total'])
 
-custom = owner.get('/analytics?range=custom&from=2026-01-01&to=2026-02-01').get_data(as_text=True)
-check('Custom range control still works',
-      '<option value="custom" selected>' in custom and 'value="2026-01-01"' in custom and
-      'value="2026-02-01"' in custom)
+custom_resp = owner.get('/analytics?range=custom&from=2026-01-01&to=2026-02-01')
+custom = custom_resp.get_data(as_text=True)
+check('Custom range parameters still drive the report window',
+      custom_resp.status_code == 200 and 'Jan 1, 2026' in custom and 'Feb 1, 2026' in custom and
+      'id="rangeForm"' not in custom)
 
 dead = []
 for tag in re.findall(r'<button\b[^>]*>', owner_page, flags=re.I):

@@ -6,60 +6,66 @@
   <div class="row wrap"><a class="btn btn-ghost" href="{{ url_for('reservations') }}">{{ icon('chevl') }} Reservations</a></div>
 </div>
 {% if conflicts %}<div class="alert alert-warning"><span class="alert-body"><b>Date conflict:</b> this request overlaps {% for c in conflicts %}<a href="{{ url_for('reservation_detail', rid=c.id) }}">{{ c.reference }}</a> ({{ status_label(c.status) }}){{ ', ' if not loop.last }}{% endfor %} for the same accommodation. A confirmed booking blocks confirmation of this one.</span></div>{% endif %}
-<div class="grid g2" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
-  <div>
+{% set pay_status = 'Unpaid' if r.status == 'Cancelled' else (r.payment_status or 'Unpaid') %}
+<div class="grid g2 res-detail-grid" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
+  <div class="res-detail-main">
     <section class="card">
-      <h3>Guest &amp; stay information</h3>
-      <div class="detail-list">
-        <div><small>Reservation created</small><b>{{ r.created_at|pdt }}</b></div>
+      <h3>Guest information</h3>
+      <div class="detail-list res-detail-fields">
+        <div><small>Reference No.</small><b>{{ r.reference }}</b></div>
         <div><small>Guest name</small><b>{{ r.guest_name }}</b></div>
-        <div><small>Contact number</small>{% if can('guests') and r.phone %}<b><a class="contact-link contact-tel" href="{{ r.phone|tel_href }}" data-copy="{{ r.phone }}" data-tip="Click to call · right-click to copy" title="Call {{ r.phone }}">{{ show_phone(r.phone) }}</a></b>{% else %}<b class="contact-missing">{{ show_phone(r.phone) or 'Not provided' }}</b>{% endif %}</div>
-        <div><small>Email</small>{% if can('guests') and r.email %}<b><a class="contact-link contact-email" href="{{ r.email|mailto_href }}" data-copy="{{ r.email }}" data-tip="Open email · right-click to copy" title="Email {{ r.email }}">{{ show_email(r.email) }}</a></b>{% else %}<b class="contact-missing">{{ show_email(r.email) or 'Not provided' }}</b>{% endif %}</div>
-        <div><small>Facebook / contact</small>{% if can('guests') and r.facebook %}<b><a class="contact-link contact-facebook" href="{{ r.facebook|facebook_url }}" target="_blank" rel="noopener noreferrer" data-copy="{{ r.facebook|facebook_url }}" data-tip="Open Facebook · right-click to copy" title="{{ r.facebook }}">{{ r.facebook }}</a></b>{% elif can('guests') %}<b class="contact-missing">Not provided</b>{% else %}<b class="contact-missing">Hidden</b>{% endif %}</div>
-        <div><small>Accommodation</small><b>{{ r.accommodation }}</b></div>
-        <div><small>Booking type</small><b>{{ r.booking_type }}</b></div>
-        <div><small>Check-in / visit</small><b>{{ r.checkin|pdate }}</b></div>
-        <div><small>Check-out</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use' }}</b></div>
-        <div><small>Guests</small><b>{% if unlimited_capacity(r.capacity) %}{{ r.guests_count }} (no guest limit){% else %}{{ r.guests_count }} of {{ r.capacity }} max{% endif %}</b></div>
-        <div><small>Booking amount</small><b>{{ r.amount|peso }}</b></div>
+        <div><small>Contact info</small>{% if can('guests') and r.phone %}<b><a class="contact-link contact-tel" href="{{ r.phone|tel_href }}" data-copy="{{ r.phone }}" data-tip="Click to call · right-click to copy" title="Call {{ r.phone }}">{{ show_phone(r.phone) }}</a></b>{% else %}<b class="contact-missing">{{ show_phone(r.phone) or 'Not provided' }}</b>{% endif %}</div>
       </div>
-      <hr>
-      <p class="label">Guest special requests</p><p>{{ r.message or 'None.' }}</p>
-      {% if r.decline_reason %}<p class="label">{{ 'Rejection' if r.status=='Declined' else 'Cancellation' }} reason</p><p>{{ r.decline_reason }}</p>{% endif %}
-      {% if can('bookings') %}
-      <form method="post" action="{{ url_for('reservation_note', rid=r.id) }}" class="mt-2">{{ csrf_input() }}
-        <div class="field"><label for="note">Internal note (staff only)</label><textarea class="input" id="note" name="internal_note" rows="2" maxlength="1000">{{ r.internal_note }}</textarea></div>
-        <button class="btn">Save note</button>
-      </form>{% endif %}
+    </section>
+
+    <section class="card mt-2">
+      <h3>Stay information</h3>
+      <div class="detail-list res-detail-fields">
+        <div><small>Accommodation</small><b>{{ r.accommodation }}</b></div>
+        <div><small>Check-in date &amp; time</small><b>{{ r.checkin|pdate }}</b></div>
+        <div><small>Check-out date &amp; time</small><b>{{ r.checkout|pdate if r.checkout else 'Day-use' }}</b></div>
+        <div><small>Guests</small><b>{% if unlimited_capacity(r.capacity) %}{{ r.guests_count }} (no guest limit){% else %}{{ r.guests_count }} of {{ r.capacity }} max{% endif %}</b></div>
+      </div>
     </section>
   </div>
-  <div>
+
+  <div class="res-detail-side">
     <section class="card">
       <h3>Reservation actions</h3>
-      <div class="row wrap" style="gap:6px;margin-bottom:8px"><span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span>{{ badge(r.payment_status) }}</div>
+      <div class="row wrap" style="gap:6px;margin-bottom:8px"><span title="{{ r.status }}">{{ badge(status_label(r.status)) }}</span>{{ badge(pay_status) }}</div>
       {% if not can('bookings') %}<p class="muted small">You do not have permission to change reservations.</p>
       {% elif r.status in ('Declined','Cancelled','Checked-out') %}<p class="muted small">No further actions: this reservation is {{ status_label(r.status)|lower }}.</p>
       {% else %}
-      <p class="muted small">Confirming re-checks the dates and accommodation status before saving.</p>
+      {% if r.status == 'Checked-in' %}<p class="muted small">This guest is checked in. Check out when they leave.</p>
+      {% else %}<p class="muted small">Confirming re-checks the dates and accommodation status before saving.</p>{% endif %}
       {{ res_actions(r, request.path, false) }}
       {% endif %}
-      {% if can('bookings') and r.email %}
-      <form method="post" action="{{ url_for('resend_status_email', rid=r.id) }}" class="mt-2">{{ csrf_input() }}<button class="btn btn-sm btn-ghost" type="submit">{{ icon('mail','ic-sm') }} Resend status email</button></form>
-      {% endif %}
     </section>
+
     {% if can('payments') %}
     <section class="card mt-2">
       <h3>Payment summary</h3>
-      <div class="sum-line"><span>Booking value</span><b>{{ r.amount|peso }}</b></div>
-      <div class="sum-line"><span>Verified payments</span><b>{{ paid|peso }}</b></div>
-      <div class="sum-line"><span>Remaining balance</span><b>{{ balance|peso }}</b></div>
-      {% for p in payments %}<p class="small mt-1 mb-0">{{ p.amount|peso }} · {{ p.method }}<small class="sub">{{ p.payment_date|pdate }} · {{ p.status }}{% if p.verifier %} · by {{ p.verifier }}{% endif %}</small></p>{% else %}<p class="muted small mt-1">No payments recorded.</p>{% endfor %}
-      {% if r.status not in ('Cancelled','Declined') and balance > 0 %}<a class="btn btn-sm mt-1" href="{{ url_for('payments', reservation_id=r.id) }}">{{ icon('wallet','ic-sm') }} Record payment</a>{% endif %}
+      <div class="sum-line"><span>Price / booking amount</span><b>{{ r.amount|peso }}</b></div>
+      <div class="sum-line"><span>Payment type</span><span class="pay-type">{{ payment_type|default('—') }}</span></div>
+      <div class="sum-line"><span>Payment status</span><span>{{ badge(pay_status) }}</span></div>
     </section>
     {% endif %}
   </div>
 </div>
-<section class="card mt-2"><h3>Activity</h3>
-  <ul class="timeline">{% for h in history %}<li><b>{{ h.action }}</b> · {{ h.username or 'System' }}<small class="sub">{{ h.created_at|pdt }}{% if h.details %} · {{ h.details }}{% endif %}</small></li>{% else %}<li class="muted">No staff actions recorded yet. Guest request received {{ r.created_at|pdt }}.</li>{% endfor %}</ul>
+
+<section class="card mt-2">
+  <h3>Guest note</h3>
+  <p>{{ r.message or 'None.' }}</p>
+  {% if r.decline_reason %}<p class="label">{{ 'Rejection' if r.status=='Declined' else 'Cancellation' }} reason</p><p>{{ r.decline_reason }}</p>{% endif %}
 </section>
+
+{% if can('bookings') %}
+<section class="card mt-2" id="internalNotes">
+  <h3>Internal notes</h3>
+  <form method="post" action="{{ url_for('reservation_note', rid=r.id) }}">{{ csrf_input() }}
+    <div class="field"><label for="note">Staff only</label><textarea class="input" id="note" name="internal_note" rows="2" maxlength="1000">{{ r.internal_note }}</textarea></div>
+    <button class="btn">Save note</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

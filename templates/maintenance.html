@@ -40,15 +40,15 @@
         </div>
         <div class="issue-badges row wrap">{{ badge(r.priority) }}{{ badge(r.status) }}</div>
       </div>
-      <p class="mt-1">{{ r.description }}</p>
-      <div class="detail-list small">
+      <p class="mt-1 issue-desc">{{ r.description }}</p>
+      <div class="detail-list small issue-meta">
         <div><small>Assigned staff</small><b>{{ r.assignee or 'Unassigned' }}</b></div>
         <div><small>Action taken</small><b>{{ r.resolution or '—' }}</b></div>
         <div><small>Completion date</small><b>{{ r.resolved_at|pdate if r.resolved_at else '—' }}</b></div>
         {% if r.accommodation %}<div><small>Accommodation availability</small><b>{{ 'Marked unavailable' if (r.blocks_accommodation and r.status!='Completed') else r.acc_status }}</b></div>{% endif %}
         {% if r.updater %}<div><small>Last updated</small><b>{{ r.updater }} · {{ r.updated_at|pdt }}</b></div>{% endif %}
       </div>
-      {% if can_manage or (focused and r.assigned_to == assigned_id) %}<details>
+      {% if can_manage or (focused and r.assigned_to == assigned_id) %}<details class="issue-update">
         <summary>Update this report</summary>
         <form method="post" action="{{ url_for('maintenance_update', mid=r.id) }}" class="mt-1">{{ csrf_input() }}
           <div class="form-grid">
