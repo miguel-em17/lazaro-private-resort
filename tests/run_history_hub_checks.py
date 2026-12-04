@@ -167,7 +167,8 @@ check('Activity tab is active server-side when requested',
 
 check('Activity records render inside the hub on demand',
       FIXTURE in activity_full and '<th>Time</th>' in activity_full and
-      'class="card"' in activity_full and '>Show all<' in activity_full,
+      'class="card"' in activity_full and '>Show More<' in activity_full and
+      'data-open-dialog="activityFullModal"' in activity_full,
       FIXTURE in activity_full)
 
 check('Booking records still render on demand',

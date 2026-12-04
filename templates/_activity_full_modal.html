@@ -1,0 +1,21 @@
+{% set full_rows = activity_all_rows if activity_all_rows is defined else all_rows %}
+{% set full_month = activity_month_label if activity_month_label is defined else month_label %}
+<dialog class="modal activity-full-modal" id="activityFullModal" aria-labelledby="activityFullTitle">
+  <div class="modal-head">
+    <div class="activity-full-title">
+      <p class="eyebrow">Accountability</p>
+      <h3 id="activityFullTitle">Activity logs</h3>
+      <p class="activity-full-hint">{{ full_rows|length }} record{{ '' if full_rows|length == 1 else 's' }}{% if full_month %} · {{ full_month }}{% endif %}</p>
+    </div>
+    <button type="button" class="icon-btn" data-close-dialog aria-label="Close">×</button>
+  </div>
+  <div class="table-wrap activity-full-scroll">
+    <table class="table act-table">
+      <thead><tr><th scope="col">Time</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead>
+      <tbody>
+      {% for r in full_rows %}<tr><td class="nowrap act-time">{{ r.created_at|pdt }}</td><td class="act-user">{{ r.username or 'System' }}</td><td class="act-action">{{ r.action }}</td><td class="act-record">{{ r.related_type }} {{ r.related_id or '' }}</td><td class="act-details">{{ r.details or '—' }}</td></tr>
+      {% else %}<tr><td colspan="5"><div class="empty">No activity matches these filters.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</dialog>
