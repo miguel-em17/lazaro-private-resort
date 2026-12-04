@@ -824,7 +824,7 @@ html body.admin .page-content .booking-cal .cal-day {
 }
 html body.admin .page-content .booking-cal .cal-day.out { opacity: .42; }
 html body.admin .page-content .booking-cal .cal-day .d {
-  padding: 2px 0 3px; font-size: 1.15rem; font-weight: 800;
+  padding: 2px 0 3px; font-size: 1.6rem; font-weight: 800;
 }
 html body.admin .page-content .booking-cal .cal-day.has::after {
   content: ""; position: absolute; left: 50%; bottom: 5px;
@@ -4394,7 +4394,7 @@ html body.admin.ep-payments #revenue-dashboard .summary-card small { font-size: 
     background: #fff !important;
   }
 }
-html body.admin .page-content .booking-cal .cal-day .d { font-size: .95rem !important; line-height: 1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+html body.admin .page-content .booking-cal .cal-day .d { font-size: 1.6rem !important; line-height: 1.1 !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 html body.admin .page-content .booking-cal .cal-day { overflow: hidden !important; }
 /* ==========================================================================
    Owner polish: flat top titles, a search icon with its own gutter, and
@@ -6425,3 +6425,51 @@ html body.admin .topbar .crumb-ic .ic { width: 20px; height: 20px; }
 html:not(.sb-open) body.admin .page-content { max-width: none !important; }
 html:not(.sb-open) body.admin .dash-layout,
 html:not(.sb-open) body.admin .calendar-bookings-layout { max-width: none !important; }
+
+/* Calendar glass override: glassmorphism, larger dates, fill space. */
+html body.admin.ep-dashboard .booking-cal .cal-grid {
+  grid-auto-rows: minmax(0, 1fr) !important;
+}
+html body.admin.ep-dashboard .booking-cal .cal-dow {
+  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
+  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  box-shadow: none !important;
+}
+html body.admin.ep-dashboard .booking-cal .cal-day {
+  background: var(--ui-glass, rgba(255,255,255,.08)) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui2-line, rgba(24,119,173,.14)) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(var(--ui2-blur, 14px)) saturate(135%) !important;
+  box-shadow: none !important;
+  padding: 10px 8px !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  align-self: stretch !important;
+}
+html body.admin.ep-dashboard .booking-cal .cal-day .d {
+  font-size: 1.6rem !important;
+  line-height: 1.1 !important;
+  font-weight: 800 !important;
+}
+
+/* Calendar: force large glass dates in the owner dashboard. */
+html body.admin #main .booking-cal .cal-grid .cal-day .d {
+  font-size: 1.6rem !important;
+  line-height: 1.1 !important;
+}
+
+/* Calendar: fill vertical space. */
+html body.admin.ep-dashboard .booking-cal .cal-grid .cal-day {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Calendar: stretch rows to fill card. */
+html body.admin #main .dash-layout .booking-cal .cal-grid {
+  grid-auto-rows: minmax(78px, 1fr) !important;
+}
