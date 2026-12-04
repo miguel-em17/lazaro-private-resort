@@ -15,19 +15,33 @@
     <span class="bp-arrow" aria-hidden="true">→</span>
     <span>Resort confirmation</span>
   </div>
-  <form method="post" action="{{ url_for('book') }}" id="bookingForm" novalidate>{{ csrf_input() }}
+  <form method="post" action="{{ url_for('book') }}" id="bookingForm" enctype="multipart/form-data" novalidate>{{ csrf_input() }}
   <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
     <div class="card">
-      <h3>Your details</h3>
+      {% if manual_id %}
+      <h3>Manual ID Verification</h3><p class="alert alert-warning">ID Not Confirmed — staff will review your submitted ID.</p>
+      <div class="form-grid">
+      <div class="field full"><label>ID type *</label><select class="select" name="id_type" required>{% for t in manual_types %}<option {% if f.get('id_type') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="field full"><label>Upload ID front *</label><input class="input" type="file" name="manual_front" accept="image/jpeg,image/png,image/webp" required></div>
+      <div class="field full"><label>Upload ID back (if applicable)</label><input class="input" type="file" name="manual_back" accept="image/jpeg,image/png,image/webp"></div>
+      <label class="check full"><input type="checkbox" name="manual_consent" value="1" required> I consent to staff reviewing and storing my submitted ID for identity verification.</label>
+      </div><hr>
+      {% endif %}<h3>Your details</h3>
       {% if verify %}<div class="idv-verified-chip" role="status"><b>Identity verified</b><span>{{ verify.id_type or 'Valid ID' }} · {{ verify.full_name }}</span></div>{% endif %}
       <input type="hidden" name="verification_key" value="{{ f.get('verification_key','') }}">
-      <input type="hidden" name="id_type" value="{{ f.get('id_type','') }}">
+      {% if not manual_id %}<input type="hidden" name="id_type" value="{{ f.get('id_type','') }}">{% endif %}
       <div class="form-grid">
-        <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}" readonly>{{ field_err(errors,'name') }}</div>
-        <div class="field {% if errors.dob %}has-error{% endif %}"><label for="dob">Date of birth *</label><input class="input" id="dob" name="dob" type="date" required value="{{ f.get('dob','') }}" readonly>{{ field_err(errors,'dob') }}<div class="hint">Read from your ID. Age: <b id="identityAge">{{ verify.age if verify else '' }}</b></div></div>
-        <div class="field {% if errors.id_number %}has-error{% endif %}"><label for="id_number">ID number *</label><input class="input" id="id_number" name="id_number" required minlength="5" maxlength="40" value="{{ f.get('id_number','') }}" readonly>{{ field_err(errors,'id_number') }}</div>
-        <div class="field full {% if errors.address %}has-error{% endif %}"><label for="address">Address *</label><input class="input" id="address" name="address" required minlength="4" maxlength="180" autocomplete="street-address" value="{{ f.get('address','') }}" readonly>{{ field_err(errors,'address') }}</div>
-        <div class="field {% if errors.id_expiry %}has-error{% endif %}"><label for="id_expiry">ID expiration date (if applicable)</label><input class="input" id="id_expiry" name="id_expiry" type="date" value="{{ f.get('id_expiry','') }}" readonly>{{ field_err(errors,'id_expiry') }}</div>
+        {% if manual_id %}
+        {% for key,label in [('last_name','Last Name'),('given_name','Given Name(s)'),('middle_name','Middle Name'),('suffix','Suffix')] %}
+        <div class="field"><label for="{{ key }}">{{ label }}</label><input class="input" id="{{ key }}" name="{{ key }}" maxlength="80" value="{{ f.get(key,'') }}" {% if key in ('last_name','given_name') %}required{% endif %}></div>
+        {% endfor %}{{ field_err(errors,'name') }}
+        {% else %}
+        <div class="field full {% if errors.name %}has-error{% endif %}"><label for="name">Full name *</label><input class="input" id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" value="{{ f.get('name','') }}" {% if not manual_id %}readonly{% endif %}>{{ field_err(errors,'name') }}</div>
+        {% endif %}
+        <div class="field {% if errors.dob %}has-error{% endif %}"><label for="dob">Date of birth *</label><input class="input" id="dob" name="dob" type="date" required value="{{ f.get('dob','') }}" {% if not manual_id %}readonly{% endif %}>{{ field_err(errors,'dob') }}<div class="hint">Read from your ID. Age: <b id="identityAge">{{ verify.age if verify else '' }}</b></div></div>
+        <div class="field {% if errors.id_number %}has-error{% endif %}"><label for="id_number">ID number *</label><input class="input" id="id_number" name="id_number" required minlength="5" maxlength="40" value="{{ f.get('id_number','') }}" {% if not manual_id %}readonly{% endif %}>{{ field_err(errors,'id_number') }}</div>
+        <div class="field full {% if errors.address %}has-error{% endif %}"><label for="address">Address *</label><input class="input" id="address" name="address" required minlength="4" maxlength="180" autocomplete="street-address" value="{{ f.get('address','') }}" {% if not manual_id %}readonly{% endif %}>{{ field_err(errors,'address') }}</div>
+        <div class="field {% if errors.id_expiry %}has-error{% endif %}"><label for="id_expiry">ID expiration date (if applicable)</label><input class="input" id="id_expiry" name="id_expiry" type="date" value="{{ f.get('id_expiry','') }}" {% if not manual_id %}readonly{% endif %}>{{ field_err(errors,'id_expiry') }}</div>
         <div class="field {% if errors.email %}has-error{% endif %}"><label for="email">Email address *</label><input class="input" id="email" type="email" name="email" required autocomplete="email" value="{{ f.get('email','') }}">{{ field_err(errors,'email') }}</div>
         <div class="field {% if errors.phone %}has-error{% endif %}"><label for="phone">Contact number *</label><input class="input" id="phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" value="{{ f.get('phone','') }}">{{ field_err(errors,'phone') }}<div class="hint">11-digit mobile number. Used to follow up and track your booking.</div></div>
         <div class="field full {% if errors.facebook %}has-error{% endif %}"><label for="facebook">Facebook account / profile link (optional)</label><input class="input" id="facebook" name="facebook" maxlength="200" value="{{ f.get('facebook','') }}">{{ field_err(errors,'facebook') }}</div>

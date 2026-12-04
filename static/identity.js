@@ -4,7 +4,7 @@
   'use strict';
   var cfg = window.LZ_VERIFY;
   if (!cfg) return;
-  var BUILD = 'hybrid-reader-v21';
+  var BUILD = 'hybrid-reader-v30-adaptive';
   if (cfg.build !== BUILD) {
     var warning = document.querySelector('#idvMessage');
     if (warning) { warning.hidden = false; warning.querySelector('span').textContent = 'Identity scanner versions do not match. Restart Flask and reload this page.'; }
@@ -575,23 +575,92 @@
     return ocrWorkerPromise;
   }
 
-  function ocrImage(img) {
-    // One upright pass. No field-count checks, rotations or retry loops.
-    // The server is the only field parser; unread text is a blank suggestion.
-    if (typeof Tesseract === 'undefined') return Promise.resolve({ text: '', incomplete: true });
-    return withTimeout(getOcrWorker(), 12000).then(function (worker) {
-      $('#scanStatus').textContent = 'Reading the printed information…';
-      return withTimeout(worker.setParameters({ tessedit_pageseg_mode: '11' }).then(function () {
-        return worker.recognize(img);
-      }), 12000);
-    }).then(function (result) {
-      return { text: String(result && result.data && result.data.text || ''), incomplete: false };
-    }).catch(function (error) {
-      resetOcrWorker();
-      console.warn('ID text reader did not return a complete result.', error && error.message);
-      return { text: '', incomplete: true };
-    });
+  var fieldKeys = ['last_name','given_name','middle_name','suffix','dob','address','id_number','expiry'];
+  var aliases = {last_name:['last name','surname','family name','apelyido'],given_name:['given names','given name','first name','mga pangalan'],middle_name:['middle name','gitnang pangalan','gitnang apelyido'],suffix:['suffix','name extension','name suffix'],dob:['date of birth','birth date','birthday','petsa ng kapanganakan','dob'],address:['address','tirahan','residential address'],id_number:['digital id number','philsys card number','id number','id no','card number','card no','pcn','passport no','passport number','license no','license number','crn','document no','umid no'],expiry:['expiration date','date of expiry','date of expiration','expiry date','expiry','expiration','valid until']};
+  var fieldCanvas, fieldRegions = {};
+  function normLabel(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'');}
+  function distance(a,b){var row=Array.from({length:b.length+1},function(_,i){return i;}); for(var i=1;i<=a.length;i++){var prev=row[0];row[0]=i;for(var j=1;j<=b.length;j++){var old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;}}return row[b.length];}
+  function labelOf(text){var words=String(text||'').trim().split(/\s+/), best=null;fieldKeys.forEach(function(key){aliases[key].forEach(function(alias){var a=normLabel(alias);for(var n=1;n<=Math.min(words.length,alias.split(' ').length+1);n++){var b=normLabel(words.slice(0,n).join(' ')), d=distance(a,b);if(d<= (a.length>=8?2:a.length>=5?1:0)){var score=1-d/a.length;if(!best||score>best.score||(score===best.score&&a.length>best.length))best={key:key,score:score,length:a.length,count:n};}}});});return best;}
+  function getLines(data){var lines=data.lines||[];if(!lines.length)(data.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){lines=lines.concat(p.lines||[]);});});return lines.filter(function(l){return l.bbox&&String(l.text||'').trim();}).sort(function(a,b){return a.bbox.y0-b.bbox.y0;});}
+  function locate(data,canvas){var lines=getLines(data), hits=lines.map(function(l){return {line:l,label:labelOf(l.text)};}).filter(function(x){return x.label;});var regions={};hits.forEach(function(hit){var l=hit.line,b=l.bbox,key=hit.label.key,h=Math.max(10,b.y1-b.y0), words=l.words||[], inline=String(l.text).trim().split(/\s+/).slice(hit.label.count).join(' ');var left=Math.max(0,b.x0-h*.4),top=b.y1, right=canvas.width, bottom=Math.min(canvas.height,b.y1+h*(key==='address'?9:3));var next=hits.filter(function(x){return x.line.bbox.y0>b.y1+h*.15&&Math.abs(x.line.bbox.x0-b.x0)<canvas.width*.35;})[0];if(next)bottom=Math.min(bottom,next.line.bbox.y0);if(inline&&words.length>hit.label.count&&!labelOf(inline.replace(/^\s*[/:|-]+\s*/,''))&&!/^(\/|:|-)$/.test(inline)){var w=words[hit.label.count].bbox;if(w){left=w.x0;top=b.y0;bottom=key==='address'?bottom:b.y1+h*.2;right=key==='address'?right:b.x1+h*.3;}}else{var value=lines.find(function(x){return x.bbox.y0>=b.y1-2&&x.bbox.y0<bottom&&Math.abs(x.bbox.x0-b.x0)<canvas.width*.22&&!labelOf(x.text);});if(value){left=Math.max(0,Math.min(left,value.bbox.x0-h*.3));top=Math.max(b.y1,value.bbox.y0-h*.15);if(key!=='address'){bottom=Math.min(bottom,value.bbox.y1+h*.25);right=Math.min(canvas.width,Math.max(value.bbox.x1+h*.6,b.x1));}}}if(bottom-top<5||right-left<10)return;var rect={left:Math.floor(left),top:Math.floor(top),width:Math.floor(right-left),height:Math.floor(bottom-top)};if(!regions[key]||hit.label.score>regions[key].score)regions[key]={rect:rect,score:hit.label.score};});return regions;}
+  function remaining(deadline){var ms=deadline-Date.now();if(ms<=0)throw new Error('TIMEOUT');return ms;}
+  async function recognizeBound(worker,image,mode,deadline,blocks){await withTimeout(worker.setParameters({tessedit_pageseg_mode:String(mode)}),Math.min(10000,remaining(deadline)));return withTimeout(worker.recognize(image,{}, {text:true,blocks:!!blocks}),Math.min(35000,remaining(deadline)));}
+  // Digital National ID front: coordinates relative to the printed card, not the upload margins.
+  var digitalLayout = {last_name:[.375,.307,.36,.055],given_name:[.375,.409,.36,.055],middle_name:[.375,.512,.36,.055],dob:[.375,.615,.36,.055],address:[.045,.785,.67,.105],id_number:[.025,.270,.28,.055]};
+  function cardBounds(canvas){
+    var w=canvas.width,h=canvas.height,d=canvas.getContext('2d').getImageData(0,0,w,h).data, rows=new Uint32Array(h),cols=new Uint32Array(w);
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){var i=(y*w+x)*4,hi=Math.max(d[i],d[i+1],d[i+2]),lo=Math.min(d[i],d[i+1],d[i+2]);if(hi-lo>18&&hi>120){rows[y]++;cols[x]++;}}
+    var x0=0,x1=w-1,y0=0,y1=h-1;
+    while(x0<x1&&cols[x0]<h*.12)x0++;while(x1>x0&&cols[x1]<h*.12)x1--;
+    while(y0<y1&&rows[y0]<w*.12)y0++;while(y1>y0&&rows[y1]<w*.12)y1--;
+    var cw=x1-x0+1,ch=y1-y0+1;
+    if(cw<w*.55||ch<h*.55||cw/ch<1.3||cw/ch>1.85)return null;
+    var pad=Math.round(ch*.012);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+    return {left:x0,top:y0,width:x1-x0+1,height:y1-y0+1};
   }
+  function layoutRegions(canvas,text){
+    if($('#idType').value!=='Philippine National ID')return {};
+    var normalized=normLabel(text);
+    var evidence=[/pambansangpagkakakilanlan|philippinenationalid/.test(normalized), /apelyido|lastname/.test(normalized), /mgapangalan|givennames/.test(normalized), /tirahan|address/.test(normalized), /digitalid|\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}/i.test(text)];
+    if(evidence.filter(Boolean).length<3 || !evidence[0])return {};
+    var b=cardBounds(canvas);if(!b)return {};var result={};
+    Object.keys(digitalLayout).forEach(function(k){var r=digitalLayout[k];result[k]={rect:{left:Math.round(b.left+r[0]*b.width),top:Math.round(b.top+r[1]*b.height),width:Math.round(r[2]*b.width),height:Math.round(r[3]*b.height)},score:1,layout:true};});return result;
+  }
+  async function discover(worker,deadline,force){
+    await withTimeout(worker.setParameters({tessedit_char_whitelist:''}),remaining(deadline));var candidates=[fieldCanvas,rotateCanvas(fieldCanvas,180)],best=null;
+    for(var i=0;i<candidates.length;i++){
+      var canvas=candidates[i],r;try{r=await recognizeBound(worker,canvas,11,deadline,true);}catch(e){if(best){ocrDiagnostic('orientation-retry',e);break;}throw e;}var text=r.data.text||'',regions=locate(r.data,canvas),fixed=layoutRegions(canvas,text);
+      // On the recognized digital layout, known value-only regions avoid bilingual label contamination.
+      Object.keys(fixed).forEach(function(k){regions[k]=fixed[k];});
+      var count=Object.keys(regions).length,score=count+Object.keys(fixed).length*2;
+      if(!best||score>best.score)best={canvas:canvas,regions:regions,score:score,text:text};
+      if(Object.keys(fixed).length||count>=6)break;
+    }
+    if(best){fieldCanvas=best.canvas;fieldRegions=best.regions;return best.text;}return '';
+  }
+  function cropVariant(canvas,rect,variant,key,fixed){var c=document.createElement('canvas'),scale=Math.min(5,Math.max(1,130/rect.height)),pad=18;c.width=Math.ceil(rect.width*scale)+pad*2;c.height=Math.ceil(rect.height*scale)+pad*2;var ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingQuality='high';if(!fixed&&variant===1)ctx.filter='grayscale(1) contrast(1.6)';if(!fixed&&variant===2)ctx.filter='grayscale(1) contrast(2.1)';ctx.drawImage(canvas,rect.left,rect.top,rect.width,rect.height,pad,pad,rect.width*scale,rect.height*scale);if(fixed){var frame=ctx.getImageData(0,0,c.width,c.height),d=frame.data,threshold=(key==='id_number'?[80,110,140]:[95,115,135])[variant];for(var j=0;j<d.length;j+=4){var r=d[j],g=d[j+1],b=d[j+2],ink=key==='id_number'?(r<threshold&&b-r>25):(.299*r+.587*g+.114*b<threshold);d[j]=d[j+1]=d[j+2]=ink?0:255;}ctx.putImageData(frame,0,0);}return c;}
+  async function regionRead(worker,canvas,rect,key,deadline,out){out=out||[];var fixed=!!(fieldRegions[key]&&fieldRegions[key].layout);for(var i=0;i<3;i++){await withTimeout(worker.setParameters({tessedit_char_whitelist:fixed&&key==='id_number'?'0123456789-':''}),remaining(deadline));var r=await recognizeBound(worker,cropVariant(canvas,rect,i,key,fixed),key==='address'?6:7,deadline,false);out.push(String(r.data.text||'').trim());if(out.length>=2&&out[0]&&out[0].replace(/\s+/g,' ').toUpperCase()===out[1].replace(/\s+/g,' ').toUpperCase())break;}return out;}
+  function ocrDiagnostic(stage,error){
+    var msg=String(error && error.message || '');
+    var code=/TIMEOUT/i.test(msg)?'TIMEOUT':/worker|wasm|memory/i.test(msg)?'WORKER_FAILURE':/canvas|image|indexsize/i.test(msg)?'IMAGE_FAILURE':'OCR_FAILURE';
+    console.warn('[ID OCR]',stage,code); return code;
+  }
+  function agreement(items){var counts={};return (items||[]).some(function(v){var k=String(v||'').trim().replace(/\s+/g,' ').toUpperCase();if(!k)return false;counts[k]=(counts[k]||0)+1;return counts[k]>=2;});}
+  async function ocrImage(img,missing,deadline){
+    fieldRegions={};fieldCanvas=resizedCanvas(img,2800);if(fieldCanvas.height>fieldCanvas.width*1.2)fieldCanvas=rotateCanvas(fieldCanvas,90);
+    var out={},readings=[],errors=[],worker;
+    var keys=['last_name','given_name','middle_name','dob','address','id_number','expiry','suffix'].filter(function(k){return !missing||missing.indexOf(k)>=0||k==='middle_name'||k==='suffix';});
+    function failed(stage,e){errors.push(ocrDiagnostic(stage,e));resetOcrWorker();worker=null;}
+    async function acquire(limit){if(!worker)worker=await withTimeout(getOcrWorker(),Math.min(35000,remaining(limit||deadline)));return worker;}
+    var discoveryDeadline=Math.min(deadline,Date.now()+45000);
+    try{await acquire(discoveryDeadline);var text=await discover(worker,discoveryDeadline,false);if(text.trim())readings.push(text);}catch(e){failed('label-discovery',e);}
+    // Preserve general OCR even if label discovery or individual crops fail.
+    var generalDeadline=Math.min(deadline,Date.now()+30000);
+    for(var mode of [6,11]){if(Date.now()>=generalDeadline)break;try{await acquire(generalDeadline);await withTimeout(worker.setParameters({tessedit_char_whitelist:''}),remaining(generalDeadline));var r=await recognizeBound(worker,fieldCanvas,mode,generalDeadline,false);if(String(r.data.text||'').trim())readings.push(r.data.text);}catch(e){failed('general-pass-'+mode,e);}}
+    // Re-locate using another recognition pass if the first discovery failed.
+    if(!Object.keys(fieldRegions).length&&Date.now()<deadline){try{var retryDeadline=Math.min(deadline,Date.now()+15000);await acquire(retryDeadline);var t=await discover(worker,retryDeadline,true);if(t.trim()&&readings.length<3)readings.push(t);}catch(e){failed('label-retry',e);}}
+    // Finish all attempts for one field before starting another. Reserve time for later fields.
+    var located=keys.filter(function(k){return !!fieldRegions[k];});
+    for(var index=0;index<located.length;index++){
+      var key=located[index]; if(Date.now()>=deadline)break;
+      var weights={last_name:25,given_name:25,middle_name:20,dob:15,address:40,id_number:25,expiry:10,suffix:5};
+      var weightLeft=located.slice(index).reduce(function(n,k){return n+weights[k];},0);
+      var fieldDeadline=Math.min(deadline,Date.now()+Math.floor(remaining(deadline)*weights[key]/weightLeft));
+      for(var pass=0;pass<3&&!agreement(out[key])&&Date.now()<fieldDeadline;pass++){
+        $('#scanStatus').textContent='Field '+(index+1)+' of '+located.length+': '+key.replace(/_/g,' ')+' — reading '+(pass+1)+' of 3…';
+        try{await acquire(fieldDeadline);var region=fieldRegions[key],fixed=!!region.layout;
+          await withTimeout(worker.setParameters({tessedit_char_whitelist:fixed&&key==='id_number'?'0123456789-':''}),remaining(fieldDeadline));
+          var rr=await recognizeBound(worker,cropVariant(fieldCanvas,region.rect,pass,key,fixed),key==='address'?6:7,fieldDeadline,false);
+          (out[key]||(out[key]=[])).push(String(rr.data.text||'').trim());
+        }catch(e){failed('field-'+key,e);}
+      }
+      updateScanProgress(.5+.45*(index+1)/located.length);
+    }
+    console.info('[ID OCR] completed', {generalPasses:readings.length, locatedFields:Object.keys(fieldRegions), fieldPassCounts:Object.fromEntries(Object.keys(out).map(function(k){return [k,out[k].length];})), errors:errors});
+    return {text:readings[0]||'',readings:readings.slice(0,3),field_readings:out,errors:errors};
+  }
+  function manualAvailable(on){var b=$('#manualFallback');if(b)b.hidden=!on;}
+  async function rescanField(key){if(state.busy)return;if(!fieldCanvas){showMessage('Please scan the original ID again.','danger');return;}state.busy=true;var deadline=Date.now()+120000;var button=$('[data-rescan-field="'+key+'"]');if(button)button.disabled=true;try{$('#scanStatus').textContent='Locating '+key.replace(/_/g,' ')+'…';var worker=await withTimeout(getOcrWorker(),remaining(deadline));if(!fieldRegions[key])await discover(worker,deadline,true);if(!fieldRegions[key])throw new Error('Could not locate the printed label. Try a clearer ID photo.');var readings=await regionRead(worker,fieldCanvas,fieldRegions[key].rect,key,deadline);var d=await api(cfg.urls.rescanField,{field:key,readings:readings});state.fields=d.fields;fillScanReadout(state.fields);showMessage('Field rescanned. Review the result.','info');}catch(e){ocrDiagnostic('rescan-'+key,e);resetOcrWorker();manualAvailable(true);showMessage(e.data ? 'Field readings did not pass validation. Try again or use manual review.' : 'OCR rescan failed. Try again or use manual review.','danger');}finally{state.busy=false;if(button)button.disabled=false;$('#scanStatus').textContent='Review the locked extracted information.';}}
 
   function ensureFaceApi() {
     if (state.modelsLoaded) return Promise.resolve();
@@ -712,6 +781,7 @@
   function fillScanReadout(fields) {
     fields = fields || {};
     setField('#scanName', fields.full_name);
+    fieldKeys.forEach(function(k){setField('#field_'+k,fields[k]);});
     setField('#scanDob', fields.dob);
     setField('#scanAddress', fields.address);
     setField('#scanId', fields.id_number);
@@ -729,7 +799,7 @@
 
   function readQRCode(image) {
     var source = resizedCanvas(image, 2200);
-    var angles = [0];
+    var angles = [0, 90, 270, 180];
     function detectWithJsQR(index) {
       if (index >= angles.length) return Promise.resolve(null);
       var candidate = rotateCanvas(source, angles[index]);
@@ -777,8 +847,19 @@
 
   function usableQR(value) {
     if (!value || value.length > 4000) return false;
-    try { var parsed = JSON.parse(value); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false; var keys = Object.keys(parsed); ['subject','data','demographics'].forEach(function(k){ if(parsed[k] && typeof parsed[k] === 'object') keys = keys.concat(Object.keys(parsed[k])); }); return keys.some(function(k){ return /^(firstname|givenname|givennames|lastname|surname|familyname|birthdate|dateofbirth|dob|pcn|idnumber|digitalidnumber|address|residentialaddress)$/.test(k.toLowerCase().replace(/[^a-z0-9]/g,'')); }); }
-    catch (e) { return false; }
+    try {
+      var parsed = JSON.parse(value);
+      function hasFields(obj, depth) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj) || depth > 5) return false;
+        return Object.keys(obj).some(function (key) {
+          var k = key.toLowerCase().replace(/[^a-z0-9]/g, ''), v = obj[key];
+          if (/^(subject|data|demographics|payload|credentialsubject|credential|vc)$/.test(k)) return hasFields(v, depth + 1);
+          return /^(fullname|name|firstname|givenname|givennames|fname|firstnames|lastname|surname|familyname|lname|birthdate|dateofbirth|dob|pcn|philsyscardnumber|idnumber|digitalidnumber|licensenumber|passportnumber|crn|address|residentialaddress|expiry|expirationdate|dateofexpiry)$/.test(k) &&
+            (typeof v === 'string' || typeof v === 'number') && String(v).trim() !== '';
+        });
+      }
+      return hasFields(parsed, 0);
+    } catch (e) { return false; }
   }
   var previewUrl = '', previewAngle = 0, previewZoom = false;
   function clearIdPreview() {
@@ -789,13 +870,13 @@
     clearIdPreview(); previewAngle = 0; previewZoom = false;
     previewUrl = URL.createObjectURL(file); $('#idPreviewImage').src = previewUrl;
     $('#idPreviewImage').style.width = '100%'; $('#idPreviewImage').style.transform = 'none';
-    $('#idPreview').hidden = false;
+    $('#idPreview').hidden = false; $('#idPreview').open = true;
   }
   $('#idZoom').addEventListener('click', function () { previewZoom = !previewZoom; $('#idPreviewImage').style.width = previewZoom ? '200%' : '100%'; });
   $('#idRotate').addEventListener('click', function () { previewAngle = (previewAngle + 90) % 360; $('#idPreviewImage').style.transform = 'rotate(' + previewAngle + 'deg)'; });
   window.addEventListener('pagehide', clearIdPreview);
   function showSources(sources) {
-    var ids = {full_name:'scanName', dob:'scanDob', address:'scanAddress', id_number:'scanId', expiry:'scanExpiry'};
+    var ids = {last_name:'field_last_name',given_name:'field_given_name',middle_name:'field_middle_name',suffix:'field_suffix', dob:'scanDob', address:'scanAddress', id_number:'scanId', expiry:'scanExpiry'};
     Object.keys(ids).forEach(function (key) {
       var input = $('#' + ids[key]), field = input.closest('.field'), hint = field.querySelector('.idv-source');
       if (!hint) { hint = document.createElement('small'); hint.className = 'muted idv-source'; field.appendChild(hint); }
@@ -808,10 +889,13 @@
     if (state.busy) return;
     var button = $('#scanBtn');
     var restartRequired = false;
+    var scanDeadline;
+    manualAvailable(false);
     busy(button, true, 'Scanning…');
     showMessage('');
     setStep('scan');
     $('#scanReadout').hidden = true;
+    $('#qrStatus').textContent = '';
     $('#scanProceedBtn').disabled = true;
     $('#scanRetryBtn').disabled = true;
     updateScanProgress(0.1);
@@ -836,20 +920,36 @@
             showIdPreview(file);
             $('#scanStatus').textContent = 'Looking for an optional QR code…';
             var faceTask = Promise.resolve().then(function () { return withTimeout(descriptorFromOrientations(canvas), 35000); }).catch(function () { return null; });
-            var qrTask = withTimeout(readQRCode(obj.img), 5000).catch(function () { return null; });
+            var qrTask = withTimeout(readQRCode(obj.img), 8000).catch(function () { return null; });
             return qrTask.then(function (qrText) {
               var back = $('#idBackFile').files[0];
               if (!back || usableQR(qrText)) return qrText;
               return withTimeout(loadImage(back), 15000).then(function (backObj) {
-                return withTimeout(readQRCode(backObj.img), 5000).then(function (value) {
-                  URL.revokeObjectURL(backObj.url); return usableQR(value) ? value : qrText;
+                return withTimeout(readQRCode(backObj.img), 8000).then(function (value) {
+                  URL.revokeObjectURL(backObj.url); return usableQR(value) ? value : (qrText || value);
                 }, function () { URL.revokeObjectURL(backObj.url); return qrText; });
               }).catch(function () { return qrText; });
             }).then(function (qrText) {
-              qrText = usableQR(qrText) ? qrText : '';
-              $('#qrStatus').textContent = qrText ? 'Structured QR found; checking printed details.' : 'No supported QR data; reading printed details.';
-              return Promise.all([ocrImage(resizedCanvas(obj.img, 2200)), faceTask]).then(function (parts) {
-                return {fields: {}, descriptor: parts[1], ocr_text: parts[0].text || '', qr_text: qrText, detected_type: $('#idType').value};
+              var detected = !!qrText, supported = usableQR(qrText);
+              qrText = supported ? qrText : '';
+              $('#qrStatus').textContent = supported ? 'QR data detected. Checking required fields…' :
+                detected ? 'QR detected, but its data format is unsupported. Using printed details.' :
+                'QR could not be decoded. Using printed details.';
+              var type = $('#idType').value;
+              var plan = qrText ? api(cfg.urls.scan, {preview_only:true, id_type:type, qr_text:qrText}) : Promise.resolve({missing:['printed fields']});
+              return plan.then(function(plan) {
+                if (!plan.missing.length) {
+                  fieldCanvas=resizedCanvas(obj.img,2200);
+                  $('#qrStatus').textContent = 'QR fields complete. Skipping OCR.';
+                  return {text:'', readings:[]};
+                }
+                $('#scanStatus').textContent = 'Reading missing information from the printed ID…';
+                scanDeadline = Date.now()+240000;
+                return ocrImage(obj.img, qrText ? plan.missing : null, scanDeadline).catch(function(e){return {text:'', readings:[], errors:[ocrDiagnostic('scan',e)]};});
+              }).then(function(printed) {
+                return faceTask.then(function(descriptor) {
+                  return {fields:{}, descriptor:descriptor, ocr_text:printed.text || '', ocr_readings:printed.readings || [], field_readings:printed.field_readings || {}, qr_text:qrText, detected_type:type, ocr_errors:printed.errors || []};
+                });
               });
             });
           });
@@ -865,24 +965,33 @@
         id_type: result.detected_type || $('#idType').value,
         id_descriptor: state.idDescriptor || null,
         ocr_text: state.ocr_text,
+        ocr_readings: result.ocr_readings || [],
+        field_readings: result.field_readings || {},
         qr_text: result.qr_text || ''
       }).then(function (data) {
         state.fields = data.fields || {};
         showSources(data.sources);
+        manualAvailable(!!data.manual_review);
+        if (result.qr_text) {
+          var used = Object.keys(data.sources || {}).some(function (key) { return /^QR/.test(data.sources[key]); });
+          $('#qrStatus').textContent = (data.conflicts || []).length ? 'QR and printed details differ. Check the marked fields.' :
+            used ? 'QR information extracted. Missing fields may require review.' :
+            'QR decoded, but no usable fields were extracted. Review the printed details.';
+        }
         if (state.fields.id_type) $('#idType').value = state.fields.id_type;
         state.ocr_text = ''; // Do not retain the raw OCR text after the server has parsed it.
         cfg.stage = data.stage || cfg.stage;
         fillScanReadout(state.fields);
         updateScanProgress(1);
         $('#scanStatus').textContent = state.fields.id_type === 'Passport' && !state.fields.address
-          ? 'Review the extracted fields. Enter your current address below; passports do not include a residential address.'
-          : 'Review and correct the extracted fields before continuing.';
+          ? 'Passports do not include a residential address. Use manual review if required.'
+          : 'Review the locked extracted information. Rescan or request manual review if incorrect.';
         setStep('scan');
         applyTypeSchema();
         fillScanReadout(state.fields);
         $('#scanProceedBtn').disabled = false;
         $('#scanRetryBtn').disabled = false;
-        showMessage(data.manual_review ? 'Some details could not be read automatically. Enter the missing details exactly as printed on your ID, then proceed.' : 'ID read. Review the details and correct any mistakes before continuing.', 'info');
+        showMessage(result.ocr_errors && result.ocr_errors.length ? 'Some OCR attempts failed ('+Array.from(new Set(result.ocr_errors)).join(', ')+'). Rescan missing fields or use manual review.' : '', result.ocr_errors && result.ocr_errors.length ? 'danger' : 'info');
       });
     }).catch(function (err) {
       if (loaded) URL.revokeObjectURL(loaded.url);
@@ -905,6 +1014,7 @@
         button.removeEventListener('click', scan);
         button.addEventListener('click', reset);
       }
+      manualAvailable(true);
       showMessage(failureMessage, 'danger');
     }).then(function () {
       $('#scanProceedBtn').disabled = false;
@@ -1039,6 +1149,7 @@
       } else if (d.stage === 'face' && err.message && err.message.indexOf('face did not match') >= 0) {
         message = 'The face did not match the ID.';
       }
+      manualAvailable(true);
       showMessage(message, 'danger');
     }).then(function () {
       state.busy = false;
@@ -1171,6 +1282,7 @@
       setStep('face');
       showMessage('ID details saved. Continue to face verification.', 'info');
     }).catch(function (err) {
+      manualAvailable(true);
       showMessage(err.message || 'Please correct the ID details before continuing.', 'danger');
     }).then(function () { busy(btn, false, 'Proceed'); });
   }
@@ -1181,6 +1293,7 @@
     api(cfg.urls.reset, {}).then(function (data) {
       cfg.verifyKey = data.verify_key;
       cfg.stage = 'upload';
+      manualAvailable(false);
       state.fields = {};
       state.idDescriptor = null;
       state.selfieDescriptor = null;
@@ -1205,13 +1318,6 @@
   }
   // Preload + cache OCR worker & face models early; warm again when ID/type chosen.
   function preloadModels() {
-    try {
-      getOcrWorker().catch(function (error) {
-        console.warn('Local OCR preload failed; the scan will retry.', error);
-      });
-    } catch (error) {
-      console.warn('Local OCR preload failed; the scan will retry.', error);
-    }
     try { ensureFaceApi().catch(function () {}); } catch (error) {}
   }
   console.info('Identity scanner build: ' + BUILD);
@@ -1249,7 +1355,23 @@
     closeButton.addEventListener('click', function () { window.location.assign(cfg.exitUrl); });
   }
 
+  $$('[data-rescan-field]').forEach(function(b){b.onclick=function(){rescanField(b.dataset.rescanField);};});
   setStep(stepForStage(cfg.stage));
   if (cfg.stage !== 'upload') fillScanReadout(state.fields);
   if (cfg.stage === 'verified') fillPersonal();
+})();
+
+(function () {
+  var cfg = window.LZ_VERIFY, button = document.getElementById('manualFallback');
+  if (!cfg || !button) return;
+  button.addEventListener('click', async function () {
+    button.disabled = true;
+    try {
+      var response = await fetch(cfg.urls.manual, {method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':cfg.csrf},
+        body:JSON.stringify({verify_key:cfg.verifyKey})});
+      if (!response.ok) throw new Error('Manual review unavailable.');
+      window.location.assign(cfg.nextUrl);
+    } catch(e) { button.disabled = false; alert(e.message); }
+  });
 })();

@@ -2065,7 +2065,6 @@ html body.guest dialog.contact-modal .contact-row .ic-badge { flex: 0 0 auto; }
 
 /* Track your booking: title + subtitle only in the header. */
 html body.guest dialog.track-modal { padding-top: 20px !important; }
-html body.guest dialog.track-modal .modal-x { display: none !important; }
 html body.guest dialog.track-modal #tkTitle {
   display: flex;
   flex-direction: column;

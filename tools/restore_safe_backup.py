@@ -15,6 +15,7 @@ from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+os.environ["LAZARO_AUTO_BACKUP"] = "0"
 import app as lz  # noqa: E402
 
 

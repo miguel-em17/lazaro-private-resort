@@ -18,6 +18,8 @@ TMP = pathlib.Path(tempfile.gettempdir()) / 'lazaro_ui_button_test.db'
 shutil.copy2(ROOT / 'lazaro_resort.db', TMP)
 
 os.environ['LAZARO_DB'] = str(TMP)
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'ui-button-test-key'
 os.environ['MAIL_SERVER'] = ''
 os.environ['MAIL_USERNAME'] = ''
@@ -807,7 +809,7 @@ font_templates = ('guest_base.html', 'base.html', 'login.html', 'forgot_password
                   'reset_password.html', 'error.html', 'receipt.html')
 font_texts = [(ROOT / 'templates' / name).read_text(encoding='utf-8') for name in font_templates]
 font_css = {name: (ROOT / 'static' / name).read_text(encoding='utf-8') for name in
-            ('style.css', 'theme.css', 'lazaro.css', 'jungle.css', 'refine.css', 'azure.css', 'glass-blue.css')}
+            ('style.css', 'lazaro.css', 'azure.css', 'glass-blue.css')}
 charts_js = (ROOT / 'static' / 'charts.js').read_text(encoding='utf-8')
 old_families = ('Montserrat', 'Cormorant Garamond', 'Great Vibes', 'Enchanted Land')
 check('Website and system share the Inter + Playfair Display font pair',

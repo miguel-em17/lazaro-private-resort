@@ -17,6 +17,8 @@ TMP = tempfile.mkdtemp(prefix='lazaro_enh_test_')
 DB = os.path.join(TMP, 'lazaro_resort.db')
 shutil.copy2(os.path.join(ROOT, 'lazaro_resort.db'), DB)
 os.environ['LAZARO_DB'] = DB
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'enhancement-test-key'
 sys.path.insert(0, ROOT)
 

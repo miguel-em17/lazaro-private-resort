@@ -1122,10 +1122,6 @@ html dialog.modal.analytics-detail {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html dialog.modal.analytics-detail {
-  background: var(--bg, #eaf4fb) !important;
-  padding: 18px !important;
-}
 /* Final guest overrides: the compact home layout still uses older, more
    specific rules, so restate the same calm glass recipe here. */
 html body.guest { background-color: var(--ui2-base) !important; background-image: var(--ui2-bg) !important; }
@@ -4322,7 +4318,6 @@ html body.admin .sb-rail {
   width: 30px !important; min-width: 30px !important; height: 66px !important;
   padding: 0 !important; border-radius: 0 13px 13px 0 !important;
 }
-html:not(.sb-open) body.admin .sb-rail { left: 0 !important; border-radius: 13px !important; }
 /* the class lives on <html>, so the closed state must be matched there */
 html body.admin .sb-rail { left: calc(var(--sidebar-w) + 14px) !important; border-radius: 0 13px 13px 0 !important; }
 html:not(.sb-open) body.admin .sb-rail { left: 0 !important; border-radius: 13px !important; }
@@ -6199,7 +6194,8 @@ html:not([data-theme="dark"]) a.contact-link:hover { color: #16394f; }
 a[data-copy] { position: relative; }
 a[data-copy][data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 50; white-space: nowrap; font-size: .72rem; padding: 4px 8px; border-radius: 8px; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.35); pointer-events: none; }
 .lz-copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px); z-index: 9999; padding: 8px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: rgba(15,23,42,.92); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
-.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.lz-copy-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
 /* The calendar card is a single full-width column again: the weekday header
    row and the day columns must share the legend's width, so MON..SUN line up
    over the dates and the grid ends where Booked..Cancelled ends. The day
@@ -6269,10 +6265,11 @@ html:not(.sb-open) body.admin .topbar { margin-left: 32px; }
 
 /* hide sidebar: logo a bit smaller than inside the sidebar box */
 html body.admin .sidebar .brand-logo-fixed { transform-origin: left top; transition: transform .2s ease; }
-html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0); }
+html:not(.sb-open) body.admin .sidebar .brand-logo-fixed { transform: scale(2.0) !important; }
 
 /* lower the title (e.g. Calendar & Bookings) a bit; NOT the logo */
 html body.admin .crumb { margin-top: 8px; }
+
 
 /* Sidebar logo is the only toggle; arrow button removed; icons/logos never hidden. */
 html body.admin .sidebar .brand-fixed.sidebar-logo-toggle { cursor: pointer; display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
@@ -6293,15 +6290,17 @@ html body.admin .sb-rail, html body.admin .sb-toggle.sb-rail { display: none !im
    ========================================================================== */
 html body.admin .sidebar { transition: width .28s ease, transform .38s cubic-bezier(.2,.8,.2,1), margin .28s ease; }
 
-/* Always show icons + sidebar nav; never hide icons. */
-html body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
-html body.admin .sidebar .nav-item { display: flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; }
-html body.admin .sidebar .nav-item svg, html body.admin .sidebar .nav-item .ic { display: block !important; flex: 0 0 auto !important; visibility: visible !important; opacity: 1 !important; }
+/* Open state: always show icons + sidebar nav. */
+html.sb-open body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+html.sb-open body.admin .sidebar .nav-item { display: flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; }
+html.sb-open body.admin .sidebar .nav-item svg, html.sb-open body.admin .sidebar .nav-item .ic { display: block !important; flex: 0 0 auto !important; visibility: visible !important; opacity: 1 !important; }
 html body.admin .sidebar .nav-item span { transition: opacity .2s ease; }
 
-/* Closed (hidden): narrow icon-only rail; titles + labels hidden; icons shown. */
+/* Closed (hidden): no icons on the side; nav hidden; titles + labels hidden. */
 html:not(.sb-open) body.admin .sidebar { width: 72px !important; padding: 16px 8px !important; }
-html:not(.sb-open) body.admin .sidebar .nav-item { justify-content: center !important; padding: 10px !important; }
+html:not(.sb-open) body.admin .sidebar .side-nav { display: none !important; visibility: hidden !important; }
+html:not(.sb-open) body.admin .sidebar .nav-item { display: none !important; visibility: hidden !important; }
+html:not(.sb-open) body.admin .sidebar .nav-item svg, html:not(.sb-open) body.admin .sidebar .nav-item .ic { display: none !important; visibility: hidden !important; }
 html:not(.sb-open) body.admin .sidebar .nav-item > span:not(.nav-dot),
 html:not(.sb-open) body.admin .sidebar .side-label,
 html:not(.sb-open) body.admin .sidebar .side-palm { display: none !important; }
@@ -6321,14 +6320,10 @@ html body.admin dialog.activity-full-modal::backdrop { background: rgba(6, 24, 4
 @media (max-width: 700px) {
   html body.admin dialog.activity-full-modal { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 18px 16px; }
 }
+
 html:not(.sb-open) body.admin .sidebar .logout-btn span { display: none !important; }
 html:not(.sb-open) body.admin .sidebar .logout-btn { justify-content: center !important; padding: 10px !important; }
 html:not(.sb-open) body.admin .main-area { margin-left: 72px !important; }
-/* icons stay visible */
-html:not(.sb-open) body.admin .sidebar .nav-item svg,
-html:not(.sb-open) body.admin .sidebar .nav-item .ic { display: block !important; visibility: visible !important; opacity: 1 !important; }
-html:not(.sb-open) body.admin .sidebar .side-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
-
 /* Open: icon + title; Workspace/Management labels + Log out restored. */
 html.sb-open body.admin .sidebar { width: var(--sidebar-w) !important; padding: 20px 14px 14px !important; }
 html.sb-open body.admin .sidebar .nav-item { justify-content: flex-start !important; }

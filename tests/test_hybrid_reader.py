@@ -8,9 +8,9 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 ROOT = Path(__file__).resolve().parents[1]
-tree = ast.parse((ROOT/'app.py').read_text(encoding='utf-8'))
-constants = {'ID_TYPES','ID_TYPE_SCHEMAS','ID_TYPE_KEYWORDS','OCR_FIELD_LABELS','IDENTITY_MONTHS','OCR_LABEL_PATTERNS','OCR_NAME_COMPONENTS','OCR_UI_NOISE','_PH_LABELS','IDENTITY_BUILD','VERIFY_MAX_ATTEMPTS'}
-functions = {'identity_clean','parse_identity_date','detect_identity_type','parse_mrz_date','extract_national_number','parse_identity_ocr','philid_components','reconcile_printed_fields','age_from_dob','normalize_identity_number','valid_identity_number','identity_field_problems','parse_descriptor','verify_scan','verify_update_fields','hybrid_identity_fields'}
+tree = ast.Module(body=[n for file in ('identity_ocr.py','identity_routes.py','config.py') for n in ast.parse((ROOT/file).read_text(encoding='utf-8')).body], type_ignores=[])
+constants = {'ID_TYPES','ID_TYPE_SCHEMAS','ID_TYPE_KEYWORDS','OCR_FIELD_LABELS','IDENTITY_MONTHS','OCR_LABEL_PATTERNS','OCR_NAME_COMPONENTS','OCR_UI_NOISE','_PH_LABELS','IDENTITY_BUILD','VERIFY_MAX_ATTEMPTS','NAME_KEYS','FIELD_KEYS'}
+functions = {'identity_clean','parse_identity_date','detect_identity_type','parse_mrz_date','extract_national_number','parse_identity_ocr','philid_components','reconcile_printed_fields','age_from_dob','normalize_identity_number','valid_identity_number','identity_field_problems','parse_descriptor','verify_scan','verify_update_fields','hybrid_identity_fields','verification_request','scanned_full_name','checked_mrz','structured_fields','separate_qr_names','clean_field_crop','crop_fields','labeled_name_fields','merge_scan_fields','consensus_identity_fields'}
 nodes=[]
 for n in tree.body:
     if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in constants for t in n.targets): nodes.append(n)
@@ -54,7 +54,8 @@ class ReaderTests(unittest.TestCase):
     def test_old_build(self):
         self.assertEqual(self.route('PHILIPPINE NATIONAL ID',PN,[.1]*128,'old')[1],409)
     def test_empty_text(self):
-        self.assertEqual(self.route('',PN,[.1]*128)[1],422)
+        # V30 intentionally permits manual review after a readable portrait.
+        self.assertEqual(self.route('',PN,[.1]*128)[1],200)
     def test_qr_merge(self):
         qr=json.dumps({'subject':{'firstName':'ANA','lastName':'DELA CRUZ','birthDate':'1994-08-12','PCN':'1234567890123456'}})
         fields,sources,conflicts=ns['hybrid_identity_fields']('PHILIPPINE NATIONAL ID\nAddress: Cavite',PN,qr)

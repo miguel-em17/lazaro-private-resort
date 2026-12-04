@@ -16,6 +16,8 @@ if TMP.exists():
 TMP.write_bytes((ROOT / 'lazaro_resort.db').read_bytes())
 
 os.environ['LAZARO_DB'] = str(TMP)
+os.environ['LAZARO_AUTO_BACKUP'] = '0'
+os.environ['LAZARO_SAFE_BACKUP_DIR'] = os.path.join(os.path.dirname(os.path.abspath(os.environ['LAZARO_DB'])), 'test-safe-backups')
 os.environ['SECRET_KEY'] = 'identity-test-key'
 os.environ['MAIL_SERVER'] = ''
 os.environ['MAIL_USERNAME'] = ''

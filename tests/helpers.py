@@ -32,6 +32,8 @@ shutil.copy2(ROOT / 'lazaro_resort.db', DB_PATH)
 # mail settings and the demo gate at import time.
 os.environ.update({
     'LAZARO_DB': str(DB_PATH),
+    'LAZARO_AUTO_BACKUP': '0',
+    'LAZARO_SAFE_BACKUP_DIR': str(TMP_DIR / 'test-safe-backups'),
     'SECRET_KEY': 'integration-test-secret-key',
     'EMAIL_PROVIDER': 'smtp',
     'MAIL_SERVER': '',

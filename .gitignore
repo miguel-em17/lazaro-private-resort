@@ -30,3 +30,10 @@ Thumbs.db
 
 # Duplicate upload from the original workspace
 lazaro-private-resort/
+
+# Private uploads and runtime output
+payment_uploads/
+identity_uploads/
+*.log
+.freebuff/
+.pytest_cache/

@@ -4,7 +4,7 @@
 <div class="container section" style="padding-top:34px;max-width:860px">
   <div class="card anim">
     {% if just_booked %}<div class="alert alert-success"><span class="alert-body"><b>Booking request received!</b> This is not a confirmation yet. The resort will review your request and contact you.</span></div>{% endif %}
-    <p class="eyebrow">Booking reference</p><div class="ref-big" id="bookingRef">{{ r.reference }}</div>
+    {% if r.manual_id_status %}<p><b>Identity verification:</b> {{ r.manual_id_status }}</p>{% endif %}<p class="eyebrow">Booking reference</p><div class="ref-big" id="bookingRef">{{ r.reference }}</div>
     <p class="muted">Keep this reference and your contact number to track your booking.</p>
     <div class="row wrap"><span>Status:</span>{{ badge(r.status) }}<span>Payment:</span>{{ badge(r.payment_status) }}</div>
     {% if pending_conflict %}<p class="alert alert-warning mt-1"><span class="alert-body">Another request for the same dates is also awaiting review. The resort will confirm availability in order of review.</span></p>{% endif %}
